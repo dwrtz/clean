@@ -114,14 +114,14 @@ reject_mutant() {
 }
 
 reject_mutant precedence 'parser trace' 's/unsigned precedence=(unsigned)cl_prec(op);/unsigned precedence=op==42 ? 6 : (unsigned)cl_prec(op);/'
-reject_mutant associativity 'parser trace' 's/expr(s,right,depth+1)/expr(s,precedence,depth+1)/'
-reject_mutant literal 'parser trace' 's/s->p+=3;/s->p+=3; v->value^=1;/'
-reject_mutant argument 'parser trace' 's/v->value=i;/v->value=(i+1)%s->nargs;/'
+reject_mutant associativity 'parser trace' 's/expr(s,right,child)/expr(s,precedence,child)/'
+reject_mutant literal 'parser trace' 's/\.op=NUM,\.value=value/.op=NUM,.value=value^1/'
+reject_mutant argument 'parser trace' 's/\.op=ARG,\.value=i/.op=ARG,.value=(i+1)%s->args.used/'
 reject_mutant trailing-byte 'source spelling' 's/while (peek(\&s)) {/while (peek(\&s) \&\& *s.p!=64) {/' junk
 reject_mutant trailing-token 'source grammar' 's/while (peek(\&s)) {/while (peek(\&s) \&\& *s.p!=41) {/' leftover
 reject_mutant dropped-definition 'parser trace' 's/while (peek(\&s)) {/while (peek(\&s) \&\& audit->count<2) {/'
 reject_mutant c-only 'C generator' 's/cl_spelling(op,lean)/cl_spelling(!lean \&\& op==316 ? 318 : op,lean)/'
-reject_mutant lean-only 'Lean generator' 's/emit(out,n->z,lean);/emit(out,lean?n->y:n->z,lean);/'
+reject_mutant lean-only 'Lean generator' 's/operator_text(out,n->op,lean)/operator_text(out,lean \&\& n->op==317 ? 289 : n->op,lean)/'
 # Both targets use subtraction in cl_keep. Optimizing the two expressions
 # gives the same object, and the same contract holds for y + 0 and y - 0.
 reject_mutant both-targets 'C generator' 's/cl_spelling(op,lean)/cl_spelling(op==43 ? 45 : op,lean)/'

@@ -5,7 +5,7 @@ MAP := milestones/m18
 TOOLS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
-        native-check mutations frontend-test self-test check-isolated
+        native-check mutations frontend-test self-test arena-test check-isolated
 all: build/clean
 
 build/clean: $(TOOLS)
@@ -61,7 +61,12 @@ check: self-test integrity demo verify audio-proof frontend-test native-check mu
 check-isolated:
 	+sh toolchain/tests/isolated.sh
 
-self-test: build/clean
+arena-test: build/clean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/Arena.lean
+	sh toolchain/tests/arena.sh
+	sh toolchain/tests/arena-mutations.sh
+
+self-test: build/clean arena-test
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/Grammar.lean
 	sh toolchain/tests/self.sh
 	sh toolchain/tests/decisions.sh

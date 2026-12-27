@@ -87,7 +87,7 @@ static const char *dest(const char *file) {
     return buf;
 }
 void expect(struct audits *a,const char *name) {
-    if (a->count==MAX_AUDITS || strlen(name)>=sizeof a->names[0])
+    if (!cl_room(a->count,1,MAX_AUDITS) || strlen(name)>=sizeof a->names[0])
         reject("declaration limit");
     for (size_t i=0;i<a->count;++i)
         if (!strcmp(a->names[i],name)) reject("duplicate declaration %s",name);
@@ -156,10 +156,7 @@ static void compile(const char *input,const char *obj) {
     const char *argv[]={tool("CC","cc"),BASE,"-x","c","-c","-","-o",obj,NULL};
     run(input,NULL,argv);
 }
-/* Run the executable checker before using either generated file. Require
-   the separately kernel-checked certificate too. The only extra import
-   directory is the private set of modules rebuilt by bootstrap.sh. */
-static void validate_translation(const struct audits *contracts) {
+static void checker_path(char main_file[1200]) {
     /* Resolve the installed checker next to the executable. In particular
        do not load arbitrary Lean modules from a project's build directory. */
     char sibling[1120];
@@ -173,10 +170,15 @@ static void validate_translation(const struct audits *contracts) {
         strcpy(slash+1,"verify");
         modules=sibling;
     }
-    char main_file[1200];
     if (strlen(modules)>1100 || *modules=='-' || *modules=='@' || strchr(modules,':') ||
         setenv("LEAN_PATH",modules,1)) reject("invalid checker directory");
-    snprintf(main_file,sizeof main_file,"%s/Main.lean",modules);
+    if (main_file) snprintf(main_file,1200,"%s/Main.lean",modules);
+}
+/* Run the executable checker before using either generated file. Require
+   the separately kernel-checked certificate too. */
+static void validate_translation(const struct audits *contracts) {
+    char main_file[1200];
+    checker_path(main_file);
     const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
                        "--run",main_file,directory,NULL};
     run(NULL,NULL,cmd);
@@ -274,6 +276,56 @@ static void add_names(struct audits *a,const char *prefix,const char *names) {
         if (*names) ++names;
     }
 }
+
+/* The capacity is the only free parameter of the bounded record profile.
+   Replay the exact header as data in Lean, including all declarations and
+   layout. The header made available to the compiler is the captured copy. */
+static void arena(const char *input) {
+    checker_path(NULL);
+    char *text=read_text(input);
+    const char *key="#define CL_CAPACITY ";
+    const char *p=strstr(text,key);
+    if (!p || strlen(text)>16384) reject("invalid arena header");
+    p+=strlen(key);
+    char *end;
+    errno=0;
+    unsigned long capacity=strtoul(p,&end,10);
+    if (*p<'1' || *p>'9' || errno || !capacity || capacity>UINT32_MAX || *end!='u')
+        reject("invalid arena capacity");
+
+    const char *proof=dest("ArenaCertificate.lean");
+    FILE *f=open_file(proof,"wx");
+    fputs("import ArenaC\nnamespace ArenaCertificate\n"
+          "set_option maxRecDepth 8192\n"
+          "def header : String := \"",f);
+    for (const unsigned char *ch=(const unsigned char *)text; *ch; ++ch) {
+        if (*ch=='\n') fputs("\\n",f);
+        else if (*ch>=32 && *ch<=126 && *ch!='"' && *ch!='\\') fputc(*ch,f);
+        else reject("unsupported arena header character");
+    }
+    fprintf(f,"\"\ntheorem verified : CLean.ArenaC.Certified header %lu :=\n"
+              "  CLean.ArenaC.certify (by unfold CLean.Arena.Capacity; decide) (by rfl)\n"
+              "end ArenaCertificate\n",capacity);
+    finish(f);
+    struct audits a={0};
+    add_names(&a,"CLean.Arena.","reset_valid get_safe get_none store_safe store_preserves "
+              "store_read store_prefix walk_rank walk_safe walk_complete walk_trace walk_stable");
+    add_names(&a,"CLean.ArenaC.","checkStore checkGet write_index append_eq lookup_eq "
+              "runEdges_eq traverse_eq certify");
+    add_names(&a,"CLean.Names.","put_safe put_prefix define_safe lookup_safe identifier "
+              "define_valid lookup_valid certified");
+    expect(&a,"ArenaCertificate.verified");
+    prove(proof,dest("arena.log"),&a,0);
+    const char *snapshot=dest("input.h");
+    f=open_file(snapshot,"wx");
+    fputs(text,f);
+    finish(f);
+    free(text);
+    const char *cmd[]={tool("CC","cc"),BASE,"-x","c","-fsyntax-only","-",NULL};
+    run(snapshot,NULL,cmd);
+    if (rename(snapshot,dest("arena.h"))) reject("rename: %s",strerror(errno));
+    printf("Checked record arena with %lu slots\n",capacity);
+}
 static void audio(void) {
     struct audits fixed={0},async={0};
     const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
@@ -306,6 +358,9 @@ int main(int argc,char **argv) {
     if (argc>=5 && !strcmp(argv[1],"build")) {
         new_dir(argv[4]);
         build(argv[2],argv[3],argc-5,argv+5);
+    } else if (argc==4 && !strcmp(argv[1],"arena")) {
+        new_dir(argv[3]);
+        arena(argv[2]);
     } else if (argc==3 && !strcmp(argv[1],"audio")) {
         new_dir(argv[2]);
         audio();
@@ -315,6 +370,7 @@ int main(int argc,char **argv) {
         return clean_map(1);
     } else {
         fputs("usage: clean build CHECKED.c CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
+              "       clean arena HEADER.h NEW_DIR\n"
               "       clean audio NEW_DIR | map | replay\n",stderr);
         return 2;
     }

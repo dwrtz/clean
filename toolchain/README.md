@@ -1,17 +1,44 @@
 # Native CLean bootstrap
 
-CLean is a C17 driver with a checked expression language and a host C backend. It rebuilds its own executable using the same command that compiles the [minimum example](../examples/min.c). Eleven functions in [checked.c](checked.c) have [Lean contracts](Contracts.lean). Each successful build also carries a proof about the parser and both code generators on that input.
+CLean is a C17 driver with a checked expression language, a bounded storage profile and a host C backend. Twelve functions in [checked.c](checked.c) have [Lean contracts](Contracts.lean). The bootstrap also verifies seven storage and traversal functions in [arena.h](arena.h). Each successful checked translation carries a proof about the parser and both code generators on that input.
 
 ## Build the compiler
 
 From the repository root, run `make bootstrap` with GCC, GNU Make, coreutils and Lean 4.24.0. The tested host is x86-64 Linux. Set `CC` and `LEAN` to executable names or absolute paths. With elan, `export LEAN="$(elan which lean)"` selects the actual Lean executable for temporary working directories.
 
 1. The [bootstrap script](bootstrap.sh) builds the independent verification modules from source in an empty directory. The host compiler builds a seed from all five C files.
-2. The seed parses the checked unit. It records its expression tree and emits fully parenthesized C and Lean definitions. Lean checks the translation certificate, then checks the function contracts in a separate invocation. The driver audits the axioms of both sets of theorems before compiling any checked object.
-3. The captured C and regenerated C must compile to identical optimized objects. The driver links the regenerated object with four host C units. That executable repeats the build from the original sources.
-4. Both stages must agree byte for byte on the captured source, trace, contract names, outputs, certificates, audits, checked object and executable. The script installs the second executable as `build/clean` alongside `build/verify/`.
+2. The seed verifies the arena header. The script copies the frontend into a fresh directory beside the certified header, so the C compiler includes that exact copy.
+3. The seed parses the checked unit. It records its expression tree and emits fully parenthesized C and Lean definitions. Lean checks the translation certificate, then checks the function contracts in a separate invocation. The driver audits the axioms before compiling either checked object.
+4. The captured C and regenerated C must compile to identical optimized objects. The driver links the regenerated object with four host C units. That executable repeats the header check and build from the original sources.
+5. Both stages must agree byte for byte on the header, captured source, trace, contract names, outputs, certificates, audits, checked object and executable. The script installs the second executable as `build/clean` alongside `build/verify/`.
 
 The checked functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. Three of them connect directly to the grammar. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 operator bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
+
+## Bounded storage and recursion
+
+The [frontend](frontend.c) stores children before parents. Each child index must point into the existing prefix of the array. The parser builds the whole record before publishing it and never retains a pointer to a partially written parent. A reset makes every old index unreadable until its slot is written again.
+
+The previous implementation used three pointers per node. On x86-64 Linux, the new record uses 24 bytes instead of 40. The 512 slots occupy 12 KiB, down from 20 KiB. This measures node storage only. It excludes the parameter table, stack frames and file buffers.
+
+| C operation | Lean guarantee under the profile |
+| --- | --- |
+| `cl_reset`, `cl_store`, `cl_get` | [Arena](verify/Arena.lean) proves bounds, rejection without mutation, no count wrap, read after write and preservation of earlier subtrees across appends. |
+| `cl_walk` | Each recursive call passes the current index as its limit. A non-decreasing index fails before a read. Every callback observes a live slot and valid phase, including partial traces on failure. Every live root in a valid arena succeeds in the specified depth-first order. |
+| `cl_put`, `cl_define`, `cl_lookup` | [Names](verify/Names.lean) proves bounded character and record access, preservation of other slots, initialization of successive identifier bytes and a trailing NUL. Lookup in a valid table returns a terminated name or fails. |
+
+The visitor emits a node's opening text at phase zero, separators after intermediate children and closing text after its last child. A single walk supplies both code generators and the trace. The proof assumes a live arena, immutable storage during a walk, and callbacks that return. A shared subtree can be visited more than once. The decreasing index bounds recursion depth, while total visits depend on the graph.
+
+Run the standalone checker with a fresh directory or replay the bootstrap certificate.
+
+```sh
+./build/clean arena toolchain/arena.h build/arena-check
+LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/ArenaCertificate.lean
+make arena-test
+```
+
+The [profile](verify/ArenaOps.lean) renders the supported C operations from their guards, field selectors and ordered recursive edges. The [certificate](verify/ArenaC.lean) requires byte equality with the complete header and proves the operations refine the arena model. The only configurable field is the record capacity, a positive 32-bit count written in canonical decimal form. The name limits stay at 16 slots of 64 bytes. Even formatting changes require updating the renderer. This is a narrow extension for these storage patterns. General C structures, pointer arithmetic and recursive C functions remain outside the language.
+
+The checker emits `ArenaCertificate.lean` and `arena.log`. It releases `arena.h` only after the kernel proof, declaration audit and C syntax check succeed. Both bootstrap stages audit 29 arena declarations each. A separate scalar contract proves that `cl_fuel` decreases any positive parse budget and saturates at zero. The native expression parser starts with 65 units for a root and 64 nested calls.
 
 ## What the translation certificate proves
 
@@ -25,7 +52,7 @@ Two successive compilers can agree on the same mistake. For example, a broken em
 | [Well-formedness](verify/Well.lean) and [semantics](verify/Emit.lean) | For every well-formed tree and every argument environment, both printers preserve its value under the formal rules for the emitted subset. The source grammar supplies the required well-formedness proof. |
 | [Concrete certificate](verify/Main.lean) | `Translation.verified` binds all four captured strings to one program. A separate `Translation.bodyN` theorem equates each actual Lean definition with evaluation of its parsed expression for arbitrary 64-bit arguments. |
 
-The executable checker first rejects mismatches with a specific diagnostic. The generated certificate then uses Lean kernel reduction to repeat validation on the embedded data. It needs no oracle for the result of the executable check. The axiom audit covers six general theorems, the concrete translation theorem and one body theorem per function. The bootstrap checks 18 translation declarations and 11 contracts in each stage.
+The executable checker first rejects mismatches with a specific diagnostic. The generated certificate then uses Lean kernel reduction to repeat validation on the embedded data. It needs no oracle for the result of the executable check. The axiom audit covers six general theorems, the concrete translation theorem and one body theorem per function. The bootstrap checks 19 translation declarations and 12 contracts in each stage.
 
 Run these commands from the root after bootstrap to replay the second stage's embedded evidence and inspect its dependencies.
 
@@ -39,7 +66,7 @@ Replaying a certificate checks its embedded snapshot. Run a new build to check f
 
 ### Trust boundary
 
-This is **translation validation** for accepted checked units. The native parser may still crash or reject valid inputs. There is no proof of memory safety or termination for the recursive C traversal, trace writer or process driver. The proof characterizes the recorded tree and outputs. It relies on the driver, file I/O, the certificate writer, trusted Lean installation and unchanged private build files to bind the evidence to the actual build.
+This is **translation validation** for accepted checked units. The arena proof covers the supported operations under their formal semantics. It assumes the C templates implement those semantics, sufficient stack and storage, valid pointers, and callers that respect the initialization and callback requirements. It does not establish safety or termination of the entire native parser. Input cursor movement, expression parser control flow, callback implementations and process management remain outside the proof. The certificates rely on the driver, file I/O, the certificate writers, trusted Lean installation and unchanged private build files to bind the evidence to the actual build.
 
 The C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Object comparison is a separate check on the host compiler's output. Other C translation units, the audio extractor and the archived map pipeline lie outside this certificate.
 
@@ -49,11 +76,13 @@ The C semantics cover the restricted grammar with unsigned 64-bit words. The hos
 ./build/clean build examples/min.c examples/Min.lean build/min
 ```
 
-Use a new output directory. It holds the source snapshot, parser trace, both generated files, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. Trust the objects only after a successful exit. Passing additional trusted C files links an executable named `clean`. To build another compiler, run
+Use a new output directory. It holds the source snapshot, parser trace, both generated files, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. Trust the objects only after a successful exit. Passing additional trusted C files links an executable named `clean`. For a manual compiler build, verify the header first and stage the frontend beside it.
 
 ```sh
+./build/clean arena toolchain/arena.h build/next-src
+cp toolchain/frontend.c toolchain/internal.h toolchain/checked.h build/next-src/
 ./build/clean build toolchain/checked.c toolchain/Contracts.lean build/next \
-  toolchain/frontend.c toolchain/driver.c toolchain/map.c toolchain/audio.c
+  build/next-src/frontend.c toolchain/driver.c toolchain/map.c toolchain/audio.c
 ```
 
 The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/next/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
@@ -71,7 +100,8 @@ The host C units have normal access to C, including pointers, OS APIs and vector
 
 | Command from the root | Scope |
 | --- | --- |
-| `make self-test` | Grammar cases, compiler decision contracts, 11 faulty native frontends and 3 altered certificates |
+| `make arena-test` | Lean and native boundary cases, 12 altered headers and 4 altered instruction definitions |
+| `make self-test` | Arena tests, grammar cases, compiler decision contracts, 11 faulty native frontends and 3 altered certificates |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
 | `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, plus 4 theorems using extracted C expressions |
 | `make mutations` | Four incorrect C expressions must fail a Lean proof. Two unsupported edits must fail extraction |

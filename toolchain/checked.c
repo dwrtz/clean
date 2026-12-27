@@ -48,6 +48,10 @@ uint64_t cl_room(uint64_t used, uint64_t extra, uint64_t capacity) {
     return used <= capacity ? (extra <= capacity - used ? 1ULL : 0ULL) : 0ULL;
 }
 
+uint64_t cl_fuel(uint64_t budget) {
+    return budget == 0ULL ? 0ULL : budget - 1ULL;
+}
+
 uint64_t cl_bind(uint64_t prec, uint64_t floor) {
     return prec == 0ULL ? 0ULL : (prec < floor ? 0ULL : prec + 1ULL);
 }

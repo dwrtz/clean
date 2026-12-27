@@ -36,7 +36,7 @@ theorem cl_push_spec (n d : UInt64) (hd : d.toNat < 10) (h : cl_fits n d ≠ 0) 
   simp only [cl_push, UInt64.toNat_add, UInt64.toNat_mul, UInt64.toNat_ofNat]
   omega
 
-theorem cl_op_spec (c d : UInt64) :
+private theorem cl_op_eq (c d : UInt64) :
     cl_op c d = if d ≠ 61 then c else
       if c = 33 ∨ c = 60 ∨ c = 61 ∨ c = 62 then c + 256 else 0 := by
   by_cases hd : d = 61
@@ -51,6 +51,28 @@ theorem cl_op_spec (c d : UInt64) :
     · subst c; decide
     simp [cl_op, *]
   · simp [cl_op, hd]
+
+-- A promoted source byte produces an operator strictly below the literal
+-- tag (512). Narrowing to the record's UInt16 field loses no information.
+theorem cl_op_spec (c d : UInt64) :
+    cl_op c d = (if d ≠ 61 then c else
+      if c = 33 ∨ c = 60 ∨ c = 61 ∨ c = 62 then c + 256 else 0) ∧
+    (c.toNat < 256 → (cl_op c d).toNat < 512 ∧ (cl_op c d).toUInt16.toUInt64 = cl_op c d) := by
+  refine ⟨cl_op_eq c d, ?_⟩
+  intro small
+  have bound : (cl_op c d).toNat < 512 := by
+    rw [cl_op_eq]
+    split
+    · omega
+    split
+    · rw [UInt64.toNat_add]
+      simp only [UInt64.toNat_ofNat]
+      omega
+    · decide
+  refine ⟨bound, ?_⟩
+  rw [← UInt64.toNat_inj]
+  simp
+  omega
 
 theorem cl_prec_spec (x : UInt64) :
     cl_prec x =
@@ -89,6 +111,13 @@ theorem cl_room_spec (used extra capacity : UInt64) :
   have := used.toNat_lt
   have hcap := capacity.toNat_lt
   unfold cl_room
+  word_cases
+
+theorem cl_fuel_spec (budget : UInt64) :
+    (cl_fuel budget).toNat = budget.toNat - 1 ∧
+    (budget ≠ 0 → (cl_fuel budget).toNat < budget.toNat) := by
+  have := budget.toNat_lt
+  unfold cl_fuel
   word_cases
 
 -- Link the native precedence-climbing decision to the grammar. A zero
