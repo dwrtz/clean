@@ -6,7 +6,7 @@ Start with [the interactive drift and jitter explorer](results/async.html) and [
 
 ## Run it
 
-Linux, C11, POSIX threads, libm and GNU Make suffice for the converter, benchmarks and clock examples. To build the source and record a fresh pair of simulated devices, run
+Run these commands from `examples/audio/` on x86-64 Linux. GNU Make selects FTLC for the static library, programs and benchmarks. Use `make CC=gcc` to build everything with GCC. Both configurations require binutils, POSIX threads and libm.
 
 ```sh
 make -j
@@ -21,7 +21,7 @@ The replay executable accepts the 32-frame timestamp logs produced by this demo.
 
 ## Embed in a host
 
-The complete API is in [include/cl48_async.h](include/cl48_async.h). Link the static archive with `cc -O3 -Iinclude host.c build/libcl48.a -pthread -lm`. [tools/dual_clock.c](tools/dual_clock.c) shows the full thread lifecycle and telemetry handoff.
+The complete API is in [include/cl48_async.h](include/cl48_async.h). Link the default static archive from this directory with `ftlc -O3 -Iinclude host.c build/libcl48.a -pthread -lm`. FTLC archives contain source. For a GCC host, first rebuild with `make CC=gcc` and link with `gcc`. [tools/dual_clock.c](tools/dual_clock.c) shows the full thread lifecycle and telemetry handoff.
 
 ```c
 #include "cl48_async.h"
@@ -93,6 +93,7 @@ The status snapshot includes the pre-pull and remaining depth from the consumer'
 
 ```sh
 make async-test           # SPSC, rate, signal and trace checks
+make static-check         # Both converters, sample transfers and signal quality with FTLC alone
 make async-proof          # Both stream models, callback expressions and buffer loops
 make check                # Both ASRC and fixed-ratio checks
 make sanitize             # ASan and UBSan on both native suites
@@ -102,11 +103,11 @@ make build/async_bench
 make async-lab            # Write fresh CSVs under build/
 ```
 
-The native tests use GCC, GNU ld, coreutils, POSIX threads and libm. The proof check builds the [native CLean driver](../toolchain/README.md) and uses Lean 4.24.0. The benchmark links the production C archive. Run `make native-check` for the native suite alone.
+The default build uses `HOST_CC` (GCC) for the shared library, GNU linker wrapping tests and sanitizers. These targets compile the C source separately. To run the simulated devices with only FTLC and binutils, use `make build/dual_clock`. Native checks also require coreutils. The proof check builds the [native CLean driver](../../toolchain/README.md) and uses Lean 4.24.0. The benchmark links the production C archive. Run `make native-check` for the native suite alone.
 
-[Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../toolchain/AudioBridge.lean) connects six expressions in the actual callback to the admission, queue retirement and phase model. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise four proof failures and two extraction failures.
+[Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../../toolchain/AudioBridge.lean) connects six expressions in the actual callback to the admission, queue retirement and phase model. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise four proof failures and two extraction failures.
 
-The fixed and asynchronous paths share [inline C buffer loops](src/transfers.h). The ordinary CLean frontend verifies those functions during `make async-proof`. [Transfers.lean](proof/Transfers.lean) specifies both stereo channels, the input lane gathered into scratch and the worker result scattered into a single output lane. It also proves preservation of untouched cells. The build compiles the entire processor with both the original and regenerated header and compares the optimized objects.
+The fixed and asynchronous paths share [inline C buffer loops](src/transfers.h). The ordinary CLean frontend verifies those functions during `make async-proof`. [Transfers.lean](proof/Transfers.lean) specifies both stereo channels, the input lane gathered into scratch and the worker result scattered into a single output lane. It also proves preservation of untouched cells. The build compiles the processor with each header. FTLC compares the two linked asynchronous test executables byte for byte. GCC compares the optimized processor objects.
 
 The stereo count covers a ring push up to 1,048,576 frames, split at wrap when necessary. Gather and scatter cover up to 512 frames with a channel stride from 1 to 64. The proofs rely on callers supplying live, disjoint regions of the required lengths and initialized samples for reads. Sample copies are modeled as value transfers. No floating-point arithmetic or NaN payload behavior is specified. Run `make loops-test` at the repository root to see the checker reject a bounds-safe duplicate channel.
 

@@ -4,7 +4,9 @@ bin=./build/clean
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 "$bin" build examples/min.c examples/Min.lean "$t/min"
-cmp "$t/min/input.o" "$t/min/checked.o"
+code=o
+if test -f "$t/min/input.s"; then code=s; fi
+cmp "$t/min/input.$code" "$t/min/checked.$code"
 # Exercise the parser with normal C operator precedence, unsigned wraparound,
 # conditionals and the largest permitted literal, independently of the seed.
 cat > "$t/word.c" <<'C'

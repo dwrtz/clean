@@ -8,7 +8,7 @@ Open [the timing explorer](results/timing.html), [the filter explorer](results/r
 
 ## Build and run
 
-The default build targets Linux with a C11 compiler, Make, POSIX threads and unnamed semaphores. It has no DSP library or Python runtime dependency.
+Run these commands from `examples/audio/` on x86-64 Linux with GNU Make, FTLC, GCC, binutils, POSIX threads and unnamed semaphores. FTLC builds the static library and programs. GCC builds the shared library. Use `make CC=gcc` to select GCC throughout.
 
 ```sh
 make -j
@@ -56,7 +56,7 @@ void stop_stereo(cl48 *state) {
 }
 ```
 
-Link with `cc -O3 -Iinclude host.c build/libcl48.a -pthread -lm`. The public contract and flags are in [include/cl48.h](include/cl48.h).
+Link with `ftlc -O3 -Iinclude host.c build/libcl48.a -pthread -lm` from this directory. For GCC, rebuild and link with GCC as described in the [embedding guide](README.md#embed-in-a-host). The public contract and flags are in [include/cl48.h](include/cl48.h).
 
 - A return of `CL48_ERROR` signals an invalid request. Zero is valid. For example, at a one-frame cadence 13 calls per period will produce no output. Use `cl48_predict(s,n)` to reserve downstream space without advancing.
 - For planar input call `cl48_planar(s,planes,n)` with pairwise disjoint, writable planes of n samples each. Both APIs leave the suffix from m to n untouched. Layout may change between calls. One caller owns each instance at any time, including during reset and statistics reads.

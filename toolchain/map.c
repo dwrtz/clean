@@ -1,6 +1,7 @@
 /* Replay of the fixed concurrent map example. The source manifest binds
    the C and Lean inputs and the original proof, trace and object digests. */
 #define _POSIX_C_SOURCE 200809L
+#include "internal.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -35,7 +36,7 @@ static int wait_for(pid_t pid)
     return rc == pid && WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
-static void run_to(const char *out, int append, char *const argv[])
+static void run_to(const char *out, int append, const char *const argv[])
 {
     pid_t pid = fork();
     if (!pid) {
@@ -44,15 +45,15 @@ static void run_to(const char *out, int append, char *const argv[])
             need(fd >= 0 && dup2(fd, STDOUT_FILENO) >= 0, out);
             if (fd != STDOUT_FILENO) close(fd);
         }
-        execvp(argv[0], argv);
+        execvp(argv[0], (char *const *)argv);
         perror(argv[0]);
         _exit(127);
     }
     need(wait_for(pid), argv[0]);
 }
 
-#define RUN(...) run_to(NULL, 0, (char *[]){ __VA_ARGS__, NULL })
-#define SAVE(file, ...) run_to(file, 0, (char *[]){ __VA_ARGS__, NULL })
+#define RUN(...) run_to(NULL, 0, (const char *[]){ __VA_ARGS__, NULL })
+#define SAVE(file, ...) run_to(file, 0, (const char *[]){ __VA_ARGS__, NULL })
 
 static FILE *start(const char *name)
 {
@@ -89,7 +90,7 @@ static char *locate(char *src, const char *marker)
 
 static void snapshot(char *dir)
 {
-    need(chdir("map") == 0, "run from repository root");
+    need(chdir("examples/map") == 0, "run from repository root");
     RUN("cp", "--parents", "SHA256SUMS", "include/batch.h", "include/cmap.h",
         "include/dispatch.h", "include/delayed_map.h", "include/epoch_map.h",
         "examples/delayed.c", "examples/dispatch.c", "runtime/delayed_map.c",
@@ -131,8 +132,13 @@ static void audit(char *proof)
     free(output);
 }
 
-static void worker(char *cc, int exact)
+static void worker(const char *cc, int exact)
 {
+    /* FTLC archives comments in .o files. Compare its machine listings
+       at the same input path, and require all three function bodies. */
+    int listing = !exact && is_ftlc();
+    const char *before = listing ? "unit.s" : "unit.o";
+    const char *after = listing ? "erased.s" : "erased.o";
     char *src = read_text("tests/unit.c");
     for (int pass = 0; pass < 2; ++pass) {
         FILE *f = start("unit.c");
@@ -150,18 +156,26 @@ static void worker(char *cc, int exact)
         } else fputs(src, f);
         finish(f);
         RUN(cc, exact ? "--target=x86_64-unknown-linux-gnu" : "-m64",
-            "-std=c17", "-O3", "-fno-lto", "-ffreestanding", exact ? "-nostdlibinc" : "-Wall",
+            "-std=c17", "-O3", "-fno-lto", listing ? "-Wextra" : "-ffreestanding",
+            exact ? "-nostdlibinc" : "-Wall",
             "-pedantic-errors", "-Werror", "-Werror=return-type",
-            "-c", "unit.c", "-o", pass ? "erased.o" : "unit.o");
+            listing ? "-S" : "-c", "unit.c", "-o", pass ? after : before);
     }
-    RUN("cmp", "unit.o", "erased.o");
+    RUN("cmp", before, after);
+    if (listing) {
+        char *text = read_text(before);
+        locate(text, "\ntable_put:\n");
+        locate(text, "\ntable_get:\n");
+        locate(text, "\ntable_destroy:\n");
+        free(text);
+    }
     free(src);
 }
 
 #define MAP_CC cc, exact ? "--target=x86_64-unknown-linux-gnu" : "-m64", \
     "-std=c17", "-O3", "-fno-lto", "-pthread", "-Wall", "-Wextra", "-Werror", "-Iinclude"
 
-static void profiles(char *cc, int exact, unsigned init[3], unsigned copy[3])
+static void profiles(const char *cc, int exact, unsigned init[3], unsigned copy[3])
 {
     char *modes[] = {"-DCM_PROFILE=0","-DCM_PROFILE=1","-DCM_PROFILE=2"};
     const char *objects[] = { "delayed_map.o", "fast.o", "smooth.o" };
@@ -183,12 +197,14 @@ static void profiles(char *cc, int exact, unsigned init[3], unsigned copy[3])
         RUN(MAP_CC, "examples/delayed.c", "map.o", "-o", "demo");
         SAVE("out", "./demo");
         RUN("cmp", "out", "tests/delayed-demo.txt");
-        RUN(MAP_CC, "examples/dispatch.c", "map.o", "dispatch.o", "-o", "dispatcher");
+        /* FTLC 0.4.28 omits this Linux clock_nanosleep flag in time.h. */
+        RUN(MAP_CC, "examples/dispatch.c", "map.o", "dispatch.o", "-o", "dispatcher",
+            !exact && is_ftlc() ? "-DTIMER_ABSTIME=1" : NULL);
         SAVE("out", "./dispatcher");
         RUN("cmp", "out", "tests/dispatch-demo.txt");
         RUN(MAP_CC, modes[i], "-DCM_TEST_HOOKS", "tests/delayed_cases.c",
             "runtime/delayed_map.c", "-o", "cases");
-        run_to("c.trace", i != 0, (char *[]){ "./cases", NULL });
+        run_to("c.trace", i != 0, (const char *[]){ "./cases", NULL });
         if (exact) need(rename("map.o", objects[i]) == 0, objects[i]);
     }
     if (exact) RUN("sha256sum", "--quiet", "--strict", "-c", "tests/objects.sha256");
@@ -205,7 +221,7 @@ static void append_proofs(FILE *f, const char *const files[])
 
 /* Keep the M18 proof byte-identical, including its blank section separators.
    Rebuild the schedule using the widths measured in the compiled C code. */
-static void replay(char *lean, const unsigned init[3], const unsigned copy[3])
+static void replay(const char *lean, const unsigned init[3], const unsigned copy[3])
 {
     char *sched = read_text("proof/Schedule.lean");
     char *tail = locate(sched, "\ndef initStep ");
@@ -259,10 +275,8 @@ int clean_map(int exact)
             "CCC_OVERRIDE_OPTIONS", "GCC_EXEC_PREFIX", "COMPILER_PATH",
             "LEAN_PATH", "LEAN_SRC_PATH", NULL};
         for (int i = 0; vars[i]; i++) need(!unsetenv(vars[i]), vars[i]);
-        char *lean = getenv("LEAN");
-        char *cc = getenv(exact ? "CLANG" : "CC");
-        if (!lean || !*lean) lean = "lean";
-        if (!cc || !*cc) cc = exact ? "clang-19" : "cc";
+        const char *lean = tool("LEAN", "lean");
+        const char *cc = exact ? tool("CLANG", "clang-19") : backend();
         snapshot(scratch);
         SAVE("version", lean, "--version");
         char *version = read_text("version");

@@ -1,7 +1,6 @@
-CC ?= cc
+include compiler.mk
 LEAN ?= lean
-export CC LEAN
-FTLC ?= ftlc
+export LEAN
 NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c \
           toolchain/checked.c toolchain/map.c toolchain/audio.c
 PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain/Bytes.lean
@@ -10,8 +9,7 @@ PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain
         native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test check-isolated
 all: build/clean
 
-build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile
-	mkdir -p build
+build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile compiler.mk build/.compiler
 	$(CC) -std=c17 -O2 -g0 -Wall -Wextra -Werror $(NATIVE) -o $@
 	$(CC) -std=c17 -Wall -Wextra -Werror -include toolchain/checked.h -fsyntax-only toolchain/checked.c
 
@@ -24,17 +22,16 @@ bootstrap: build/seed
 demo: build/clean-delayed
 	./build/clean-delayed
 
-build/clean-delayed: map/examples/delayed.c map/runtime/delayed_map.c $(wildcard map/include/*.h)
-	mkdir -p build
-	$(CC) -Imap/include -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
+build/clean-delayed: examples/map/examples/delayed.c examples/map/runtime/delayed_map.c $(wildcard examples/map/include/*.h) build/.compiler
+	$(CC) -Iexamples/map/include -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
 
 audio-demo:
-	$(MAKE) -C audio all
-	./audio/build/dual_clock --quick
+	$(MAKE) -C examples/audio build/dual_clock
+	./examples/audio/build/dual_clock --quick
 
 integrity:
-	cd map && sha256sum --check --quiet SHA256SUMS
-	$(MAKE) -C audio integrity
+	cd examples/map && sha256sum --check --quiet SHA256SUMS
+	$(MAKE) -C examples/audio integrity
 
 proof: verify
 
@@ -48,11 +45,11 @@ audio-proof: build/clean
 	@set -e; t=$$(mktemp -d build/audio.XXXXXXXX); \
 	    trap 'rm -rf "$$t"' EXIT; \
 	    ./build/clean audio "$$t/proofs"; \
-	    cmp audio/src/transfers.h "$$t/proofs/transfers/input.c"; \
-	    $(MAKE) -C audio compare-transfers PROOF="$(CURDIR)/$$t/proofs/transfers"
+	    cmp examples/audio/src/transfers.h "$$t/proofs/transfers/input.c"; \
+	    $(MAKE) -C examples/audio compare-transfers PROOF="$(CURDIR)/$$t/proofs/transfers"
 
 native-check:
-	$(MAKE) -C audio native-check
+	$(MAKE) -C examples/audio native-check
 
 frontend-test: build/clean
 	sh toolchain/tests/frontend.sh
@@ -71,7 +68,9 @@ check-isolated:
 	+sh toolchain/tests/isolated.sh
 
 ftlc-test:
-	+FTLC="$(FTLC)" sh toolchain/tests/ftlc.sh
+	$(MAKE) CC="$(FTLC)" bootstrap
+	$(MAKE) CC="$(FTLC)" frontend-test loops-test audio-proof
+	$(MAKE) -C examples/audio CC="$(FTLC)" static-check
 
 arena-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/Arena.lean

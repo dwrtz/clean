@@ -10,6 +10,8 @@ struct audits {
 };
 _Noreturn void reject(const char *fmt, ...);
 const char *tool(const char *name,const char *fallback);
+const char *backend(void);
+int is_ftlc(void);
 void run(const char *input,const char *output,const char *const argv[]);
 void clean_bootstrap(void);
 void require_equal(const char *left,const char *right);

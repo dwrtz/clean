@@ -13,7 +13,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define STREAM "audio/src/async_stream.inc"
+#define STREAM "examples/audio/src/async_stream.inc"
 #define CONTEXT "2b898f8ee302d8d996cad7e820fbc10e13164e390c13cc4f85fd38d09b4bbf03"
 
 enum location { TICK, TAKE, READ, PHASE, NEED, REJECT, NEXPR };
@@ -163,8 +163,8 @@ static int append(FILE *out, const char *name, int separate) {
 
 static int context_ok(FILE *context) {
     static const char *const inputs[] = {
-        "audio/src/cl48.c", "audio/include/cl48.h", "audio/include/cl48_async.h",
-        "audio/src/kernels.h", "audio/src/async_kernels.h", "audio/src/coeffs.h"
+        "examples/audio/src/cl48.c", "examples/audio/include/cl48.h", "examples/audio/include/cl48_async.h",
+        "examples/audio/src/kernels.h", "examples/audio/src/async_kernels.h", "examples/audio/src/coeffs.h"
     };
     for (size_t i=0; i<sizeof(inputs)/sizeof(*inputs); ++i)
         if (!append(context, inputs[i], 1)) return 0;
@@ -197,7 +197,7 @@ int clean_audio(const char *path) {
     FILE *out = fopen(path,"wx");
     if (!out) return 1;
     FILE *context = tmpfile();
-    int ok = context && append(out, "audio/proof/Async.lean", 0)
+    int ok = context && append(out, "examples/audio/proof/Async.lean", 0)
         && extract(out,context) && context_ok(context)
         && append(out,"toolchain/AudioBridge.lean",0);
     if (context) fclose(context);

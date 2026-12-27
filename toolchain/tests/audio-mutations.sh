@@ -3,17 +3,17 @@
 set -eu
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/audio/proof" "$tmp/toolchain"
-cp -R audio/src audio/include "$tmp/audio/"
-cp audio/proof/Async.lean "$tmp/audio/proof/"
+mkdir -p "$tmp/examples/audio/proof" "$tmp/toolchain"
+cp -R examples/audio/src examples/audio/include "$tmp/examples/audio/"
+cp examples/audio/proof/Async.lean "$tmp/examples/audio/proof/"
 cp toolchain/AudioBridge.lean "$tmp/toolchain/"
 cat > "$tmp/harness.c" <<'C'
 int clean_audio(const char *);
 int main(void) { return clean_audio("Check.lean"); }
 C
-"${CC:-cc}" -std=c17 -Wall -Wextra -Werror -O2 toolchain/audio.c "$tmp/harness.c" -o "$tmp/extract"
+"${CC:-${FTLC:-ftlc}}" -std=c17 -Wall -Wextra -Werror -O2 toolchain/audio.c "$tmp/harness.c" -o "$tmp/extract"
 cd "$tmp"
-src=audio/src/async_stream.inc
+src=examples/audio/src/async_stream.inc
 cp "$src" original.inc
 
 # A broken Lean installation or baseline must not pass as a successful rejection.

@@ -130,7 +130,12 @@ static void compare(unsigned C, unsigned W, unsigned q, unsigned flags, unsigned
         CHECK(z.used_samples<=z.offered_samples && z.offered_samples<=total*C);
         CHECK(z.used_samples>=z.completed);
         if (W==1) CHECK(z.dispatched==0 && z.busy==0);
-        if (W>1 && C>=8 && W<=4) CHECK(z.dispatched>0);
+        if (W>1 && C>=8 && W<=4) {
+            /* Every slot starts idle. Reset clears counters but leaves
+               unfinished jobs busy, possibly for the entire second pass. */
+            if (!repeat) CHECK(z.dispatched>=W-1);
+            else CHECK(z.dispatched+z.busy>=W-1);
+        }
     }
     cl48_destroy(s);
     free(x); free(ref); free(store);

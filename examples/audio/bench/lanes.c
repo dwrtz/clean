@@ -15,9 +15,9 @@
 /* Up to eight startup blocks, then a full 3-bank x 5-clock cycle. */
 enum { BANKS=3, CHECK=24 };
 typedef struct {
-    unsigned channels, frames, calls;
     float *reference;
     pthread_barrier_t ready;
+    unsigned channels, frames, calls;
     atomic_int go;
 } run;
 typedef struct {

@@ -74,4 +74,4 @@ All entries are millions of output samples per second. For tiny blocks, the disp
 
 The Linux VM exposed nine logical CPUs on AMD EPYC 9V74. GCC 14.2 built the C code at `-O3` with implicit floating-point contraction disabled and explicit SIMD FMA instructions. Threads used normal OS scheduling. No affinity, memory locking, audio driver or special priority was used for the recorded tables. No music or external media was used in validation.
 
-This directory contains the raw timing and quality records. Run `make native-check` from `audio/` to check the archived measurements and run the current tests. See [FIXED.md](../FIXED.md) for details and [the original results](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/audio/results) for the historical test logs.
+This directory contains the raw timing and quality records. Run `make native-check` from `examples/audio/` to check the archived measurements and run the current tests. See [FIXED.md](../FIXED.md) for details and [the original results](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/audio/results) for the historical test logs.

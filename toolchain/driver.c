@@ -27,6 +27,13 @@ const char *tool(const char *name,const char *fallback) {
     const char *v=getenv(name);
     return v && *v ? v : fallback;
 }
+const char *backend(void) {
+    return tool("CC",tool("FTLC","ftlc"));
+}
+int is_ftlc(void) {
+    const char *cc=backend(), *slash=strrchr(cc,'/');
+    return !strcmp(slash?slash+1:cc,"ftlc") || !strcmp(cc,tool("FTLC","ftlc"));
+}
 static FILE *open_file(const char *name,const char *mode) {
     FILE *f=fopen(name,mode);
     if (!f) reject("%s: %s",name,strerror(errno));
@@ -200,7 +207,7 @@ static void check_statements(FILE *lean,const struct audits *a) {
           "      throwError \"statement of {proof} must mention {fn}\"\n",lean);
 }
 static void compile(const char *input,const char *obj) {
-    const char *argv[]={tool("CC","cc"),BASE,"-x","c","-c","-","-o",obj,NULL};
+    const char *argv[]={backend(),BASE,"-x","c","-c","-","-o",obj,NULL};
     run(input,NULL,argv);
 }
 static void checker_path(void) {
@@ -416,7 +423,7 @@ static const char *probe(const char *src,const char *file,const struct audits *a
    Expose inline kernels only during this inspection so that -S cannot
    discard every body. The actual objects and host builds keep their ABI. */
 static void ftlc_listing(const char *src,const char *out,int loops,const struct audits *a) {
-    const char *argv[]={tool("CC","cc"),BASE,"-x","c","-S","-","-o",out,
+    const char *argv[]={backend(),BASE,"-x","c","-S","-","-o",out,
                         loops?"-Dstatic=":NULL,"-Dinline=",NULL};
     run(src,NULL,argv);
     char *listing=read_text(out);
@@ -470,8 +477,8 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
        immutable snapshot via stdin with identical flags. */
     compile(loops?probe(original,"input-probe.c",&a):original,ref);
     compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object);
-    const char *cc=tool("CC","cc"), *slash=strrchr(cc,'/');
-    int ftlc=!strcmp(slash?slash+1:cc,"ftlc");
+    const char *cc=backend();
+    int ftlc=is_ftlc();
     if (ftlc) {
         const char *before=dest("input.s"), *after=dest("checked.s");
         ftlc_listing(original,before,loops,&a);
@@ -621,7 +628,7 @@ static void arena(const char *input) {
     fputs(text,f);
     finish(f);
     free(text);
-    const char *cmd[]={tool("CC","cc"),BASE,"-x","c-header","-fsyntax-only",snapshot,NULL};
+    const char *cmd[]={backend(),BASE,"-x","c-header","-fsyntax-only",snapshot,NULL};
     run(NULL,NULL,cmd);
     if (rename(snapshot,dest("arena.h"))) reject("rename: %s",strerror(errno));
     printf("Checked record arena with %lu slots\n",capacity);
@@ -629,7 +636,7 @@ static void arena(const char *input) {
 static void audio(void) {
     const char *root=directory;
     new_dir(dest("transfers"));
-    build("audio/src/transfers.h","audio/proof/Transfers.lean",0,NULL);
+    build("examples/audio/src/transfers.h","examples/audio/proof/Transfers.lean",0,NULL);
     directory=root;
     struct audits fixed={0},async={0};
     const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
@@ -644,7 +651,7 @@ static void audio(void) {
         "cut_gap rounded_fits packed_bound helper_capacity target_bound scratch_capacity "
         "ring_copies split_pull fill_units occupancy_feedback slew_formula snapshot_sample retain fifo_to_fir");
     prove(bridge,dest("async.log"),&async,4);
-    char *text=read_text("audio/proof/Stream.lean");
+    char *text=read_text("examples/audio/proof/Stream.lean");
     FILE *file=open_file(stream,"wx");
     fputs(text,file);
     finish(file);

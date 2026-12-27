@@ -9,10 +9,13 @@ mkdir -p "$t/bin" "$t/build" "$t/toolchain"
 cp build/clean "$t/build/clean"
 cp toolchain/*.[ch] toolchain/*.lean "$t/toolchain/"
 cp -R toolchain/verify "$t/toolchain/"
-for exe in as ld; do
+for exe in as ld objdump; do
     ln -s "$(command -v "$exe")" "$t/bin/$exe"
 done
-CC=$(command -v "${CC:-cc}")
+compiler=${CC:-${FTLC:-ftlc}}
+CC=$(command -v "$compiler")
+# Keep custom FTLC names identifiable after resolving the private PATH.
+if test "$compiler" = "${FTLC:-ftlc}"; then export FTLC="$CC"; fi
 PROVER=$(command -v "${LEAN:-lean}")
 LEAN="$root/toolchain/tests/proof-only.sh"
 export CC PROVER LEAN

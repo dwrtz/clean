@@ -83,7 +83,7 @@ static void stage(const char *driver,const char *out) {
     command(driver,"build","toolchain/checked.c","toolchain/Contracts.lean",out,
             path("%s/frontend.c",sources),path("%s/loops.c",sources),path("%s/driver.c",sources),
             "toolchain/map.c","toolchain/audio.c","toolchain/bootstrap.c");
-    command(tool("CC","cc"),"-std=c17","-Wall","-Wextra","-Werror",
+    command(backend(),"-std=c17","-Wall","-Wextra","-Werror",
             "-include",path("%s/checked.h",sources),"-fsyntax-only",path("%s/checked.c",out));
 }
 

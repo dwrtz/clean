@@ -2,20 +2,20 @@
 
 CLean pairs C with Lean 4 proofs. Write a function in a supported C subset, state its contract in Lean and build it with the CLean driver. The resulting program runs without Lean or runtime proof checks.
 
-The compiler is written in C17 and can rebuild itself. Lean checks the translation, the contracts and selected parts of the compiler. A host C compiler generates the machine code.
+The compiler is written in C17 and can rebuild itself. Lean checks the translation, the contracts and selected parts of the compiler. [FTLC](https://rysana.com/ftlc) generates machine code by default.
 
 ## Quick start
 
-Use x86-64 Linux with GCC, GNU Make, binutils, coreutils and Lean 4.24.0. If using elan, run `export LEAN="$(elan which lean)"` from the repository root so tests can find the pinned version from temporary directories.
+Use x86-64 Linux with FTLC (tested with 0.4.28), GNU Make, binutils including `objdump`, coreutils and Lean 4.24.0. Put `ftlc` on PATH or set `export FTLC=/absolute/path/to/ftlc`. If using elan, run `export LEAN="$(elan which lean)"` at the repository root.
 
 ```sh
-make bootstrap
+make
 ./build/clean build examples/min.c examples/Min.lean build/min
 ./build/clean build examples/buffers.h examples/Buffers.lean build/buffers examples/buffers_main.c
 ./build/buffers/clean
 ```
 
-The bootstrap builds the compiler twice and compares the outputs. Run `./build/clean bootstrap` to rebuild directly from the installed compiler. Give each example a fresh output directory.
+The first build bootstraps the compiler twice and compares the outputs. Run `./build/clean bootstrap` to rebuild directly from the installed compiler. Give each example a fresh output directory. To use GCC for both Make and direct invocations, set `export CC=gcc` before running the commands.
 
 - [Minimum](examples/min.c) shows how a [contract](examples/Min.lean) binds to a scalar function. Inspect `build/min/Translation.lean` and `build/min/Checked.lean` to see what Lean checked.
 - [Buffer compaction](examples/buffers.h) keeps the second element of each pair in place. Its [proof](examples/Buffers.lean) relates the result to the original input and shows that the unused suffix stays intact.
@@ -25,10 +25,10 @@ The bootstrap builds the compiler twice and compares the outputs. Run `./build/c
 | Project | Start here | Run from the repository root |
 | --- | --- | --- |
 | [Toolchain](toolchain/README.md) | Supported C syntax, self-hosting and proof boundaries | `make self-test` |
-| [Audio](audio/README.md) | Multicore 48 kHz to 44.1 kHz conversion with independent clocks and a jitter buffer | `make audio-demo` |
-| [Concurrent map](map/README.md) | Incremental resizing and reader-safe reclamation | `make demo` |
+| [Audio](examples/audio/README.md) | Multicore 48 kHz to 44.1 kHz conversion with independent clocks and a jitter buffer | `make audio-demo` |
+| [Concurrent map](examples/map/README.md) | Incremental resizing and reader-safe reclamation | `make demo` |
 
-Run `make -j4 check-isolated` for a fresh build and the complete GCC suite with a restricted PATH. The optional [FTLC test](toolchain/README.md#trying-ftlc) runs separately with `make ftlc-test FTLC=/absolute/path/to/ftlc`.
+Run `make -j4 check-isolated` for a fresh build and the full suite with a restricted PATH. The audio shared library and linker tests also require GCC. Use `make ftlc-test` to run the bootstrap, scalar and buffer checks, audio proofs and static audio tests with FTLC alone. See [compiler selection](toolchain/README.md#compiler-selection) for overrides.
 
 ## Verification scope
 

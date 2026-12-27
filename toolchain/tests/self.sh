@@ -4,7 +4,7 @@
 set -eu
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-cc=${CC:-cc}
+cc=${CC:-${FTLC:-ftlc}}
 export CLEAN_VERIFY_DIR="$PWD/build/verify"
 compile_unit() { "$cc" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain "$@"; }
 for unit in checked driver bootstrap map audio loops; do
@@ -50,7 +50,9 @@ link_frontend() {
 }
 link_frontend "$frontend"
 "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$tmp/baseline"
-cmp "$tmp/baseline/input.o" "$tmp/baseline/checked.o"
+code=o
+if test -f "$tmp/baseline/input.s"; then code=s; fi
+cmp "$tmp/baseline/input.$code" "$tmp/baseline/checked.$code"
 
 # Change a single field after the executable checker has accepted the input.
 # Require the specific failed equality, so a broken import or syntax error
@@ -139,7 +141,7 @@ reject_mutant token-only 'token trace' "/consume(s,1,n ?/s/'I'/'L'/"
 reject_mutant c-only 'C generator' 's/cl_spelling(op,lean)/cl_spelling(!lean \&\& op==316 ? 318 : op,lean)/'
 reject_mutant lean-only 'Lean generator' 's/operator_text(out,n->op,lean)/operator_text(out,lean \&\& n->op==317 ? 289 : n->op,lean)/'
 # Both targets use subtraction in cl_keep. Optimizing the two expressions
-# gives the same object, and the same contract holds for y + 0 and y - 0.
+# gives the same instructions, and the same contract holds for y + 0 and y - 0.
 reject_mutant both-targets 'C generator' 's/cl_spelling(op,lean)/cl_spelling(op==43 ? 45 : op,lean)/'
 reject_mutant trace-only 'parser trace' '/"arg %" PRIu64/s/,n->value);/,n->value^1);/'
 
