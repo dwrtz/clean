@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 cc=${CC:-cc}
 export CLEAN_VERIFY_DIR="$PWD/build/verify"
 compile_unit() { "$cc" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain "$@"; }
-for unit in checked driver map audio loops; do
+for unit in checked driver bootstrap map audio loops; do
     compile_unit -c "toolchain/$unit.c" -o "$tmp/$unit.o"
 done
 
@@ -46,7 +46,7 @@ LEAN
 frontend=toolchain/frontend.c
 parser=toolchain/parser.h
 link_frontend() {
-    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/map.o" "$tmp/audio.o" "$tmp/loops.o" -o "$tmp/clean"
+    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/bootstrap.o" "$tmp/map.o" "$tmp/audio.o" "$tmp/loops.o" -o "$tmp/clean"
 }
 link_frontend "$frontend"
 "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$tmp/baseline"
@@ -76,6 +76,7 @@ reject_certificate() {
     echo "Lean rejected altered $1"
 }
 validation_goal='CLean.validate src tokens ast native defs = Except.ok program'
+reject_certificate obligation-order '/^theorem obligations /s/"cl_fold_spec"/"cl_keep_spec"/' 'List.map (fun fn => (fn.name ++ "_spec", fn.params.length)) program'
 reject_certificate tokens '/^def tokens :=/s/"H/"L/' "$validation_goal"
 reject_certificate trace '/^def ast :=/s/arg 0/arg 1/' "$validation_goal"
 reject_certificate native '/^def native :=/s/v0 + 0ULL/v0 + 1ULL/' "$validation_goal"
@@ -141,3 +142,20 @@ reject_mutant lean-only 'Lean generator' 's/operator_text(out,n->op,lean)/operat
 # gives the same object, and the same contract holds for y + 0 and y - 0.
 reject_mutant both-targets 'C generator' 's/cl_spelling(op,lean)/cl_spelling(op==43 ? 45 : op,lean)/'
 reject_mutant trace-only 'parser trace' '/"arg %" PRIu64/s/,n->value);/,n->value^1);/'
+
+# Break only the C certificate emitter. The independently verified source,
+# prefix tree, C, Lean definitions and obligation names must stay unchanged.
+sed 's/return "\.add";/return ".sub";/' "$frontend" >"$tmp/mutant.c"
+cp "$parser" "$tmp/parser.h"
+link_frontend "$tmp/mutant.c"
+out="$tmp/term-only"
+if "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$out" >"$tmp/log" 2>&1; then
+    echo 'Accepted the wrong C-generated certificate term' >&2
+    exit 1
+fi
+grep -Fq "⊢ $validation_goal" "$tmp/log" || { head -16 "$tmp/log" >&2; exit 1; }
+for file in Preflight.lean tokens.trace parse.trace checked.c Definitions.lean obligations.txt; do
+    cmp "$tmp/baseline/$file" "$out/$file"
+done
+for file in Checked.lean clean checked.o input.o; do test ! -e "$out/$file"; done
+echo 'Lean rejected the altered native syntax tree term'

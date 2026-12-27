@@ -3,6 +3,7 @@
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include "checked.h"
+#include "bytes.h"
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -22,7 +23,7 @@ _Noreturn void reject(const char *fmt,...) {
     exit(1);
 }
 
-static const char *tool(const char *name,const char *fallback) {
+const char *tool(const char *name,const char *fallback) {
     const char *v=getenv(name);
     return v && *v ? v : fallback;
 }
@@ -32,7 +33,31 @@ static FILE *open_file(const char *name,const char *mode) {
     return f;
 }
 static void finish(FILE *f) {
-    if (ferror(f) || fclose(f)) reject("file I/O failure");
+    int failed=ferror(f);
+    if (fclose(f) || failed) reject("file I/O failure");
+}
+
+/* Compare full streams, including binary objects and any trailing bytes.
+   Use the same operation for C output checks and bootstrap reproducibility. */
+void require_equal(const char *left,const char *right) {
+    FILE *a=open_file(left,"rb"), *b=open_file(right,"rb");
+    unsigned char x[8192],y[8192];
+    for (;;) {
+        size_t n=fread(x,1,sizeof x,a), m=fread(y,1,sizeof y,b);
+        if (n!=m || memcmp(x,y,n)) reject("files differ: %s and %s",left,right);
+        if (n<sizeof x) break;
+    }
+    finish(a);
+    finish(b);
+}
+void copy_file(const char *input,const char *output) {
+    FILE *src=open_file(input,"rb"), *dst=open_file(output,"wbx");
+    unsigned char buf[8192];
+    size_t n;
+    while ((n=fread(buf,1,sizeof buf,src)))
+        if (fwrite(buf,1,n,dst)!=n) reject("cannot write %s",output);
+    finish(src);
+    finish(dst);
 }
 static char *read_sized(const char *name,size_t *length) {
     FILE *f=open_file(name,"rb");
@@ -56,7 +81,7 @@ static char *read_sized(const char *name,size_t *length) {
 static char *read_text(const char *name) {
     return read_sized(name,NULL);
 }
-static void run(const char *input,const char *output,const char *const argv[]) {
+void run(const char *input,const char *output,const char *const argv[]) {
     fflush(stdout);
     pid_t pid=fork();
     if (pid<0) reject("fork: %s",strerror(errno));
@@ -95,11 +120,15 @@ static const char *dest(const char *file) {
     return buf;
 }
 void expect(struct audits *a,const char *name) {
-    if (!cl_room(a->count,1,MAX_AUDITS) || strlen(name)>=sizeof a->names[0])
+    _Static_assert(sizeof a->names[0] <= 96,"increase cl_copy_name bound");
+    size_t length=strlen(name);
+    if (!cl_room(a->count,1,MAX_AUDITS) || length>=sizeof a->names[0])
         reject("declaration limit");
     for (size_t i=0;i<a->count;++i)
         if (!strcmp(a->names[i],name)) reject("duplicate declaration %s",name);
-    strcpy(a->names[a->count++],name);
+    cl_copy_name((unsigned char *)a->names[a->count],(const unsigned char *)name,
+                 (unsigned)length+1);
+    ++a->count;
 }
 static int permitted(const char *s) {
     if (!strcmp(s,"does not depend on any axioms")) return 1;
@@ -174,7 +203,7 @@ static void compile(const char *input,const char *obj) {
     const char *argv[]={tool("CC","cc"),BASE,"-x","c","-c","-","-o",obj,NULL};
     run(input,NULL,argv);
 }
-static void checker_path(char main_file[1200]) {
+static void checker_path(void) {
     /* Resolve the installed checker next to the executable. In particular
        do not load arbitrary Lean modules from a project's build directory. */
     char sibling[1120];
@@ -190,17 +219,76 @@ static void checker_path(char main_file[1200]) {
     }
     if (strlen(modules)>1100 || *modules=='-' || *modules=='@' || strchr(modules,':') ||
         setenv("LEAN_PATH",modules,1)) reject("invalid checker directory");
-    if (main_file) snprintf(main_file,1200,"%s/Main.lean",modules);
 }
-/* Run the executable checker before using either generated file. Require
-   the separately kernel-checked certificate too. */
-static void validate_translation(const struct audits *contracts) {
-    char main_file[1200];
-    checker_path(main_file);
+/* The frontend already restricts source names and numerals to ASCII.
+   The generated Lean definitions additionally contain UTF-8 operators.
+   Keep every captured file a string until the independent check passes. */
+static void literal(FILE *f,const char *name,const char *s) {
+    fprintf(f,"def %s := \"",name);
+    for (const unsigned char *p=(const unsigned char *)s; *p; ++p) {
+        if (*p=='\n') fputs("\\n",f);
+        else if (*p<32 || *p==127) fprintf(f,"\\x%02x",(unsigned)*p);
+        else {
+            if (*p=='"' || *p=='\\') fputc('\\',f);
+            fputc(*p,f);
+        }
+    }
+    fputs("\"\n",f);
+}
+
+static void capture(FILE *f,const char *name,const char *file) {
+    char *text=read_text(file);
+    literal(f,name,text);
+    free(text);
+}
+
+/* C owns the typed term, certificate, obligation list and both target
+   files. Lean independently checks the five captured strings before any
+   generated definition is elaborated. The proof repeats that check in the
+   kernel and binds the proposed term and contract order to the parse. */
+static void scalar_translation(const char *src,size_t length,const char *defs,
+                               const char *lowered,struct audits *contracts) {
+    checker_path();
+    const char *trace=dest("parse.trace"), *tokens=dest("tokens.trace");
+    char *term=NULL;
+    size_t term_len=0;
+    FILE *ast=open_memstream(&term,&term_len);
+    if (!ast) reject("cannot buffer typed tree");
+    FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
+    FILE *tree=open_file(trace,"wx"), *tags=open_file(tokens,"wx");
+    translate_full(src,length,c,lean,tree,tags,ast,contracts);
+    finish(tags);
+    finish(tree);
+    finish(c);
+    finish(lean);
+    finish(ast);
+
+    char *data=NULL, *decls=read_text(defs);
+    size_t size=0;
+    FILE *f=open_memstream(&data,&size);
+    if (!f) reject("cannot buffer certificate");
+    fputs("\nnamespace Translation\nset_option maxHeartbeats 32000000\n"
+          "set_option maxRecDepth 16384\n\n",f);
+    literal(f,"src",src);
+    capture(f,"tokens",tokens);
+    capture(f,"ast",trace);
+    capture(f,"native",lowered);
+    literal(f,"defs",decls);
+    finish(f);
+
+    const char *preflight=dest("Preflight.lean");
+    f=open_file(preflight,"wx");
+    fputs("import Validate\nimport Lean\n",f);
+    fputs(data,f);
+    fputs("open Lean Elab Command in\nrun_cmd do\n"
+          "  match CLean.validate src tokens ast native defs with\n"
+          "  | .error why => throwError \"translation rejected: {why}\"\n"
+          "  | .ok _ => pure ()\nend Translation\n",f);
+    finish(f);
     const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
-                       "--run",main_file,directory,NULL};
+                       preflight,NULL};
     run(NULL,NULL,cmd);
-    char *goals=read_text(dest("obligations.txt")), *next=goals;
+
     struct audits a={0};
     expect(&a,"CLean.Scanned.coverage");
     expect(&a,"CLean.Marked.byteCoverage");
@@ -211,26 +299,39 @@ static void validate_translation(const struct audits *contracts) {
     expect(&a,"CLean.emitLean_correct");
     expect(&a,"CLean.validate_sound");
     expect(&a,"Translation.verified");
+    expect(&a,"Translation.obligations");
+    const char *proof=dest("Translation.lean");
+    FILE *goals=open_file(dest("obligations.txt"),"wx");
+    f=open_file(proof,"wx");
+    fputs("import Validate\n",f);
+    fputs(decls,f);
+    free(decls);
+    fputs(data,f);
+    free(data);
+    fprintf(f,"def program : List CLean.Fn := %s\n\n",term);
+    free(term);
+    fputs("theorem verified : CLean.Accepted src tokens ast native defs program :=\n"
+          "  CLean.validate_sound (by rfl)\n\n"
+          "theorem obligations : program.map (fun fn => (fn.name ++ \"_spec\", fn.params.length)) = [",f);
     for (size_t i=0;i<contracts->count;++i) {
-        char *nl=strchr(next,'\n');
-        if (!nl) {
-            free(goals);
-            reject("translation rejected: excess contract");
-        }
-        *nl=0;
-        if (strcmp(next,contracts->names[i])) {
-            free(goals);
-            reject("translation rejected: unexpected contract name");
-        }
-        next=nl+1;
+        const char *s=contracts->names[i];
+        fprintf(goals,"%s\n",s);
+        fprintf(f,"%s(\"%s\", %u)",i?", ":"",s,contracts->arity[i]);
+    }
+    finish(goals);
+    fputs("] := by rfl\n\n",f);
+    for (size_t i=0;i<contracts->count;++i) {
+        const char *s=contracts->names[i];
+        fprintf(f,"theorem body%zu (ρ : Nat → UInt64) :\n    %.*s",i,(int)strlen(s)-5,s);
+        for (unsigned j=0;j<contracts->arity[i];++j) fprintf(f," (ρ %u)",j);
+        fprintf(f," = program[%zu].body.eval ρ := by rfl\n",i);
         char name[64];
         snprintf(name,sizeof name,"Translation.body%zu",i);
         expect(&a,name);
     }
-    int missing=(*next!=0);
-    free(goals);
-    if (missing) reject("translation rejected: missing contract");
-    prove(dest("Translation.lean"),dest("translation.log"),&a,0);
+    fputs("end Translation\n",f);
+    finish(f);
+    prove(proof,dest("translation.log"),&a,0);
 }
 
 static void quote_header(FILE *f,const char *name,const char *text);
@@ -240,23 +341,16 @@ static void quote_header(FILE *f,const char *name,const char *text);
    silently put the user's contract on a different function. */
 static void loop_translation(const char *text,size_t length,const char *defs,
                              const char *lowered,struct audits *contracts) {
-    checker_path(NULL);
+    checker_path();
     if (length>16384) reject("buffer header exceeds 16384 bytes");
-    const char *render=dest("Render.lean"), *proof=dest("Translation.lean");
-    FILE *f=open_file(render,"wx");
-    fputs("import LoopSource\nnamespace Translation\n"
+    const char *proof=dest("Translation.lean");
+    FILE *f=open_file(defs,"wx"), *c=open_file(lowered,"wx");
+    fputs("import Lean\nimport LoopSource\nnamespace Translation\n"
           "set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n"
           "def program : List CLean.Loops.Function := ",f);
-    translate_loops(text,length,f,contracts);
+    translate_loops(text,length,f,c,contracts);
     fputs("\nend Translation\n",f);
-    finish(f);
-    char *data=read_text(render);
-    f=open_file(render,"a");
-    fputs("def main : IO Unit := IO.print (CLean.Loops.render Translation.program)\n",f);
-    finish(f);
-    const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
-                       "--run",render,NULL};
-    run(NULL,lowered,cmd);
+    finish(c);
 
     struct audits audit={0};
     expect(&audit,"CLean.Loop.Checked.load");
@@ -265,10 +359,6 @@ static void loop_translation(const char *text,size_t length,const char *defs,
     expect(&audit,"CLean.Loops.certify");
     expect(&audit,"Translation.verified");
     expect(&audit,"Translation.bindings");
-    f=open_file(defs,"wx");
-    fputs("import Lean\n",f);
-    fputs(data,f);
-    free(data);
     fputs("set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n",f);
     for (size_t i=0;i<contracts->count;++i) {
         const char *s=contracts->names[i];
@@ -344,19 +434,8 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     struct audits a={0};
     int loops=loop_unit(src,text);
     const char *lowered=dest(loops?"candidate.h":"checked.c");
-    if (loops) {
-        loop_translation(text,length,defs,lowered,&a);
-    } else {
-        FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
-        FILE *trace=open_file(dest("parse.trace"),"wx");
-        FILE *tokens=open_file(dest("tokens.trace"),"wx");
-        translate(text,length,c,lean,trace,tokens,&a);
-        finish(tokens);
-        finish(c);
-        finish(lean);
-        finish(trace);
-        validate_translation(&a);
-    }
+    if (loops) loop_translation(text,length,defs,lowered,&a);
+    else scalar_translation(text,length,defs,lowered,&a);
     free(text);
     FILE *lean=open_file(spec,"wx");
     if (!loops) fputs("import Validate\nimport Progress\n",lean);
@@ -374,8 +453,7 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
        immutable snapshot via stdin with identical flags. */
     compile(loops?probe(original,"input-probe.c",&a):original,ref);
     compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object);
-    const char *cmp[]={"cmp",ref,object,NULL};
-    run(NULL,NULL,cmp);
+    require_equal(ref,object);
     printf("Matched original and generated C objects for %s\n",src);
     if (loops) {
         const char *header=dest("checked.h");
@@ -436,7 +514,7 @@ static void quote_header(FILE *f,const char *name,const char *text) {
     fputs("\"\n",f);
 }
 static void parser_profile(const char *cursor_file,const char *parser_file) {
-    checker_path(NULL);
+    checker_path();
     char *cursor=read_text(cursor_file);
     char *parser=read_text(parser_file);
     if (strlen(cursor)>16384 || strlen(parser)>16384) reject("oversized parser header");
@@ -473,7 +551,7 @@ static void parser_profile(const char *cursor_file,const char *parser_file) {
    Replay the exact header as data in Lean, including all declarations and
    layout. The header made available to the compiler is the captured copy. */
 static void arena(const char *input) {
-    checker_path(NULL);
+    checker_path();
     char *text=read_text(input);
     const char *key="#define CL_CAPACITY ";
     const char *p=strstr(text,key);
@@ -513,8 +591,8 @@ static void arena(const char *input) {
     fputs(text,f);
     finish(f);
     free(text);
-    const char *cmd[]={tool("CC","cc"),BASE,"-x","c","-fsyntax-only","-",NULL};
-    run(snapshot,NULL,cmd);
+    const char *cmd[]={tool("CC","cc"),BASE,"-x","c-header","-fsyntax-only",snapshot,NULL};
+    run(NULL,NULL,cmd);
     if (rename(snapshot,dest("arena.h"))) reject("rename: %s",strerror(errno));
     printf("Checked record arena with %lu slots\n",capacity);
 }
@@ -551,7 +629,9 @@ static void audio(void) {
     prove(stream,dest("stream.log"),&fixed,0);
 }
 int main(int argc,char **argv) {
-    if (argc>=5 && !strcmp(argv[1],"build")) {
+    if (argc==2 && !strcmp(argv[1],"bootstrap")) {
+        clean_bootstrap();
+    } else if (argc>=5 && !strcmp(argv[1],"build")) {
         new_dir(argv[4]);
         build(argv[2],argv[3],argc-5,argv+5);
     } else if (argc==5 && !strcmp(argv[1],"parser")) {
@@ -568,7 +648,8 @@ int main(int argc,char **argv) {
     } else if (argc==2 && !strcmp(argv[1],"replay")) {
         return clean_map(1);
     } else {
-        fputs("usage: clean build CHECKED.c|BUFFERS.h CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
+        fputs("usage: clean bootstrap\n"
+              "       clean build CHECKED.c|BUFFERS.h CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
               "       clean arena HEADER.h NEW_DIR\n"
               "       clean parser CURSOR.h PARSER.h NEW_DIR\n"
               "       clean audio NEW_DIR | map | replay\n",stderr);

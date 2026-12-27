@@ -1,6 +1,6 @@
-/* Checked, single-loop buffer kernels. The frontend only emits data for
-   Lean. The checker independently binds this term to the input and proves
-   the access and iteration obligations before releasing any C output. */
+/* Checked, single-loop buffer kernels. One parse produces both the C
+   header and a typed Lean term. Lean independently checks the source,
+   exact output bytes and loop obligations before the header is released. */
 #include "internal.h"
 #include "checked.h"
 #include "cursor.h"
@@ -29,9 +29,12 @@ struct copy {
     struct access dst, src;
     int fill;
 };
+struct element {
+    const char *c, *lean;
+};
 struct kernel {
     Name name, count, stride, index;
-    const char *type;
+    const struct element *type;
     uint32_t limit, stride_limit;
     unsigned nspans, ncopies;
     struct span spans[CL_ARGS];
@@ -148,13 +151,15 @@ static void contract(Cursor *p,struct kernel *k) {
     need(p,"*/");
 }
 
-static const char *element(Cursor *p) {
-    if (take(p,"float")) return ".f32";
-    if (take(p,"uint32_t")) return ".u32";
-    if (take(p,"uint64_t")) return ".u64";
+static const struct element *element(Cursor *p) {
+    static const struct element f32={"float",".f32"}, u32={"uint32_t",".u32"},
+                                u64={"uint64_t",".u64"}, byte={"unsigned char",".byte"};
+    if (take(p,f32.c)) return &f32;
+    if (take(p,u32.c)) return &u32;
+    if (take(p,u64.c)) return &u64;
     need(p,"unsigned");
     need(p,"char");
-    return ".byte";
+    return &byte;
 }
 static void signature(Cursor *p,struct kernel *k) {
     need(p,"static");
@@ -166,8 +171,8 @@ static void signature(Cursor *p,struct kernel *k) {
     for (unsigned i=0;i<k->nspans;++i) {
         struct span *s=&k->spans[i];
         s->writable=!take(p,"const");
-        const char *type=element(p);
-        if (i && strcmp(type,k->type)) bad(p,"mixed element types");
+        const struct element *type=element(p);
+        if (i && type!=k->type) bad(p,"mixed element types");
         k->type=type;
         need(p,"*");
         need(p,"restrict");
@@ -237,11 +242,11 @@ static void emit_access(FILE *out,struct access a) {
     emit_factor(out,a.step);
     fprintf(out,", %" PRIu32 "⟩",a.lane);
 }
-static void emit(FILE *out,const struct kernel *k) {
+static void emit_lean(FILE *out,const struct kernel *k) {
     /* The only copied strings are validated [a-z_][a-z_0-9]* names.
        All other text comes from the closed vocabulary or decimal values. */
     fprintf(out,"⟨\"%s\", %s, \"%s\", \"%s\", \"%s\", [",
-            k->name.text,k->type,k->count.text,k->stride.text,k->index.text);
+            k->name.text,k->type->lean,k->count.text,k->stride.text,k->index.text);
     for (unsigned i=0;i<k->nspans;++i)
         fprintf(out,"%s\"%s\"",i?", ":"",k->spans[i].name.text);
     fprintf(out,"], ⟨%" PRIu32 ", %" PRIu32 ", [",k->limit,k->stride_limit);
@@ -266,11 +271,54 @@ static void emit(FILE *out,const struct kernel *k) {
     fputs("]⟩⟩",out);
 }
 
-void translate_loops(const char *src,size_t size,FILE *out,struct audits *a) {
+static void emit_subscript(FILE *out,const struct kernel *k,struct access a) {
+    if (a.buf>=k->nspans) reject("invalid buffer index");
+    fprintf(out,"%s[%s",k->spans[a.buf].name.text,k->index.text);
+    if (!a.step) fprintf(out," * %s",k->stride.text);
+    else if (a.step!=1) fprintf(out," * %" PRIu32 "u",a.step);
+    if (a.lane) fprintf(out," + %" PRIu32 "u",a.lane);
+    fputc(']',out);
+}
+
+static void emit_c(FILE *out,const struct kernel *k) {
+    fprintf(out,"\n/*@ count %s %" PRIu32 ";",k->count.text,k->limit);
+    if (*k->stride.text)
+        fprintf(out," stride %s %" PRIu32 ";",k->stride.text,k->stride_limit);
+    fputc('\n',out);
+    for (unsigned i=0;i<k->nspans;++i) {
+        const struct span *s=&k->spans[i];
+        fprintf(out,"    span %s ",s->name.text);
+        if (s->step) fprintf(out,"%" PRIu32,s->step);
+        else fputs(k->stride.text,out);
+        fprintf(out," %" PRIu32 ";\n",s->width);
+    }
+    fprintf(out,"*/\nstatic inline void %s(",k->name.text);
+    for (unsigned i=0;i<k->nspans;++i) {
+        const struct span *s=&k->spans[i];
+        fprintf(out,"%s%s *restrict %s, ",s->writable?"":"const ",k->type->c,s->name.text);
+    }
+    fprintf(out,"unsigned %s",k->count.text);
+    if (*k->stride.text) fprintf(out,", unsigned %s",k->stride.text);
+    fprintf(out,") {\n    for (unsigned %s = 0; %s < %s; ++%s) {\n",
+            k->index.text,k->index.text,k->count.text,k->index.text);
+    for (unsigned i=0;i<k->ncopies;++i) {
+        const struct copy *c=&k->body[i];
+        fputs("        ",out);
+        emit_subscript(out,k,c->dst);
+        fputs(" = ",out);
+        if (c->fill) fputc('0',out);
+        else emit_subscript(out,k,c->src);
+        fputs(";\n",out);
+    }
+    fputs("    }\n}\n",out);
+}
+
+void translate_loops(const char *src,size_t size,FILE *out,FILE *c,struct audits *a) {
     static const char header[]="#include <stdint.h>\n";
     Cursor p={(const unsigned char *)src,size,0};
     if (!cl_match(&p,header,sizeof header-1)) bad(&p,"expected #include <stdint.h> on the first line");
     unsigned count=0;
+    fputs(header,c);
     fputs("[",out);
     while (peek(&p)) {
         if (count==MAX_KERNELS) bad(&p,"too many kernels");
@@ -282,7 +330,8 @@ void translate_loops(const char *src,size_t size,FILE *out,struct audits *a) {
         snprintf(spec,sizeof spec,"%s_spec",k.name.text);
         expect(a,spec);
         if (count) fputs(",\n ",out);
-        emit(out,&k);
+        emit_lean(out,&k);
+        emit_c(c,&k);
         ++count;
     }
     if (!count) bad(&p,"empty unit");

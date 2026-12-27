@@ -1,0 +1,35 @@
+#!/bin/sh
+# Give the installed compiler its own sources and a C backend, with no
+# seed, project build script, existing Lean modules or archived tooling.
+set -eu
+root=$PWD
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+mkdir -p "$t/bin" "$t/build" "$t/toolchain"
+cp build/clean "$t/build/clean"
+cp toolchain/*.[ch] toolchain/*.lean "$t/toolchain/"
+cp -R toolchain/verify "$t/toolchain/"
+for exe in as ld; do
+    ln -s "$(command -v "$exe")" "$t/bin/$exe"
+done
+CC=$(command -v "${CC:-cc}")
+PROVER=$(command -v "${LEAN:-lean}")
+LEAN="$root/toolchain/tests/proof-only.sh"
+export CC PROVER LEAN
+(
+    cd "$t"
+    PATH="$t/bin" ./build/clean bootstrap
+    cmp build/clean "$root/build/clean"
+    cmp build/Translation.lean "$root/build/Translation.lean"
+    cmp build/bytes.h "$root/build/bytes.h"
+    cmp build/bytes/Translation.lean "$root/build/bytes/Translation.lean"
+    test ! -e build/seed
+    test ! -e build/verify/Main.lean
+    # A checker failure must leave the installed compiler untouched.
+    LEAN=/nonexistent/lean
+    if PATH="$t/bin" ./build/clean bootstrap >fail.log 2>&1; then exit 1; fi
+    cmp build/clean "$root/build/clean"
+    set -- build/bootstrap.*
+    test ! -e "$1"
+)
+echo 'Installed compiler reproduced itself without a seed or build scripts'

@@ -2,17 +2,24 @@ CC ?= cc
 LEAN ?= lean
 export CC LEAN
 MAP := milestones/m18
-TOOLS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
+NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c \
+          toolchain/checked.c toolchain/map.c toolchain/audio.c
+PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain/Bytes.lean
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
-        native-check mutations frontend-test self-test arena-test parser-test loops-test check-isolated
+        native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test check-isolated
 all: build/clean
 
-build/clean: $(TOOLS)
-	sh toolchain/bootstrap.sh
+build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile
+	mkdir -p build
+	$(CC) -std=c17 -O2 -g0 -Wall -Wextra -Werror $(NATIVE) -o $@
+	$(CC) -std=c17 -Wall -Wextra -Werror -include toolchain/checked.h -fsyntax-only toolchain/checked.c
 
-bootstrap:
-	sh toolchain/bootstrap.sh
+build/clean: build/seed $(PROOFS)
+	./build/seed bootstrap
+
+bootstrap: build/seed
+	./build/seed bootstrap
 
 demo: build/clean-delayed
 	./build/clean-delayed
@@ -58,7 +65,7 @@ frontend-test: build/clean
 mutations: build/clean
 	sh toolchain/tests/audio-mutations.sh
 
-check: self-test integrity demo verify audio-proof frontend-test loops-test native-check mutations
+check: self-host-test self-test integrity demo verify audio-proof frontend-test loops-test native-check mutations
 
 loops-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/LoopCases.lean
@@ -78,6 +85,9 @@ parser-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/ProgressCases.lean
 	sh toolchain/tests/cursor.sh
 	sh toolchain/tests/parser-mutations.sh
+
+self-host-test: build/clean
+	sh toolchain/tests/rebuild.sh
 
 self-test: build/clean arena-test parser-test
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/Grammar.lean

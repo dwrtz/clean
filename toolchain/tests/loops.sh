@@ -24,7 +24,7 @@ cmp "$t/app/checked.o" "$t/again/checked.o"
 # Require the source replay itself to detect its missing +1 lane.
 sed 's/if (!c->fill) c->src=subscript(p,k);/if (!c->fill) { c->src=subscript(p,k); c->src.lane=0; }/' toolchain/loops.c >"$t/loops.c"
 "${CC:-cc}" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain toolchain/checked.c toolchain/frontend.c \
-    toolchain/driver.c toolchain/audio.c toolchain/map.c "$t/loops.c" -o "$t/faulty"
+    toolchain/driver.c toolchain/bootstrap.c toolchain/audio.c toolchain/map.c "$t/loops.c" -o "$t/faulty"
 if CLEAN_VERIFY_DIR="$LEAN_PATH" "$t/faulty" build examples/buffers.h examples/Buffers.lean "$t/bad" >"$t/log" 2>&1; then
     echo "Accepted a parser that dropped a lane" >&2; exit 1
 fi
@@ -56,3 +56,16 @@ grep -q 'Checked.lean:.*error:' "$t/log" || { head -15 "$t/log"; exit 1; }
 test ! -e "$t/proofs/transfers/checked.h"
 test ! -e "$t/proofs/transfers/checked.o"
 echo 'Rejected altered loop parser, emitted header, binding and stereo channel'
+
+# Even an extra space in the native header emitter violates the exact
+# rendering requirement. The source still agrees with the emitted tokens.
+sed 's/static inline void %s(/static  inline void %s(/' toolchain/loops.c >"$t/loops.c"
+"${CC:-cc}" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain toolchain/checked.c toolchain/frontend.c \
+    toolchain/driver.c toolchain/bootstrap.c toolchain/audio.c toolchain/map.c "$t/loops.c" -o "$t/faulty"
+if CLEAN_VERIFY_DIR="$LEAN_PATH" "$t/faulty" build examples/buffers.h examples/Buffers.lean "$t/emitter" >"$t/log" 2>&1; then
+    echo "Accepted an incorrect C header emitter" >&2; exit 1
+fi
+grep -Fq 'render program' "$t/log" || { head -15 "$t/log"; exit 1; }
+cmp "$t/app/Definitions.lean" "$t/emitter/Definitions.lean"
+test ! -e "$t/emitter/checked.h"
+echo 'Rejected altered native buffer emitter'

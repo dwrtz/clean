@@ -1,18 +1,29 @@
 # Native CLean bootstrap
 
-CLean is a C17 driver with checked scalar expressions, counted buffer loops, bounded storage, a length-delimited parser and a host C backend. Twelve functions in [checked.c](checked.c) have [Lean contracts](Contracts.lean). The bootstrap also checks [cursor.h](cursor.h), [parser.h](parser.h) and [arena.h](arena.h). Scalar units carry a parser and code generation certificate. Buffer units carry a source replay certificate and loop proofs.
+CLean's driver, frontends, C and Lean emitters, certificate writers and bootstrap are C17. Lean independently checks the translation and application proofs. GCC or Clang supplies native code generation, assembly and linking. An installed CLean compiler can rebuild itself with those tools. Verification currently covers selected functions and operations. Six host C units still contain trusted code.
 
 ## Build the compiler
 
-From the repository root, run `make bootstrap` with GCC, GNU Make, coreutils and Lean 4.24.0. The tested host is x86-64 Linux. Set `CC` and `LEAN` to executable names or absolute paths. With elan, `export LEAN="$(elan which lean)"` selects the actual Lean executable for temporary working directories.
+From the repository root, run `make bootstrap` with a C compiler, GNU Make and Lean 4.24.0 on x86-64 Linux. Set `CC` and `LEAN` to executable names or absolute paths. When using elan, `export LEAN="$(elan which lean)"` selects the actual executable for temporary working directories.
 
-1. The [bootstrap script](bootstrap.sh) builds the independent verification modules from source in an empty directory. The host compiler builds a seed from all six C files.
-2. The seed verifies the three headers. The script copies both frontends into a fresh directory beside the certified headers, so the C compiler includes those exact copies.
-3. The seed parses the checked unit. It records its expression tree and emits fully parenthesized C and Lean definitions. Lean checks the translation certificate, then checks the function contracts in a separate invocation. The driver audits the axioms before compiling either checked object.
-4. The captured C and regenerated C must compile to identical optimized objects. The driver links the regenerated object with five host C units. That executable repeats the header check and build from the original sources.
-5. Both stages must agree byte for byte on the headers, captured source, token and tree traces, contract names, outputs, certificates, audits, checked object and executable. The script installs the second executable as `build/clean` alongside `build/verify/`.
+1. Make compiles seven C files into `build/seed`. The [native bootstrap](bootstrap.c) builds the independent Lean verification modules in an empty directory. The seed supplies no cached proof modules.
+2. The seed verifies [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h). It passes [bytes.h](bytes.h) and its [contract](Bytes.lean) through the ordinary counted-loop frontend. The compiler uses the resulting inline function to copy each audit name, including the terminator. The driver checks the length against a 96-byte slot before calling it.
+3. The seed parses [checked.c](checked.c) and emits C, Lean, the typed tree and a translation certificate. Lean checks the translation and the [twelve scalar contracts](Contracts.lean). The driver audits the axioms before compiling the checked code.
+4. The captured and regenerated C must compile to identical optimized objects. CLean stages the frontend and driver beside the checked headers. It links the regenerated scalar object with the six host units. The first compiler then repeats all header and translation checks and builds a second compiler.
+5. The native bootstrap compares both stages' checked headers, snapshots, traces, obligation names, code, certificates, audit logs, objects and executables. It installs the proof modules in `build/verify/`, saves the byte-copy evidence in `build/bytes/` and replaces `build/clean` last, by rename.
 
-The checked functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. Three of them connect directly to the grammar. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 operator bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
+### Rebuild from an installed compiler
+
+```sh
+./build/clean bootstrap
+make self-host-test
+```
+
+The first command needs the C and Lean sources in `toolchain/`, a working C backend and Lean. It invokes child processes directly and handles file copying, comparison, installation and cleanup in C. The Makefile is only needed to build the original seed or run convenience targets. The old `bootstrap.sh` entry point forwards to Make.
+
+The second command creates a fresh tree containing the installed binary and toolchain sources. It omits the seed, Makefile, scripts, archived milestones and prior proof modules. The harness passes absolute paths for the compiler and prover, exposes only the assembler and linker on PATH during bootstrap and rejects Lean program execution with `--run`. It compares the rebuilt binary and certificates with the originals. A forced prover failure must preserve the binary and clean up the private staging directory.
+
+The [scalar frontend](frontend.c) and [buffer frontend](loops.c) use the same checked cursor functions. The scalar functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
 
 ## Input bounds and parser progress
 
@@ -74,9 +85,11 @@ Two successive compilers can agree on the same mistake. For example, a broken em
 | [Expressions](verify/Parse.lean) and [declarations](verify/Program.lean) | An independent parse consumes the entire token stream. Its grammar derivation records precedence, left associativity, grouping, scope, distinct parameters and valid conditional guards. |
 | [Tree and output checks](verify/Validate.lean) | The prefix traversal in `parse.trace` matches the independent tree. The bytes of `checked.c` and `Definitions.lean` match the reference printers. |
 | [Well-formedness](verify/Well.lean) and [semantics](verify/Emit.lean) | For every well-formed tree and every argument environment, both printers preserve its value under the formal rules for the emitted subset. The source grammar supplies the required well-formedness proof. |
-| [Concrete certificate](verify/Main.lean) | `Translation.verified` binds all four captured strings to one program. A separate `Translation.bodyN` theorem equates each actual Lean definition with evaluation of its parsed expression for arbitrary 64-bit arguments. |
+| [Native certificate writer](driver.c) | `Translation.verified` binds five captured strings to the C-generated typed term. `Translation.obligations` checks the ordered theorem names and function arities. Each `Translation.bodyN` equates the actual Lean definition with the corresponding parsed expression for arbitrary 64-bit arguments. |
 
-The executable checker first rejects mismatches with a specific diagnostic. The generated certificate then uses Lean kernel reduction to repeat validation on the embedded data. It needs no oracle for the result of the executable check. Each bootstrap stage audits 93 declarations across four reports, comprising 31 parser and cursor declarations, 29 arena declarations, 21 translation declarations and 12 scalar contracts.
+The C driver writes `Preflight.lean`, which passes the five captured strings as data to [Lean validation](verify/Validate.lean). A mismatch fails before Lean elaborates any generated scalar definition. C writes `Translation.lean` from the same captured strings, the definitions and a typed tree emitted during the C traversal. The kernel repeats validation and checks the independently parsed result against this tree. A wrong constructor fails even if the C and Lean outputs and the parser trace agree.
+
+Each bootstrap stage audits 102 declarations across six reports, comprising 31 cursor and parser declarations, 29 arena declarations, 22 scalar translation declarations, 12 scalar contracts, 7 buffer translation declarations and one byte-copy contract.
 
 Run these commands from the root after bootstrap to replay the second stage's embedded evidence and inspect its dependencies.
 
@@ -100,15 +113,18 @@ The scalar C semantics cover the restricted grammar with unsigned 64-bit words. 
 ./build/clean build examples/min.c examples/Min.lean build/min
 ```
 
-Use a new output directory. It holds the source snapshot, token and parser traces, both generated files, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. Trust the objects only after a successful exit. Passing additional trusted C files links an executable named `clean`. For a manual compiler build, verify the headers first and stage the frontend beside them.
+Use a new output directory. It holds the source snapshot, token and parser traces, both generated files, `Preflight.lean`, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. Trust the objects only after a successful exit. Passing additional trusted C files links an executable named `clean`. For a manual compiler build, verify the headers first and stage the frontends and driver beside them.
 
 ```sh
 ./build/clean arena toolchain/arena.h build/next-src
 ./build/clean parser toolchain/cursor.h toolchain/parser.h build/next-parser
 cp build/next-parser/cursor.h build/next-parser/parser.h build/next-src/
-cp toolchain/frontend.c toolchain/loops.c toolchain/internal.h toolchain/checked.h build/next-src/
+./build/clean build toolchain/bytes.h toolchain/Bytes.lean build/next-bytes
+cp build/next-bytes/checked.h build/next-src/bytes.h
+cp toolchain/frontend.c toolchain/loops.c toolchain/driver.c toolchain/internal.h toolchain/checked.h build/next-src/
 ./build/clean build toolchain/checked.c toolchain/Contracts.lean build/next \
-  build/next-src/frontend.c build/next-src/loops.c toolchain/driver.c toolchain/map.c toolchain/audio.c
+  build/next-src/frontend.c build/next-src/loops.c build/next-src/driver.c \
+  toolchain/map.c toolchain/audio.c toolchain/bootstrap.c
 ```
 
 The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/next/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
@@ -164,7 +180,7 @@ A span with spacing `s` and width `w` requires zero elements for an empty call a
 
 ### How a loop is verified
 
-The [native parser](loops.c) uses the bootstrap cursor and bounded names to propose a list of typed functions. [LoopSource](verify/LoopSource.lean) renders that list as C and checks the exact output bytes. The certificate requires the original source and rendered output to have identical tokens, including annotation delimiters, increment operators and word boundaries. It also ties the names and ordering of the individual Lean definitions to that same list. The renderer and modeling of the restricted C constructs form the semantic boundary.
+The [native parser](loops.c) uses the bootstrap cursor and bounded names to emit the complete C header and a list of typed functions. [LoopSource](verify/LoopSource.lean) independently computes the reference spelling and checks every output byte. The certificate requires the original source and rendered output to have identical tokens, including annotation delimiters, increment operators and word boundaries. It also ties the names and ordering of the individual Lean definitions to that same list. The renderer and modeling of the restricted C constructs form the semantic boundary.
 
 The [loop proof](verify/Loop.lean) uses actual 32-bit indexing and reads the current heap after each preceding write. For all legal inputs, execution reaches the exit after exactly the requested count and every stopped trace has the same final heap. The proof checks every load and store against its span, shows the final destination values agree with the **initial** sources or zero, and preserves every cell outside the write set. Use these facts through `Correct.value`, `Correct.frame`, `Correct.terminates`, `Correct.exit` and `Checked.load` or `Checked.store`.
 
@@ -178,9 +194,10 @@ See the audio processor's [production functions](../audio/src/transfers.h) and [
 | --- | --- |
 | `make arena-test` | Lean and native boundary cases, 12 altered headers and 4 altered instruction definitions |
 | `make parser-test` | Cursor and progress proofs, guard-page tests, eight header edits and three altered instruction definitions |
-| `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 12 faulty native frontends and 4 altered certificates |
+| `make self-host-test` | Rebuild from the installed compiler with fresh verification modules, compare binaries and check failure cleanup |
+| `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 13 faulty native frontends and 5 altered certificates |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
-| `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and four altered implementations or certificates |
+| `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and five altered implementations or certificates |
 | `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 4 callback theorems and the three general buffer contracts |
 | `make mutations` | Four incorrect C expressions must fail a Lean proof. Two unsupported edits must fail extraction |
 | `make verify` | Fixed M18 archive, fresh native map builds, 265 Lean declarations, demonstrations and 82,944 trace entries |
