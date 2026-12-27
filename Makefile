@@ -1,35 +1,63 @@
 CC ?= cc
 LEAN ?= lean
-PYTHON ?= python3
+export CC LEAN
+MAP := milestones/m18
+TOOLS := $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
 
-.PHONY: demo audio-demo integrity proof verify check replay
+.PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
+        native-check mutations frontend-test
+all: build/clean
+
+build/clean: $(TOOLS)
+	sh toolchain/bootstrap.sh
+
+bootstrap:
+	sh toolchain/bootstrap.sh
+
 demo: build/clean-delayed
 	./build/clean-delayed
 
-build/clean-delayed: toolchain/delayed_example.c toolchain/runtime/delayed_map.c $(wildcard toolchain/*.h toolchain/runtime/*.h)
+build/clean-delayed: $(MAP)/delayed_example.c $(MAP)/runtime/delayed_map.c $(wildcard $(MAP)/*.h $(MAP)/runtime/*.h)
 	mkdir -p build
-	$(CC) -Itoolchain -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
+	$(CC) -I$(MAP) -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
 
 audio-demo:
 	$(MAKE) -C audio all
 	./audio/build/dual_clock --quick
 
 integrity:
-	@set -e; for manifest in toolchain/SHA256SUMS milestones/*/SHA256SUMS; do \
+	@set -e; for manifest in milestones/*/SHA256SUMS; do \
 	    echo "Checking $$manifest"; \
 	    (cd "$$(dirname "$$manifest")" && sha256sum --check --quiet SHA256SUMS); \
 	done
+	$(MAKE) -C audio integrity
 
-proof:
-	cd toolchain && "$(LEAN)" -t0 -DmaxHeartbeats=4800000 -DmaxRecDepth=4096 \
+proof: build/clean
+	cd $(MAP) && "$(LEAN)" -t0 -DmaxHeartbeats=4800000 -DmaxRecDepth=4096 \
 	    -DwarningAsError=true -Dlinter.unusedSimpArgs=false evidence/delayed/Checked.lean
 
-verify:
-	cd toolchain && "$(PYTHON)" -B delayed.py verify projects/table
+verify: build/clean
+	./build/clean map
 
-check: integrity demo verify
-	cd toolchain && "$(PYTHON)" -B -m unittest discover -s tests
-	$(MAKE) -C audio check
+replay: build/clean
+	./build/clean replay
 
-replay:
-	cd toolchain && "$(PYTHON)" -B -u check.py --full
+audio-proof: build/clean
+	@set -e; t=$$(mktemp -d build/audio.XXXXXXXX); \
+	    trap 'rm -rf "$$t"' EXIT; \
+	    ./build/clean audio "$$t/proofs"
+
+native-check:
+	$(MAKE) -C audio native-check
+
+frontend-test: build/clean
+	sh toolchain/tests/frontend.sh
+
+mutations: build/clean
+	sh toolchain/tests/audio-mutations.sh
+
+check: integrity demo verify audio-proof frontend-test native-check mutations
+
+.PHONY: check-isolated
+check-isolated:
+	+sh toolchain/tests/isolated.sh

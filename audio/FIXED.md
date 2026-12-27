@@ -96,12 +96,12 @@ On x86-64 the build contains scalar, AVX2/FMA and AVX-512F/FMA functions. Automa
 
 ## Verification and reproduction
 
-The test environment used GCC 14.2, Python 3, NumPy 2.3.5, SciPy 1.17.0 and Lean 4.24.0. The optional Lean check uses only Std and the executable on PATH or in `LEAN`. The lifetime test uses GNU ld wrapping. The checked-in coefficients make regeneration optional.
+The native suite uses C, GNU ld wrapping and coreutils. The model checks use Lean 4.24.0. The coefficient tables are checked in and hashed during verification.
 
 ```sh
 make test                  # Native streaming, forced worker stalls, PCM framing
 make lifetime              # Resource tracking and injected initialization failures
-make check                 # Also checks Lean, filter generation and audio response
+make check                 # Also checks Lean, coefficient integrity and audio response
 make sanitize              # AddressSanitizer and UndefinedBehaviorSanitizer
 make tsan                  # ThreadSanitizer
 make hour                  # One simulated hour, two schedules, every sample
@@ -114,4 +114,4 @@ make build/bench build/lanes
 
 [proof/Stream.lean](proof/Stream.lean) proves the rational cursor and counts, causal window and vector bounds, in-place prefix and unchanged suffix, partition coverage, helper capacity and equivalence to a whole-stream reference under arbitrary call and tile partitions. The kernel is an abstract deterministic function. The model assumes valid storage, snapshot semantics and correct synchronization. The C compiler, floating-point arithmetic, actual concurrency, spectral response and timing remain empirical or trusted.
 
-The spectral test recovers all phase coefficients through the C ABI using impulses, compares output with independent float64 convolution and checks quadrature tones. Use `python3 -B tests/quality.py --write` to regenerate the measurements. Use `python3 -B tools/response.py` and `python3 -B tools/timing.py` to rebuild the HTML from the associated results.
+The [native signal tests](tests/quality.c) exercise the production C ABI and compare its behavior with independent double-precision calculations. Run `make quality` for the fixed-rate tests. The [historical scripts](../milestones/audio/) document how the tables and reports were originally generated.

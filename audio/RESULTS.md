@@ -74,4 +74,4 @@ All entries are millions of output samples per second. For tiny blocks, the disp
 
 The Linux VM exposed nine logical CPUs on AMD EPYC 9V74. GCC 14.2 built the C code at `-O3` with implicit floating-point contraction disabled and explicit SIMD FMA instructions. Threads used normal OS scheduling. No affinity, memory locking, audio driver or special priority was used for the recorded tables. No music or external media was used in validation.
 
-The archive contains the raw records under `results/`. See `burst.csv`, `paced.csv`, `dedicated.csv`, `lanes.csv`, `quality.json`, `proof.json` and `validation.log`. Run `python3 -B tests/archive.py` to check consistency of the archived rates, checksums, counters, coefficient hash and proof identity. The FIXED.md gives commands for fresh runs.
+The archive contains the raw records under `results/`. See `burst.csv`, `paced.csv`, `dedicated.csv`, `lanes.csv`, `quality.json`, `proof.json` and `validation.log`. Run `make native-check` for current measurements, archived checksums and timing consistency. See [FIXED.md](FIXED.md) for details.

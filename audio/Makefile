@@ -1,10 +1,9 @@
 CC ?= cc
-PYTHON ?= python3
 CFLAGS ?= -O3 -g0
 CPPFLAGS += -Iinclude -Isrc
 BASE = -std=c11 -Wall -Wextra -Wpedantic -Werror -ffp-contract=off -pthread
 SRC = src/cl48.c
-HDR = include/cl48.h include/cl48_async.h src/coeffs.h src/kernels.h src/async_kernels.h src/async_stream.inc
+HDR = $(wildcard include/*.h src/*.h src/*.inc)
 LDLIBS = -lm -pthread
 .PHONY: all test check proof bench lanes paced dedicated hour sanitize tsan lifetime clean
 all: build/libcl48.a build/libcl48.so build/cl48 build/clock_lab build/dual_clock build/replay
@@ -28,11 +27,9 @@ build/lifetime: tests/lifetime.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(WRAPS:%=-Wl,--wrap=%) $(LDLIBS)
 lifetime: build/lifetime
 	./build/lifetime
-test: all build/test
+test: all build/test build/pipe_test
 	./build/test
-	$(PYTHON) -B tests/pipe.py
-proof:
-	$(PYTHON) -B proof/audit.py
+	./build/pipe_test
 build/lanes: bench/lanes.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 bench: build/bench
@@ -53,10 +50,6 @@ sanitize: async-sanitize | build
 tsan: async-tsan | build
 	$(CC) $(CPPFLAGS) $(BASE) -O1 -g -no-pie -DCL48_TEST -fsanitize=thread -fno-omit-frame-pointer tests/test.c $(SRC) -o build/tsan $(LDLIBS)
 	TSAN_OPTIONS=halt_on_error=1 ./build/tsan
-check: test proof lifetime async-test async-proof
-	$(PYTHON) -B tests/archive.py
-	$(PYTHON) -B design/filters.py --check
-	$(PYTHON) -B tests/quality.py --check
 clean:
 	rm -rf build
 
@@ -72,20 +65,14 @@ build/dual_clock: tools/dual_clock.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
 .PHONY: async-test async-proof async-bench async-lab async-sanitize async-tsan
-async-proof:
-	$(PYTHON) -B proof/audit_async.py
-async-test: build/replay build/test_async build/clock_lab build/interp.so lifetime
+async-test: build/replay build/test_async async-lab build/clock_check build/quality lifetime
 	./build/test_async
-	./build/clock_lab build/async.csv build/clock_summary.csv
 	./build/replay results/order.csv > build/replay.csv
 	./build/replay results/order_1024.csv > build/replay_1024.csv
-	$(PYTHON) -B tests/async_archive.py
-	$(PYTHON) -B design/controller.py
-	$(PYTHON) -B tests/interp.py --check
-	$(PYTHON) -B tools/async_view.py --check
+	./build/clock_check
+	./build/quality async
 async-lab: build/clock_lab
-	./build/clock_lab results/async.csv results/clock_summary.csv
-	$(PYTHON) -B tools/async_view.py
+	./build/clock_lab build/async.csv build/clock_summary.csv
 async-bench: build/async_bench
 	./build/async_bench
 async-sanitize: | build
@@ -96,3 +83,21 @@ async-tsan: | build
 	TSAN_OPTIONS=halt_on_error=1 ./build/async_tsan
 build/replay: tools/replay.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
+
+.PHONY: verified native-check quality integrity
+proof async-proof: verified
+verified:
+	$(MAKE) -C .. audio-proof
+check: native-check verified
+native-check: integrity test async-test quality
+
+build/pipe_test: tests/pipe_test.c build/libcl48.a | build
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
+build/clock_check: tests/clock_check.c build/libcl48.a | build
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
+build/quality: tests/quality.c tests/interp.c build/libcl48.a $(HDR) | build
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $(filter %.c %.a,$^) -o $@ $(LDLIBS)
+quality: build/quality
+	./build/quality fixed
+integrity:
+	sha256sum --check --quiet tests/evidence.sha256

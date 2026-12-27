@@ -1,0 +1,263 @@
+/* Native bootstrap driver. All children receive argv directly, with no shell.
+   The destination must be new. A failed build never publishes a 'clean' binary. */
+#define _POSIX_C_SOURCE 200809L
+#include "internal.h"
+#include "checked.h"
+#include <errno.h>
+#include <fcntl.h>
+#include <stdarg.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+_Noreturn void reject(const char *fmt,...) {
+    va_list ap;
+    fputs("clean: ",stderr);
+    va_start(ap,fmt);
+    vfprintf(stderr,fmt,ap);
+    va_end(ap);
+    fputc('\n',stderr);
+    exit(1);
+}
+
+static const char *tool(const char *name,const char *fallback) {
+    const char *v=getenv(name);
+    return v && *v ? v : fallback;
+}
+static FILE *open_file(const char *name,const char *mode) {
+    FILE *f=fopen(name,mode);
+    if (!f) reject("%s: %s",name,strerror(errno));
+    return f;
+}
+static void finish(FILE *f) {
+    if (ferror(f) || fclose(f)) reject("file I/O failure");
+}
+static char *read_text(const char *name) {
+    FILE *f=open_file(name,"rb");
+    if (fseek(f,0,SEEK_END)) reject("cannot seek %s",name);
+    long n=ftell(f);
+    if (n<0 || n>4*1024*1024) reject("unsupported input size for %s",name);
+    char *buf=malloc((size_t)n+1);
+    if (!buf) reject("out of memory");
+    rewind(f);
+    if (fread(buf,1,(size_t)n,f)!=(size_t)n || memchr(buf,0,(size_t)n) ||
+        fgetc(f)!=EOF) reject("invalid text or changed input: %s",name);
+    finish(f);
+    buf[n]=0;
+    return buf;
+}
+static void run(const char *input,const char *output,const char *const argv[]) {
+    fflush(stdout);
+    pid_t pid=fork();
+    if (pid<0) reject("fork: %s",strerror(errno));
+    if (!pid) {
+        if (input && !freopen(input,"rb",stdin)) _exit(126);
+        if (output && !freopen(output,"wb",stdout)) _exit(126);
+        execvp(argv[0],(char *const *)argv);
+        perror(argv[0]);
+        _exit(127);
+    }
+    int status;
+    pid_t r;
+    do r=waitpid(pid,&status,0); while (r<0 && errno==EINTR);
+    if (r<0 || !WIFEXITED(status) || WEXITSTATUS(status)) {
+        if (output) {
+            char *msg=read_text(output);
+            fputs(msg,stderr);
+            free(msg);
+        }
+        reject("%s failed",argv[0]);
+    }
+}
+static const char *directory;
+static void new_dir(const char *dir) {
+    if (!*dir || *dir=='-' || *dir=='@' || strlen(dir)>1000)
+        reject("invalid output directory");
+    if (mkdir(dir,0700)) reject("need a fresh output directory %s: %s",dir,strerror(errno));
+    directory=dir;
+}
+static const char *dest(const char *file) {
+    static char names[32][1100];
+    static size_t count;
+    if (count==32 || strlen(file)>80) reject("internal path limit");
+    char *buf=names[count++];
+    snprintf(buf,1100,"%s/%s",directory,file);
+    return buf;
+}
+void expect(struct audits *a,const char *name) {
+    if (a->count==MAX_DEFS || strlen(name)>=sizeof a->names[0])
+        reject("declaration limit");
+    for (size_t i=0;i<a->count;++i)
+        if (!strcmp(a->names[i],name)) reject("duplicate declaration %s",name);
+    strcpy(a->names[a->count++],name);
+}
+static int permitted(const char *s) {
+    if (!strcmp(s,"does not depend on any axioms")) return 1;
+    const char *prefix="depends on axioms: [";
+    if (strncmp(s,prefix,strlen(prefix))) return 0;
+    s+=strlen(prefix);
+    static const char *const ok[]={"propext","Classical.choice","Quot.sound"};
+    unsigned seen=0;
+    for (;;) {
+        unsigned i;
+        for (i=0;i<3;++i) if (!strncmp(s,ok[i],strlen(ok[i]))) break;
+        if (i==3 || (seen & (1u<<i))) return 0;
+        seen|=1u<<i;
+        s+=strlen(ok[i]);
+        if (!strcmp(s,"]")) return 1;
+        if (strncmp(s,", ",2)) return 0;
+        s+=2;
+    }
+}
+static void prove(const char *file,const char *log,struct audits *a,size_t existing) {
+    if (!a->count) reject("no obligations");
+    FILE *f=open_file(file,"a");
+    fputs("\n",f);
+    for (size_t i=existing;i<a->count;++i)
+        fprintf(f,"#print axioms %s\n",a->names[i]);
+    finish(f);
+    const char *argv[]={tool("LEAN","lean"),"-j2","-DwarningAsError=true",file,NULL};
+    run(NULL,log,argv);
+    char *text=read_text(log), *p=text;
+    for (size_t i=0;i<a->count;++i) {
+        char *nl=strchr(p,'\n');
+        if (!nl) reject("missing audit for %s",a->names[i]);
+        *nl=0;
+        char prefix[NAME_LEN+40];
+        size_t n=(size_t)snprintf(prefix,sizeof prefix,"'%s' ",a->names[i]);
+        if (strncmp(p,prefix,n) || !permitted(p+n))
+            reject("unexpected declaration or axioms: %s",p);
+        p=nl+1;
+    }
+    if (*p) reject("unexpected Lean output: %s",p);
+    free(text);
+    printf("Checked %zu declarations in %s\n",a->count,file);
+}
+
+#define BASE "-std=c17","-O2","-g0","-Wall","-Wextra","-Werror"
+/* Assert a real named theorem whose statement refers to the checked definition.
+   Contract strength and the user's Lean program still require review. */
+static void check_statements(FILE *lean,const struct audits *a) {
+    fputs("\nopen Lean Elab Command in\nrun_cmd do\n"
+          "  let env ← getEnv\n"
+          "  for (fn,proof) in [",lean);
+    for (size_t i=0;i<a->count;++i) {
+        const char *name=a->names[i];
+        fprintf(lean,"%s(`%.*s, `%s)",i?", ":"",(int)strlen(name)-5,name,name);
+    }
+    fputs("] do\n"
+          "    let some (.thmInfo info) := env.find? proof | throwError \"required theorem {proof}\"\n"
+          "    unless (info.type.find? (·.isConstOf fn)).isSome do\n"
+          "      throwError \"statement of {proof} must mention {fn}\"\n",lean);
+}
+static void compile(const char *input,const char *obj) {
+    const char *argv[]={tool("CC","cc"),BASE,"-x","c","-c","-","-o",obj,NULL};
+    run(input,NULL,argv);
+}
+static void build(const char *src,const char *contracts,int nhost,char **host) {
+    const char *original=dest("input.c"), *lowered=dest("checked.c");
+    const char *spec=dest("Checked.lean"), *object=dest("checked.o");
+    const char *ref=dest("input.o");
+    char *text=read_text(src);
+    FILE *copy=open_file(original,"wx");
+    fputs(text,copy);
+    finish(copy);
+    FILE *c=open_file(lowered,"wx"), *lean=open_file(spec,"wx");
+    struct audits a={0};
+    translate(text,c,lean,&a);
+    free(text);
+    finish(c);
+    char *proof=read_text(contracts);
+    fputs(proof,lean);
+    free(proof);
+    check_statements(lean,&a);
+    finish(lean);
+    prove(spec,dest("audit.log"),&a,0);
+
+    /* Keep file names out of .file directives. Each compilation sees one
+       immutable snapshot via stdin with identical flags. */
+    compile(original,ref);
+    compile(lowered,object);
+    const char *cmp[]={"cmp",ref,object,NULL};
+    run(NULL,NULL,cmp);
+    printf("Matched original and generated C objects for %s\n",src);
+    if (!nhost) return;
+    if (nhost>64) reject("too many trusted C translation units");
+    const char *argv[90]={tool("CC","cc"),BASE,object};
+    size_t n=0;
+    while (argv[n]) ++n;
+    for (int i=0;i<nhost;++i) {
+        const char *p=host[i];
+        size_t len=strlen(p);
+        if (*p=='-' || *p=='@' || len<3 || strcmp(p+len-2,".c"))
+            reject("expected trusted .c file: %s",p);
+        argv[n++]=p;
+    }
+    const char *tmp=dest("linked"), *bin=dest("clean");
+    argv[n++]="-o";
+    argv[n++]=tmp;
+    argv[n]=NULL;
+    run(NULL,NULL,argv);
+    if (rename(tmp,bin)) reject("rename: %s",strerror(errno));
+    printf("Linked %s with %d trusted C units\n",bin,nhost);
+}
+
+static void add_names(struct audits *a,const char *prefix,const char *names) {
+    while (*names) {
+        size_t n=strcspn(names," ");
+        char buf[NAME_LEN+32];
+        if (strlen(prefix)+n>=sizeof buf) reject("bad audit name");
+        snprintf(buf,sizeof buf,"%s%.*s",prefix,(int)n,names);
+        expect(a,buf);
+        names+=n;
+        if (*names) ++names;
+    }
+}
+static void audio(void) {
+    struct audits fixed={0},async={0};
+    const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
+    if (clean_audio(bridge)) reject("asynchronous source extraction failed");
+    add_names(&async,"AsyncC.","tile admission render pull");
+    add_names(&async,"Async48.",
+        "constants division nominal_period nominal_samples split range frame_steps newest "
+        "in_place stencil window advance_time cumulative rebase pull_bounds wrap_distance "
+        "wrapped_add mask distinct_slots occupancy publish reject no_overwrite release_slots "
+        "flush prime concurrent_push concurrent_pull u32_distance u32_advance u32_mask u64_tick "
+        "u64_parts clamp_bounds slew_bounds command_bounds worker_index span_size worker_window "
+        "cut_gap rounded_fits packed_bound helper_capacity target_bound scratch_capacity "
+        "ring_copies split_pull fill_units occupancy_feedback slew_formula snapshot_sample retain fifo_to_fir");
+    prove(bridge,dest("async.log"),&async,4);
+    char *text=read_text("audio/proof/Stream.lean");
+    FILE *file=open_file(stream,"wx");
+    fputs(text,file);
+    finish(file);
+    free(text);
+    add_names(&fixed,"Audio48.",
+        "accepts endpoints first_count block_period carry split_count split_index index_bounds "
+        "frame_steps in_place scratch_bounds simd_bounds local_bounds predict cut_mono owner_unique "
+        "owner_exists cut_bounds split_span slice_window interleaved assigned_unique assigned_exists "
+        "cut_gap rounded_fits span_size packed_bound helper_capacity initial_correct Correct.rebase "
+        "Correct.captured Correct.causal Correct.emitted worker_span Correct.step Correct.run "
+        "streaming Correct.render arbitrary_calls");
+    prove(stream,dest("stream.log"),&fixed,0);
+}
+int main(int argc,char **argv) {
+    if (argc>=5 && !strcmp(argv[1],"build")) {
+        new_dir(argv[4]);
+        build(argv[2],argv[3],argc-5,argv+5);
+    } else if (argc==3 && !strcmp(argv[1],"audio")) {
+        new_dir(argv[2]);
+        audio();
+    } else if (argc==2 && !strcmp(argv[1],"map")) {
+        return clean_map(0);
+    } else if (argc==2 && !strcmp(argv[1],"replay")) {
+        return clean_map(1);
+    } else {
+        fputs("usage: clean build CHECKED.c CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
+              "       clean audio NEW_DIR | map | replay\n",stderr);
+        return 2;
+    }
+    return 0;
+}

@@ -1,44 +1,37 @@
 # CLean
 
-CLean pairs performance-oriented C with Lean 4 proofs. Write the hot path in C, state the contract in Lean and check that the implementation satisfies it within a supported model. The native programs run without a Lean runtime.
+CLean pairs performance-oriented C with Lean 4 proofs. A native C driver translates supported functions into both C and Lean, checks the contracts, and compares the optimized objects from the original and generated C. The resulting programs run without a Lean runtime.
 
-This repository contains a research toolchain through milestone 18 and a separate [audio processor](audio/README.md) for 48 kHz capture and 44.1 kHz playback. The toolchain supports specific C constructs and protocols. The audio project uses its own Lean models and native tests.
+The [toolchain](toolchain/README.md) builds itself with a host C backend. Eight of its own functions have source-linked proofs. The parser, code generators, process driver and project-specific adapters remain trusted. The repository also includes a [multicore audio processor](audio/README.md) for converting 48 kHz capture to 44.1 kHz playback and the [M18 concurrent map](milestones/m18/README.md).
 
-## Try it on Linux
+## Build and verify
 
-On x86-64 Linux with GCC, GNU Make and pthreads, run these commands from the repository root.
+Use x86-64 Linux, GCC, GNU Make, GNU binutils, coreutils and Lean 4.24.0. The native build and test suite require no Python interpreter or third-party Lean libraries. The root `lean-toolchain` selects the Lean version for elan.
+
+```sh
+make bootstrap
+./build/clean build examples/min.c examples/Min.lean build/min
+make -j3 check
+```
+
+The first command produces `build/clean` after two successive builds agree byte for byte. The example checks a [C minimum function](examples/min.c) against its [Lean contract](examples/Min.lean). Choose a fresh directory for each example run. Inspect `build/min/Checked.lean` to see the translation.
+
+The combined suite checks the compiler, archived manifests, M18 replay, audio proofs, native tests and deliberate errors. Use `make -j3 check-isolated` to force a rebuild with only the required executables on PATH. See the [bootstrap and verification guide](toolchain/README.md) for supported syntax, trust assumptions and the extra compiler requirement for exact M18 object replay.
+
+## Run the native demos
 
 ```sh
 make demo
 make audio-demo
 ```
 
-The first demo inserts 1,024 keys into a growing concurrent map. It checks that an overwrite survives a resize and that an old reader can finish before the old storage is reclaimed.
+The map demo inserts 1,024 keys, checks that an overwrite survives a resize and reclaims an old generation once its reader finishes. The second demo runs two simulated devices for one second with about 300 ppm of relative drift. It adjusts the resampling ratio using a bounded jitter buffer. For a common clock, the [fixed-rate converter](audio/FIXED.md) processes float32 blocks in place.
 
-The second runs two simulated devices for one second. Their clocks drift apart by 300 ppm. The playback callback adjusts the resampling ratio using a bounded jitter buffer. It prints queue and timing statistics without opening any audio devices. For a common clock, the [fixed-rate converter](audio/FIXED.md) processes float32 blocks in place.
+## Verification scope
 
-## Check the code and proofs
+The audio verifier translates six expressions from the [asynchronous callback](audio/src/async_stream.inc) into Lean. The [proof](toolchain/AudioBridge.lean) checks input consumption, phase carry and queue advancement under valid initial conditions across arbitrary tile partitions. A discarded phase or a one-frame over-release fails verification. Native synchronization, filter quality and timing require separate testing.
 
-Use Python 3.12, Lean 4.24.0 with Std, Clang 19, GCC and GNU binutils. The root `lean-toolchain` pins the Lean version for elan. The verifier looks for `clang-19` by default. Set `CLANG` or `LEAN` to the corresponding absolute executable path if needed.
-
-```sh
-make integrity   # Check the published M6–M18 checksum manifests
-make proof       # Check the archived M18 Lean file independently
-make verify      # Extract from C again, check proofs and build fresh objects
-```
-
-For the combined test suite, install the audio test dependencies first.
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements-test.txt
-make check
-```
-
-`make check` checks the manifests, runs the map demo, verifies M18 from source, runs the verifier unit tests and runs the [audio tests](audio/README.md), including Lean, filter response and clock simulations. Each earlier milestone has separate reproduction instructions.
-
-For byte-for-byte replay, follow the [M18 environment instructions](toolchain/README.md#reproduce-the-checks) and run `make replay`. The archived evidence includes object files built with Debian Clang 19.1.7 (3+b1). Compiler changes can alter those bytes even when the generated proof is identical. The demos build from source.
+Historical releases live in [milestones](milestones/). This preserves the original sources, proof evidence and experimental scripts. The current C driver checks the pinned M18 project. It has yet to replace the historical scalar, heap and concurrent map frontends for general changes to those projects.
 
 ## Explore the repository
 
@@ -49,17 +42,13 @@ For byte-for-byte replay, follow the [M18 environment instructions](toolchain/RE
 | [M6](milestones/m6/) | A small example of connecting a C function to a Lean contract |
 | [M7](milestones/m7/), [M8](milestones/m8/) and [M9](milestones/m9/) | Buffer ownership, multiple allocations, failure recovery and open addressing |
 | [M10](milestones/m10/) | Fork-join parallelism |
-| [M11](toolchain/M11-README.md), [M12](toolchain/M12-README.md) and [M13](toolchain/M13-README.md) | A concurrent map, batching and dispatch by size or age |
-| [M14](toolchain/M14-README.md) and [M15](toolchain/M15-README.md) | Lock-free reads and online reclamation |
-| [M16](toolchain/M16-README.md), [M17](toolchain/M17-README.md) and [M18](toolchain/README.md) | Incremental resizing, segmented allocation and delayed contiguous resizing |
+| [M11](milestones/m18/M11-README.md), [M12](milestones/m18/M12-README.md) and [M13](milestones/m18/M13-README.md) | A concurrent map, batching and dispatch by size or age |
+| [M14](milestones/m18/M14-README.md) and [M15](milestones/m18/M15-README.md) | Lock-free reads and online reclamation |
+| [M16](milestones/m18/M16-README.md), [M17](milestones/m18/M17-README.md) and [M18](milestones/m18/README.md) | Incremental resizing, segmented allocation and delayed contiguous resizing |
 | [Audio](audio/README.md) | Streaming resampling, a jitter buffer controller and [clock experiments](audio/ASRC-Results.md) |
 | [Design proposal](docs/C-Lean-Design-Spec.md) | Original design goals and proposed interfaces. The milestone READMEs document implemented commands. |
 
-To inspect the M18 proof, start with the [C translation unit](toolchain/projects/table/unit.c), [Lean specification](toolchain/projects/table/Spec.lean) and [generated certificate](toolchain/evidence/delayed/Checked.lean). The [native implementation](toolchain/runtime/delayed_map.c) and [performance report](toolchain/RESULTS.md) show which tradeoffs matter in practice. Open the HTML reports locally after cloning to use the interactive plots.
-
-## What the proofs cover
-
-Lean checks explicit properties of the models under stated assumptions. In M18 these include resize work bounds and the modeled concurrent history. Translation from C, the compiler, native synchronization and caller obligations remain part of the [trust boundary](toolchain/README.md). The audio models cover cursor arithmetic, buffer bounds and abstract sample correspondence. Native timing, spectral quality and controller behavior are measured separately. Passing these checks gives no general guarantee that arbitrary C is bug-free or that a device will meet its deadlines.
+To inspect the M18 proof, start with the [C translation unit](milestones/m18/projects/table/unit.c), [Lean specification](milestones/m18/projects/table/Spec.lean) and [generated certificate](milestones/m18/evidence/delayed/Checked.lean). The [native implementation](milestones/m18/runtime/delayed_map.c) and [performance report](milestones/m18/RESULTS.md) show which tradeoffs matter in practice. Open the HTML reports locally after cloning to use the interactive plots.
 
 This project is independent of [Certora’s CLean](https://github.com/Certora/clean).
 

@@ -93,13 +93,17 @@ The status snapshot includes the pre-pull and remaining depth from the consumer'
 
 ```sh
 make async-test           # SPSC, rate, signal and trace checks
-make async-proof          # 53 Lean theorems for the clock bridge
+make async-proof          # 92 model theorems and 4 source-linked theorems
 make check                # Both ASRC and fixed-ratio checks
 make sanitize             # ASan and UBSan on both native suites
 make tsan                 # TSan on both native suites
 make build/async_bench
 ./build/async_bench > build/performance.csv
-make async-lab            # Regenerate deterministic CSV and explorer
+make async-lab            # Write fresh CSVs under build/
 ```
 
-Tests use Python 3.12, NumPy 2.3.5, SciPy 1.17.0, GNU ld and Lean 4.24.0 with Std. The benchmark uses the production C archive. [proof/Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [proof/Stream.lean](proof/Stream.lean) covers the original fixed-ratio converter. Native thread safety, controller stability, audio response and real-time behavior require separate verification.
+The native tests use GCC, GNU ld, coreutils, POSIX threads and libm. The proof check builds the [native CLean driver](../toolchain/README.md) and uses Lean 4.24.0. The benchmark links the production C archive. Run `make native-check` for the native suite alone.
+
+[Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../toolchain/AudioBridge.lean) connects six expressions in the actual callback to the admission, queue retirement and phase model. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise four proof failures and two extraction failures.
+
+[Stream.lean](proof/Stream.lean) models the fixed-ratio converter separately. Native thread safety, stability outside the linearized controller model, filter response and real-time behavior require separate verification. Native tests check the recorded traces, probe the FIR and interpolation response, and check the archived coefficients and report files against hashes.

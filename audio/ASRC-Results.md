@@ -71,7 +71,7 @@ dI/dt = Ki × F
 u = Kp × F + I
 ```
 
-The continuous characteristic polynomial is 0.2s³ + s² + 1.152s + 0.336. Its poles are approximately −3.486, −1.059 and −0.455 per second. The discrete update at 32 frames has spectral radius 0.999670, corresponding to a slow time constant of about 2.20 seconds. This gives the loop time to average jitter. The 0.2 s smoothing constant does not add 0.2 s to the audio path. The linearized model excludes hard limits, saturation, packet quantization and gaps. The archive includes the calculation in `design/controller.py`.
+The continuous characteristic polynomial is 0.2s³ + s² + 1.152s + 0.336. Its poles are approximately −3.486, −1.059 and −0.455 per second. The discrete update at 32 frames has spectral radius 0.999670, corresponding to a slow time constant of about 2.20 seconds. This gives the loop time to average jitter. The 0.2 s smoothing constant does not add 0.2 s to the audio path. The linearized model excludes hard limits, saturation, packet quantization and gaps. The [native clock test](tests/clock_check.c) checks the linearized stability criterion at each constant block size from 1 to 4,096.
 
 ## Processing cost and fidelity
 
