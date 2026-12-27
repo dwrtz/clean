@@ -6,11 +6,13 @@ CLean's driver, frontends, C and Lean emitters, certificate writers and bootstra
 
 From the repository root, run `make bootstrap` with FTLC, GNU Make, GNU binutils and Lean 4.24.0 on x86-64 Linux. Set `CC`, `FTLC` and `LEAN` to executable names or absolute paths. When using elan, `export LEAN="$(elan which lean)"` selects the actual executable for temporary working directories.
 
-1. Make compiles nine C files into `build/seed`. The [native bootstrap](bootstrap.c) builds the independent Lean verification modules in an empty directory. The seed supplies no cached proof modules.
-2. The seed verifies [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h). It passes [bytes.h](bytes.h) and its [contract](Bytes.lean) through the ordinary counted-loop frontend. The compiler uses the resulting inline function to copy each audit name, including the terminator. The driver checks the length against a 96-byte slot before calling it.
-3. The seed parses [checked.c](checked.c) and emits C, Lean, the typed tree and a translation certificate. Lean checks the translation and the [twelve scalar contracts](Contracts.lean). The driver audits the axioms before compiling the checked code.
-4. CLean compares FTLC instruction listings for the captured and regenerated C. With GCC or Clang the optimized objects must match. CLean stages the frontend and driver beside the checked headers. It links the regenerated scalar object with the eight host units. The first compiler then repeats all header and translation checks and builds a second compiler.
-5. The native bootstrap compares both stages' checked headers, snapshots, traces, obligation names, code, certificates, audit logs, objects and executables. It installs the proof modules in `build/verify/`, saves the byte-copy evidence in `build/bytes/` and replaces `build/clean` last, by rename.
+1. Make compiles nine C files into `build/seed`. The [bootstrap](bootstrap.c) snapshots the compiler and proof sources in a private directory. It builds fresh Lean checker modules there.
+2. The seed runs `verify` on [self.clean](self.clean). Three ordinary units establish the scalar, byte-copy and audit-policy contracts. Seven proof modules combine the results with the parser, emitter, driver and platform models. The two header commands also check [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h).
+3. The bootstrap stages the eight host units beside the newly generated headers. It rereads the staged files into `Release.lean`. The [release obligations](Seal.lean) bind these inputs to the project proofs before linking.
+4. FTLC listings for the original and regenerated C must agree. The FTLC link also produces an executable for each scalar object and compares the two. Other backends use object equality. [Machine mode](Machine.md) selects a GCC profile and checks selected linked symbols as well.
+5. The resulting compiler repeats steps 2–4 from the same snapshot. Both directories must contain the same files with identical bytes. A successful installation selects the second executable, its sibling checker modules and evidence through `build/current`.
+
+See [self-verification](Self.md) for the individual claims and failure assumptions.
 
 ### Rebuild from an installed compiler
 
@@ -19,7 +21,7 @@ From the repository root, run `make bootstrap` with FTLC, GNU Make, GNU binutils
 make self-host-test
 ```
 
-The first command needs the C and Lean sources in `toolchain/`, a working C backend and Lean. It invokes child processes directly and handles file copying, comparison, installation and cleanup in C. The Makefile is only needed to build the original seed or run convenience targets.
+The first command needs the C sources, headers, Lean sources and `self.clean` in `toolchain/`, a working C backend and Lean. It invokes child processes directly and handles file copying, comparison, installation and cleanup in C. The Makefile is only needed to build the original seed or run convenience targets.
 
 The second command creates a fresh tree containing the installed binary and toolchain sources. It omits the seed, Makefile, scripts and prior proof modules. The harness passes absolute paths for the compiler and prover, exposes only the assembler, linker and `objdump` on PATH during bootstrap and rejects Lean program execution with `--run`. It compares the rebuilt binary and certificates with the originals. A forced prover failure must preserve the binary and clean up the private staging directory.
 
@@ -36,6 +38,8 @@ The driver supplies the source length it read from the file. The native parser b
 | `cl_match` | Compares a complete literal within both spans. Only a complete match advances the cursor. A failed comparison leaves the position unchanged, even after a matching prefix. |
 
 The [control profile](verify/ParserControl.lean) describes how the parser combines these operations. It permits arbitrary outcomes for branch tests, including malformed inputs. Its [progress proof](verify/Progress.lean) bounds each loop by the bytes remaining when it starts. This applies to completed iterations before a later failure. Expression calls start with a budget of 65, enough for the root and 64 nested calls. The contract for `cl_fuel` connects the native decrement to the modeled call step. A zero budget rejects before entering another expression.
+
+The [native parser model](NativeParse.md) adds the actual precedence decisions and postorder arena updates. The self-project runs the model on the complete scalar implementation.
 
 The standalone checker requires the exact header spellings produced by the profile. Both files are checked together. A successful invocation writes `cursor.h`, `parser.h`, `ParserCertificate.lean` and `parser.log` in a fresh directory.
 
@@ -61,7 +65,7 @@ The previous implementation used three pointers per node. On x86-64 Linux, the n
 | `cl_walk` | Each recursive call passes the current index as its limit. A non-decreasing index fails before a read. Every callback observes a live slot and valid phase, including partial traces on failure. Every live root in a valid arena succeeds in the specified depth-first order. |
 | `cl_put`, `cl_define`, `cl_lookup` | [Names](verify/Names.lean) proves bounded character and record access, preservation of other slots, initialization of successive identifier bytes and a trailing NUL. Lookup in a valid table returns a terminated name or fails. |
 
-The visitor emits a node's opening text at phase zero, separators after intermediate children and closing text after its last child. A single walk supplies both code generators and the trace. The proof assumes a live arena, immutable storage during a walk, and callbacks that return. A shared subtree can be visited more than once. The decreasing index bounds recursion depth, while total visits depend on the graph.
+The visitor emits a node's opening text at phase zero, separators after intermediate children and closing text after its last child. A single walk supplies both code generators, the trace and the certificate term. The [visitor proof](Visitor.md) derives the four outputs from the individual callback actions. The proof assumes a live arena, immutable storage during a walk, and callbacks that return. A shared subtree can be visited more than once. The decreasing index bounds recursion depth, while total visits depend on the graph.
 
 Run the standalone checker with a fresh directory or replay the bootstrap certificate.
 
@@ -85,17 +89,18 @@ Two successive compilers can agree on the same mistake. For example, a broken em
 | [Expressions](verify/Parse.lean) and [declarations](verify/Program.lean) | An independent parse consumes the entire token stream. Its grammar derivation records precedence, left associativity, grouping, scope, distinct parameters and valid conditional guards. |
 | [Tree and output checks](verify/Validate.lean) | The prefix traversal in `parse.trace` matches the independent tree. The bytes of `checked.c` and `Definitions.lean` match the reference printers. |
 | [Well-formedness](verify/Well.lean) and [semantics](verify/Emit.lean) | For every well-formed tree and every argument environment, both printers preserve its value under the formal rules for the emitted subset. The source grammar supplies the required well-formedness proof. |
-| [Native certificate writer](driver.c) | `Translation.verified` binds five captured strings to the C-generated typed term. `Translation.obligations` checks the ordered theorem names and function arities. Each `Translation.bodyN` equates the actual Lean definition with the corresponding parsed expression for arbitrary 64-bit arguments. |
+| [Native certificate writer](driver.c) | `Translation.all_checked` binds six captured strings including the proposed term to the independent parse. `Translation.obligations` checks the ordered theorem names and function arities. Each `Translation.bodyN` equates the actual Lean definition with the corresponding parsed expression for arbitrary 64-bit arguments. |
 
-The C driver writes `Preflight.lean`, which passes the five captured strings as data to [Lean validation](verify/Validate.lean). A mismatch fails before Lean elaborates any generated scalar definition. C writes `Translation.lean` from the same captured strings, the definitions and a typed tree emitted during the C traversal. The kernel repeats validation and checks the independently parsed result against this tree. A wrong constructor fails even if the C and Lean outputs and the parser trace agree.
+The C driver writes `Preflight.lean`, which passes the six captured strings as data to [Lean validation](verify/Validate.lean). A mismatch fails before Lean elaborates any generated scalar definition. C writes `Translation.lean` from the same captured strings, the definitions and a typed tree emitted during the C traversal. The kernel repeats validation and checks the independently parsed result against this tree. A wrong constructor fails even if the C and Lean outputs and the parser trace agree.
 
-Each bootstrap stage audits 102 declarations across six reports, comprising 31 cursor and parser declarations, 29 arena declarations, 22 scalar translation declarations, 12 scalar contracts, 7 buffer translation declarations and one byte-copy contract.
+Every scalar translation includes `Translation.c17`, which checks the [C arithmetic model](CScalar.md) for both supported unsigned ranks. The compiler project also checks a separately stated [contract interface](SelfProof.lean).
 
 Run these commands from the root after bootstrap to replay the second stage's embedded evidence and inspect its dependencies.
 
 ```sh
 LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/Translation.lean
 LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/Checked.lean
+LEAN_PATH=build/verify:build/current lean -j2 -s65536 -DwarningAsError=true build/current/Release.lean
 make self-test
 ```
 
@@ -103,23 +108,17 @@ Replaying a certificate checks its embedded snapshot. Run a new build to check f
 
 ### Trust boundary
 
-This is **translation validation** for accepted checked units, supplemented by proofs of the supported cursor, control and arena operations. These proofs assume that the C templates implement their formal semantics, the caller supplies initialized spans of the stated lengths, and there is sufficient stack and storage. Parser actions outside the control profile must return or reject without moving the cursor. Observers must leave the arena unchanged. The control model proves progress for the modeled paths. It does not prove that all valid C programs are accepted or that the entire executable is memory safe. The driver, file I/O, callbacks, certificate writers, Lean installation and integrity of private build files remain trusted.
+CLean performs **translation validation** for each accepted unit. The checked grammars define the programs and behavior the proofs cover. The native models assume that the corresponding source templates, primitive operations and C library calls have their stated effects. Callers supply live initialized storage, sufficient stack and the required aliasing and arithmetic conditions. Lean, the checker modules, project proof code and the private workspace are trusted.
 
-The scalar C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Comparing generated code is a separate check on the host compiler's output. The [machine checker](Machine.md) adds an instruction-level proof for small ELF functions. Host C translation units, project orchestration, ELF extraction and [expression bindings](Bindings.md) remain outside the scalar certificate.
+The backend, preprocessing, link process and platform ABI remain assumptions for ordinary builds. [Machine mode](Machine.md) replaces some of those assumptions for selected linked instructions using an explicit x86-64 model. It still trusts byte extraction, loading and the hardware correspondence. See [the detailed trust boundary](Self.md).
 
 ### Remaining self-verification work
 
-The compiler can reproduce itself. A stronger goal is to prove a property of **every execution** of the source compiler on a supported platform, including rejection and resource failure. For each input, it should either report an error without exposing an unchecked result or publish exactly the verified program. Both paths must respect memory and resource ownership. The 102 declarations checked in each bootstrap stage measure proof obligations, not the fraction of C covered.
+A whole-compiler theorem would cover every execution of the host C, including malformed input, exhaustion and failed system calls. The current evidence leaves these obligations open.
 
-| Work in order | What would establish completion |
-| --- | --- |
-| 1. Connect the scalar emitters to the proofs | Relate each [native visitor](frontend.c) action to the [arena traversal](verify/Arena.lean) and the [reference printers](verify/Emit.lean). For every parser-produced tree, prove exact bytes for C, Lean, the prefix trace and the typed term. Show that partial writes and size limits fail safely. |
-| 2. Verify the native frontends | Refine the [parser control model](verify/ParserControl.lean) with actual branch decisions, token boundaries, name lookup and node construction. Prove agreement with [the independent parse](verify/Validate.lean) on acceptance and safe termination on malformed inputs. Establish analogous results for [counted loops](loops.c), [arithmetic kernels](verify/LoopNumeric.lean), [procedures](proc.c) and [source bindings](bind.c). |
-| 3. Bind the exact contract to the released result | Fix the required theorem types for compiler components. A reference to the function alone permits a tautology. Check the declarations and their dependencies in a trusted Lean environment and bind them to the same immutable input and output bytes that the [driver](driver.c) releases. Treat executable user proofs as trusted unless isolated. |
-| 4. Prove lifetime and failure behavior | Track allocation, bounds, stack depth, streams, descriptors, child processes and temporary files on every return and failure path. Install the compiler and its proof modules as a unit so an interrupted [bootstrap](bootstrap.c) cannot leave mixed versions. |
-| 5. Account for the complete binary | Verify the remaining host C, including the [project runner](project.c) and [ELF reader](machine.c). Specify the preprocessing, ABI, libraries and OS contracts. To cover native instructions, validate the linked machine code against the source semantics or use a verified backend. |
-
-The first milestone can reuse the existing traversal order and printer semantics. Its missing link is the effect of `visit_node` and its callees on the four output streams. In particular, test that a truncated stream cannot be published even if all other streams match. The Lean kernel and the platform assumptions should remain explicit in the final guarantee.
+- Establish source-level refinement for the host control flow and library calls surrounding the checked parser, visitor, audit and stream operations. This includes proving that every failing path respects resource ownership and exposes no successful result.
+- Cover the [loop frontend](loops.c), [procedure frontend](proc.c), [source binder](bind.c), [project runner](project.c), [driver](driver.c), [ELF reader](machine.c) and [bootstrap](bootstrap.c) at that level. The current translation proofs check results on accepted units.
+- Establish source-to-executable correspondence for the remaining code, including host calls, data layouts, ABI and runtime. Extending the [instruction models](Machine.md) requires checking each additional instruction and its effects.
 
 ## Working with more than one function
 
@@ -131,21 +130,9 @@ Use [procedures](Procedures.md) to prove calls, arbitrary loop invariants and te
 ./build/clean build examples/min.c examples/Min.lean build/min
 ```
 
-Use a new output directory. It holds the source snapshot, token and parser traces, both generated files, `Preflight.lean`, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. FTLC also produces `input.s` and `checked.s`. Use these files only after a successful exit. Passing additional trusted C files links an executable named `clean`. For a manual compiler build, verify the headers first and stage the frontends and driver beside them.
+Use a new output directory. It holds the source snapshot, token and parser traces, both generated files, `Preflight.lean`, `Translation.lean`, `translation.log`, `obligations.txt`, `Checked.lean`, `audit.log`, `input.o` and `checked.o`. FTLC also produces `input.s` and `checked.s`. Use these files only after a successful exit. Passing additional trusted C files links an executable named `clean`. To rebuild CLean itself, use `./build/clean bootstrap` so the cross-unit proofs, release check and second generation are included.
 
-```sh
-./build/clean arena toolchain/arena.h build/next-src
-./build/clean parser toolchain/cursor.h toolchain/parser.h build/next-parser
-cp build/next-parser/cursor.h build/next-parser/parser.h build/next-src/
-./build/clean build toolchain/bytes.h toolchain/Bytes.lean build/next-bytes
-cp build/next-bytes/checked.h build/next-src/bytes.h
-cp toolchain/frontend.c toolchain/loops.c toolchain/proc.c toolchain/driver.c toolchain/internal.h toolchain/checked.h build/next-src/
-./build/clean build toolchain/checked.c toolchain/Contracts.lean build/next \
-  build/next-src/frontend.c build/next-src/loops.c build/next-src/proc.c build/next-src/driver.c \
-  toolchain/project.c toolchain/bind.c toolchain/machine.c toolchain/bootstrap.c
-```
-
-The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/next/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
+The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/native-core/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
 
 The scalar unit begins with exactly `#include <stdint.h>` and a newline. Define 1 to 128 `uint64_t cl_name(...)` functions with 1 to 16 `uint64_t` parameters each. Identifiers use lowercase ASCII letters, digits and underscores, up to 63 characters. Parameters cannot use C keywords, `uint64_t` or a double-underscore prefix. Each body is a single return expression. The native parser limits each body to 512 nodes and recursion depth 64.
 
@@ -228,12 +215,12 @@ Make tracks compiler selection in each build directory to prevent mixing object 
 | `make arena-test` | Lean and native boundary cases, 12 altered headers and 4 altered instruction definitions |
 | `make parser-test` | Cursor and progress proofs, guard-page tests, eight header edits and three altered instruction definitions |
 | `make self-host-test` | Rebuild from the installed compiler with fresh verification modules, compare binaries and check failure cleanup |
-| `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 13 faulty native frontends and 5 altered certificates |
+| `make self-test` | Parser, visitor, C17, audit, stream and installation checks, weakened contracts and altered translations |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
 | `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and four altered implementations or certificates, arithmetic kernels and vectorization tests |
 | `make proc-test` | Total-correctness proofs, linked reverse fill, 33 input rejections and altered translations and contracts |
 | `make project-test` | Multi-unit composition, proof imports, ownership, channel and expression bindings, module name and digest checks |
-| `make machine-test` | Two x86-64 ELF return-value proofs and seven backend substitutions |
+| `make machine-test` | Linked scalar symbols, a counted byte copy, four-lane SIMD, straight-line arithmetic and backend substitutions |
 | `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 5 callback theorems, 13 queue budget theorems and three general buffer contracts |
 | `make mutations` | Six incorrect C expressions must fail a Lean proof. Three unsupported edits and a changed ABI must fail extraction. A duplicate stereo lane must fail its contract |
 | `make verify` | 32 pinned map inputs, fresh native builds, 265 Lean declarations, demonstrations and 82,944 trace entries |

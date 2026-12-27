@@ -55,10 +55,14 @@ stale. Under this assumption `Agreement.lean` proves the following.
   without changing unread slots. An admitted pop reads the FIFO head.
 - If both sides are admitted their physical slots are in bounds and distinct.
 
-The producer publishes a filled slot with a release store. The consumer
-uses an acquire load before reading and releases its cursor after reading.
-The producer acquires that cursor before reuse. The Lean proofs assume the
-corresponding ownership, ordering and observation bounds. The digest
-detects an edit to these operations but does not prove their C11 semantics.
-The tests exercise one implementation and do not establish progress or
-correctness under all schedules.
+[Ordering.lean](Ordering.lean) then connects the four atomic orders
+in the exact C header to a [release/acquire execution graph](../../toolchain/ReleaseAcquire.md).
+For successful calls the observation windows follow from machine-word
+guards, read-read coherence and acyclicity. The graph orders every
+cross-thread conflict on a payload slot, including reuse after rollover,
+and identifies the unique visible write for each read.
+
+The graph assumes single-owner cursors, correct initialization,
+sequencing, atomic read provenance, coherence and the visible-write
+rule. The proof does not cover the entire C11 memory model, native
+instruction lowering or progress.

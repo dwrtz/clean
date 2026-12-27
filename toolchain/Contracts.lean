@@ -152,7 +152,7 @@ theorem cl_test_spec (o : CLean.Op) :
 
 -- The C emitter takes the low octet first. Check the actual UTF-8 bytes,
 -- including Lean's comparisons and three-character bitwise operators.
-private def octets (n : UInt64) : List UInt8 :=
+def octets (n : UInt64) : List UInt8 :=
   if n < 256 then [n.toUInt8]
   else if n < 65536 then [n.toUInt8, (n >>> 8).toUInt8]
   else [n.toUInt8, (n >>> 8).toUInt8, (n >>> 16).toUInt8]

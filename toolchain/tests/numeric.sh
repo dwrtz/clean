@@ -6,6 +6,8 @@ trap 'rm -rf "$t"' EXIT
 export LEAN_PATH="$PWD/build/verify"
 "${LEAN:-lean}" -j2 -DwarningAsError=true toolchain/tests/LoopNumericCases.lean
 bin=./build/clean
+"${LEAN:-lean}" -j2 -DwarningAsError=true toolchain/tests/RoundingCases.lean
+"$bin" verify examples/vector/project.clean "$t/rounded"
 src=examples/vector/vector.h
 proof=examples/vector/Vector.lean
 "$bin" build "$src" "$proof" "$t/good" examples/vector/main.c

@@ -3,7 +3,7 @@ LEAN ?= lean
 export LEAN
 NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c toolchain/proc.c \
           toolchain/checked.c toolchain/project.c toolchain/bind.c toolchain/machine.c
-PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain/Bytes.lean
+PROOFS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.lean) toolchain/self.clean
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof ftlc-test \
         native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test project-test proc-test machine-test check-isolated
@@ -67,6 +67,7 @@ loops-test: build/clean
 
 project-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/ChannelCases.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/ReleaseAcquire.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/RegionCases.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/BorrowCases.lean
 	sh examples/channel/tests.sh ./build/clean
@@ -79,6 +80,9 @@ proc-test: build/clean
 
 machine-test: build/clean
 	sh toolchain/tests/machine.sh
+	sh toolchain/tests/machine-unit.sh
+	sh toolchain/tests/machine-simd.sh
+	sh toolchain/tests/machine-copy.sh
 
 check-isolated:
 	+sh toolchain/tests/isolated.sh
@@ -104,5 +108,9 @@ self-host-test: build/clean
 
 self-test: build/clean arena-test parser-test
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/Grammar.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/NativeParse.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/CScalarCases.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/VisitorCases.lean
+	sh toolchain/tests/self-project.sh
 	sh toolchain/tests/self.sh
 	sh toolchain/tests/decisions.sh

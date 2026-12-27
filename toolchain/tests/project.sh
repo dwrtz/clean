@@ -40,6 +40,21 @@ PROJ
 "$bin" verify "$t/test.clean" "$t/simple"
 test -s "$t/simple/verified"
 cmp "$t/input.lean" "$t/simple/First.lean"
+# The source directive contributes only a string. Preserve C quoting,
+# UTF-8, backslashes, tabs and CRLF, even for text resembling Lean code.
+printf 'λ\011"\\\015\012#error\012' >"$t/quoted.c"
+cat >"$t/quote.lean" <<'LEAN'
+theorem exactInput : captured = "λ\x09\"\\\x0d\n#error\n" := rfl
+LEAN
+cat >"$t/source.clean" <<'PROJ'
+module SourceCase.lean
+source captured quoted.c
+append quote.lean
+require - exactInput
+audit
+PROJ
+"$bin" verify "$t/source.clean" "$t/quoted"
+test -s "$t/quoted/verified"
 reject() {
     printf '%b\n' "$2" > "$t/bad.clean"
     if "$bin" verify "$t/bad.clean" "$t/$1" >"$t/log" 2>&1; then
@@ -69,5 +84,8 @@ reject illegal 'module Foo.Bar.lean' 'expected Module.lean'
 reject checker "module Proc.lean" "module already exists"
 reject core "module Lean.lean" "reserved module"
 reject duplicateModule "$part"'require Sample unit\naudit\nmodule Test.lean' "module already exists"
+reject badsource 'module Test.lean\nsource x.y quoted.c' 'invalid name'
+reject escape 'module Test.lean\nsource text ../quoted.c' 'invalid input path'
+reject sourceLink 'module Test.lean\nsource text sub.lean' 'expected regular project input'
 reject noUnits '# no checks' 'incomplete verification project'
-echo 'Composed independent C contracts and rejected 19 invalid projects'
+echo 'Composed independent C contracts and rejected 22 invalid projects'

@@ -81,6 +81,7 @@ validation_goal='CLean.validate src tokens ast native defs = Except.ok program'
 reject_certificate obligation-order '/^theorem obligations /s/"cl_fold_spec"/"cl_keep_spec"/' 'List.map (fun fn => (fn.name ++ "_spec", fn.params.length)) program'
 reject_certificate tokens '/^def tokens :=/s/"H/"L/' "$validation_goal"
 reject_certificate trace '/^def ast :=/s/arg 0/arg 1/' "$validation_goal"
+reject_certificate term '/^def termBytes :=/s/\.add/.sub/' 'termBytes = CLean.Visitor.termUnit program'
 reject_certificate native '/^def native :=/s/v0 + 0ULL/v0 + 1ULL/' "$validation_goal"
 reject_certificate cl_keep '/^def cl_keep /s/(0 : UInt64)/(1 : UInt64)/' \
     'cl_keep (ρ 0) = CLean.Expr.eval ρ program[2].body'
@@ -155,9 +156,9 @@ if "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$out" >"$tmp/log" 2>&1; 
     echo 'Accepted the wrong C-generated certificate term' >&2
     exit 1
 fi
-grep -Fq "⊢ $validation_goal" "$tmp/log" || { head -16 "$tmp/log" >&2; exit 1; }
-for file in Preflight.lean tokens.trace parse.trace checked.c Definitions.lean obligations.txt; do
+grep -Fq "translation rejected: syntax tree term" "$tmp/log" || { head -16 "$tmp/log" >&2; exit 1; }
+for file in tokens.trace parse.trace checked.c Definitions.lean; do
     cmp "$tmp/baseline/$file" "$out/$file"
 done
-for file in Checked.lean clean checked.o input.o; do test ! -e "$out/$file"; done
+for file in Translation.lean Checked.lean clean checked.o input.o; do test ! -e "$out/$file"; done
 echo 'Lean rejected the altered native syntax tree term'

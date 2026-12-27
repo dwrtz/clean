@@ -1,0 +1,52 @@
+# The same public verification project builds each generation of CLean.
+unit Scalar checked.c Contracts.lean
+unit Bytes bytes.h Bytes.lean
+unit Policy policy.h Policy.lean
+
+module ParseProof.lean
+append SelfImports.lean
+newline
+source parserSource parser.h
+source cursorSource cursor.h
+source arenaSource arena.h
+source scalarSource checked.c
+append ParseProof.lean
+require CLean.SelfParser classification numeral scanner profile dispatch sound storage overflow emit file self
+audit
+
+module EmitProof.lean
+append EmitImports.lean
+newline
+source frontend frontend.c
+append EmitProof.lean
+require Emitter bound operators exact noShortWrite assembled replay
+audit
+
+module SelfProof.lean
+append SelfProof.lean
+require CLean.Self decisions reserve audit isolation translations
+audit
+
+module AuditProof.lean
+append AuditImports.lean
+source auditSource audit.h
+append AuditProof.lean
+require CLean.AuditProof profile headerFits policy spelling transcript
+audit
+
+module StreamProof.lean
+source streamSource streams.h
+append StreamProof.lean
+require CLean.Streams profile agree bounds complete accepted
+audit
+
+module InstallProof.lean
+source installSource install.h
+append InstallProof.lean
+require CLean.Install profile success published visibility retention
+audit
+
+module PolicyMachine.lean
+append PolicyMachine.lean
+require CLean.PolicyMachine correct
+audit

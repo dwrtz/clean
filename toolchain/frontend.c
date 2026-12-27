@@ -53,31 +53,25 @@ static void emit(FILE *out,const struct cl_record *n,uint32_t phase,int lean) {
     if (n->op==NUM) {
         if (lean) fprintf(out,"(%" PRIu64 " : UInt64)",n->value);
         else fprintf(out,"%" PRIu64 "ULL",n->value);
-    } else if (n->op==ARG) {
-        fprintf(out,"v%" PRIu64,n->value);
-    } else if (!phase) {
-        fputs(lean && n->op=='?' ? "(if " : "(",out);
-    } else if (phase==n->arity) {
-        fputc(')',out);
-    } else if (n->op!='?') {
-        operator_text(out,n->op,lean);
-    } else if (phase==1) {
-        fputs(lean?" then ":" ? ",out);
-    } else {
-        fputs(lean?" else ":" : ",out);
-    }
+    } else if (n->op==ARG) fprintf(out,"v%" PRIu64,n->value);
+    else if (!phase) {
+        if (lean && n->op=='?') fputs("(if ",out);
+        else fputs("(",out);
+    } else if (phase==n->arity) fputs(")",out);
+    else if (n->op!='?') operator_text(out,n->op,lean);
+    else if (phase==1) {
+        if (lean) fputs(" then ",out);
+        else fputs(" ? ",out);
+    } else if (lean) fputs(" else ",out);
+    else fputs(" : ",out);
 }
 
 /* An independent serialization of the actual parsed tree. The checker reads
    the original source again. It treats these bytes as data, never as Lean. */
 static void trace_node(FILE *out,const struct cl_record *n) {
-    if (n->op==NUM) {
-        fprintf(out,"lit %" PRIu64 "\n",n->value);
-    } else if (n->op==ARG) {
-        fprintf(out,"arg %" PRIu64 "\n",n->value);
-    } else {
-        fprintf(out,"op %u %u\n",(unsigned)n->op,(unsigned)n->condition);
-    }
+    if (n->op==NUM) fprintf(out,"lit %" PRIu64 "\n",n->value);
+    else if (n->op==ARG) fprintf(out,"arg %" PRIu64 "\n",n->value);
+    else fprintf(out,"op %u %u\n",(unsigned)n->op,(unsigned)n->condition);
 }
 
 /* Constructors are fixed vocabulary. Lean checks this proposed program
@@ -100,14 +94,13 @@ static const char *term_op(uint16_t op) {
     }
 }
 static void term_node(FILE *out,const struct cl_record *n,uint32_t phase) {
-    if (n->op==NUM || n->op==ARG) {
-        fprintf(out,"(.%s %" PRIu64 ")",n->op==NUM?"lit":"arg",n->value);
-    } else if (!phase) {
+    if (n->op==NUM) fprintf(out,"(.lit %" PRIu64 ")",n->value);
+    else if (n->op==ARG) fprintf(out,"(.arg %" PRIu64 ")",n->value);
+    else if (!phase) {
         if (n->op=='?') fputs("(.ite ",out);
         else fprintf(out,"(.bin %s ",term_op(n->op));
-    } else {
-        fputc(phase==n->arity?')':' ',out);
-    }
+    } else if (phase==n->arity) fputs(")",out);
+    else fputs(" ",out);
 }
 
 /* One traversal drives all four streams. Phase zero opens a node, then

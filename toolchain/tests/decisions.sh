@@ -28,7 +28,7 @@ sed -n '
     /^theorem cl_prec_spec /,/^$/p
     /^theorem cl_bind_spec /,/^$/p
     /^theorem cl_test_spec /,/^$/p
-    /^private def octets /,/^$/p
+    /^def octets /,/^$/p
     /^theorem cl_spelling_spec /,/^$/p
 ' toolchain/Contracts.lean > "$tmp/Contracts.lean"
 

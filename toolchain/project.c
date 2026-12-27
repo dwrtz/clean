@@ -290,6 +290,12 @@ void verify_project(const char *project,const char *out) {
             char *text=read_text(args[1]);
             fputs(text,p.stream);
             free(text);
+        } else if (!strcmp(op,"source") && n==3) {
+            check_name(args[1],0);
+            project_input(args[2]);
+            char *text=read_text(args[2]);
+            quote_literal(p.stream,args[1],text);
+            free(text);
         } else if (!strcmp(op,"bind") && n==2) {
             project_input(args[1]);
             bind_expressions(args[1],p.stream);

@@ -2,5 +2,8 @@ module CheckedChannel.lean
 append Observation.lean
 bind Bindings.clean
 append Agreement.lean
+source channelSource channel.h
+append Ordering.lean
+require SPSC header ordering graph raceFree uniqueVisible fifo
 require SPSC guards indices advance acceptedPush acceptedPop distinctSlots
 audit

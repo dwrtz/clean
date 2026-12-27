@@ -3,7 +3,16 @@
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include "checked.h"
+#ifdef CLEAN_OUTLINE
+void cl_copy_name(unsigned char *restrict dst,const unsigned char *restrict src,unsigned n);
+#define cl_policy clean_inline_policy
+#include "policy.h"
+#undef cl_policy
+void cl_policy(struct cl_state *s);
+#else
 #include "bytes.h"
+#include "policy.h"
+#endif
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -44,28 +53,8 @@ static void finish(FILE *f) {
     if (fclose(f) || failed) reject("file I/O failure");
 }
 
-/* Compare full streams, including binary objects and any trailing bytes.
-   Use the same operation for C output checks and bootstrap reproducibility. */
-void require_equal(const char *left,const char *right) {
-    FILE *a=open_file(left,"rb"), *b=open_file(right,"rb");
-    unsigned char x[8192],y[8192];
-    for (;;) {
-        size_t n=fread(x,1,sizeof x,a), m=fread(y,1,sizeof y,b);
-        if (n!=m || memcmp(x,y,n)) reject("files differ: %s and %s",left,right);
-        if (n<sizeof x) break;
-    }
-    finish(a);
-    finish(b);
-}
-void copy_file(const char *input,const char *output) {
-    FILE *src=open_file(input,"rb"), *dst=open_file(output,"wbx");
-    unsigned char buf[8192];
-    size_t n;
-    while ((n=fread(buf,1,sizeof buf,src)))
-        if (fwrite(buf,1,n,dst)!=n) reject("cannot write %s",output);
-    finish(src);
-    finish(dst);
-}
+#include "streams.h"
+
 static char *read_sized(const char *name,size_t *length) {
     FILE *f=open_file(name,"rb");
     if (fseek(f,0,SEEK_END)) reject("cannot seek %s",name);
@@ -138,24 +127,8 @@ void expect(struct audits *a,const char *name) {
                  (unsigned)length+1);
     ++a->count;
 }
-static int permitted(const char *s) {
-    if (!strcmp(s,"does not depend on any axioms")) return 1;
-    const char *prefix="depends on axioms: [";
-    if (strncmp(s,prefix,strlen(prefix))) return 0;
-    s+=strlen(prefix);
-    static const char *const ok[]={"propext","Classical.choice","Quot.sound"};
-    unsigned seen=0;
-    for (;;) {
-        unsigned i;
-        for (i=0;i<3;++i) if (!strncmp(s,ok[i],strlen(ok[i]))) break;
-        if (i==3 || (seen & (1u<<i))) return 0;
-        seen|=1u<<i;
-        s+=strlen(ok[i]);
-        if (!strcmp(s,"]")) return 1;
-        if (strncmp(s,", ",2)) return 0;
-        s+=2;
-    }
-}
+#include "audit.h"
+
 static void prove(const char *file,const char *log,struct audits *a,const char *module) {
     if (!a->count) reject("no obligations");
     FILE *f=open_file(file,"a");
@@ -179,33 +152,6 @@ static void prove(const char *file,const char *log,struct audits *a,const char *
                         file,module?root:NULL,"-o",output,NULL};
     run(NULL,log,argv);
     audit_log(file,log,a);
-}
-
-void audit_log(const char *file,const char *log,const struct audits *a) {
-    char *text=read_text(log), *p=text;
-    for (size_t i=0;i<a->count;++i) {
-        char *nl=strchr(p,'\n');
-        if (!nl) {
-            free(text);
-            reject("missing audit for %s",a->names[i]);
-        }
-        *nl=0;
-        char prefix[NAME_LEN+40];
-        size_t n=(size_t)snprintf(prefix,sizeof prefix,"'%s' ",a->names[i]);
-        if (strncmp(p,prefix,n) || !permitted(p+n)) {
-            fprintf(stderr,"unexpected declaration or axioms: %s\n",p);
-            free(text);
-            reject("invalid Lean audit for %s",a->names[i]);
-        }
-        p=nl+1;
-    }
-    if (*p) {
-        fprintf(stderr,"unexpected Lean output: %s\n",p);
-        free(text);
-        reject("extra Lean audit output");
-    }
-    free(text);
-    printf("Checked %zu declarations in %s\n",a->count,file);
 }
 
 #define BASE "-std=c17","-ffp-contract=off","-O2","-g0","-Wall","-Wextra","-Werror"
@@ -232,8 +178,23 @@ static void check_statements(FILE *lean,const struct audits *a,int proc,const ch
                 "      throwError \"expected Total Translation.program {fn} pre post\"\n",
                 module?module:"",module?".":"");
 }
-static void compile(const char *input,const char *obj) {
-    const char *argv[]={backend(),BASE,"-x","c","-c","-","-o",obj,NULL};
+void compile_leaf(const char *input,const char *obj) {
+    /* Contiguous leaf functions without embedded tables or alignment
+       padding. The ELF verifier still checks all actual bytes. */
+    const char *cmd[]={backend(),BASE,"-fno-jump-tables","-fno-tree-switch-conversion",
+        "-fno-align-functions","-fno-align-jumps","-fno-align-loops","-fno-align-labels",
+        "-fno-toplevel-reorder","-x","c","-c","-","-o",obj,NULL};
+    run(input,NULL,cmd);
+}
+static void compile(const char *input,const char *obj,int unit_check) {
+    if (unit_check) {
+        compile_leaf(input,obj);
+        return;
+    }
+    /* FTLC's whole-program field diagnostic cannot see callers outside
+       the isolated header probe. Keep it enabled for the actual link. */
+    const char *argv[]={backend(),BASE,"-x","c","-c","-","-o",obj,
+                        is_ftlc()?"-Wno-unused-field":NULL,NULL};
     run(input,NULL,argv);
 }
 void checker_path(void) {
@@ -256,7 +217,7 @@ void checker_path(void) {
 /* The frontend already restricts source names and numerals to ASCII.
    The generated Lean definitions additionally contain UTF-8 operators.
    Keep every captured file a string until the independent check passes. */
-static void literal(FILE *f,const char *name,const char *s) {
+void quote_literal(FILE *f,const char *name,const char *s) {
     fprintf(f,"def %s := \"",name);
     for (const unsigned char *p=(const unsigned char *)s; *p; ++p) {
         if (*p=='\n') fputs("\\n",f);
@@ -271,12 +232,12 @@ static void literal(FILE *f,const char *name,const char *s) {
 
 static void capture(FILE *f,const char *name,const char *file) {
     char *text=read_text(file);
-    literal(f,name,text);
+    quote_literal(f,name,text);
     free(text);
 }
 
 /* C owns the typed term, certificate, obligation list and both target
-   files. Lean independently checks the five captured strings before any
+   files. Lean independently checks the six captured strings before any
    generated definition is elaborated. The proof repeats that check in the
    kernel and binds the proposed term and contract order to the parse. */
 static void scalar_translation(const char *src,size_t length,const char *defs,
@@ -302,21 +263,23 @@ static void scalar_translation(const char *src,size_t length,const char *defs,
     if (!f) reject("cannot buffer certificate");
     fputs("\nnamespace Translation\nset_option maxHeartbeats 32000000\n"
           "set_option maxRecDepth 16384\n\n",f);
-    literal(f,"src",src);
+    quote_literal(f,"src",src);
     capture(f,"tokens",tokens);
     capture(f,"ast",trace);
     capture(f,"native",lowered);
-    literal(f,"defs",decls);
+    quote_literal(f,"defs",decls);
+    quote_literal(f,"termBytes",term);
     finish(f);
 
     const char *preflight=dest("Preflight.lean");
     f=open_file(preflight,"wx");
-    fputs("import Validate\nimport Lean\n",f);
+    fputs("import Visitor\nimport Lean\n",f);
     fputs(data,f);
     fputs("open Lean Elab Command in\nrun_cmd do\n"
           "  match CLean.validate src tokens ast native defs with\n"
           "  | .error why => throwError \"translation rejected: {why}\"\n"
-          "  | .ok _ => pure ()\nend Translation\n",f);
+          "  | .ok fs => unless CLean.Visitor.termUnit fs == termBytes do\n"
+          "      throwError \"translation rejected: syntax tree term\"\nend Translation\n",f);
     finish(f);
     const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
                        preflight,NULL};
@@ -331,20 +294,32 @@ static void scalar_translation(const char *src,size_t length,const char *defs,
     expect(&a,"CLean.emitC_correct");
     expect(&a,"CLean.emitLean_correct");
     expect(&a,"CLean.validate_sound");
+    expect(&a,"CLean.Visitor.complete");
+    expect(&a,"CLean.Visitor.truncation");
+    expect(&a,"Translation.validated");
     expect(&a,"Translation.verified");
+    expect(&a,"Translation.term_checked");
+    expect(&a,"Translation.all_checked");
+    expect(&a,"Translation.c17");
     expect(&a,"Translation.obligations");
     const char *proof=dest("Translation.lean");
     FILE *goals=open_file(dest("obligations.txt"),"wx");
     f=open_file(proof,"wx");
-    fputs("import Validate\n",f);
+    fputs("import Visitor\nimport CScalar\n",f);
     fputs(decls,f);
     free(decls);
     fputs(data,f);
     free(data);
     fprintf(f,"def program : List CLean.Fn := %s\n\n",term);
     free(term);
-    fputs("theorem verified : CLean.Accepted src tokens ast native defs program :=\n"
-          "  CLean.validate_sound (by rfl)\n\n"
+    fputs("theorem validated : CLean.validate src tokens ast native defs = .ok program := by rfl\n"
+          "theorem verified : CLean.Accepted src tokens ast native defs program :=\n"
+          "  CLean.validate_sound validated\n"
+          "theorem c17 (abi : CLean.CScalar.Rank) : CLean.CScalar.Program abi program native :=\n"
+          "  CLean.CScalar.accepted abi verified\n"
+          "theorem term_checked : termBytes = CLean.Visitor.termUnit program := by rfl\n"
+          "theorem all_checked : CLean.Visitor.Complete src tokens ast native defs termBytes program :=\n"
+          "  CLean.Visitor.complete validated term_checked\n\n"
           "theorem obligations : program.map (fun fn => (fn.name ++ \"_spec\", fn.params.length)) = [",f);
     for (size_t i=0;i<contracts->count;++i) {
         const char *s=contracts->names[i];
@@ -366,8 +341,6 @@ static void scalar_translation(const char *src,size_t length,const char *defs,
     finish(f);
     prove(proof,dest("translation.log"),&a,NULL);
 }
-
-static void quote_header(FILE *f,const char *name,const char *text);
 
 /* Each definition projects a kernel from the same program used to check
    the header. Certify the names and order too, so a swapped binding cannot
@@ -503,7 +476,7 @@ static const char *probe(const char *src,const char *file,const struct audits *a
    Expose inline kernels only during this inspection so that -S cannot
    discard every body. The actual objects and host builds keep their ABI. */
 static void ftlc_listing(const char *src,const char *out,int loops,const struct audits *a) {
-    const char *argv[]={backend(),BASE,"-x","c","-S","-","-o",out,
+    const char *argv[]={backend(),BASE,"-Wno-unused-field","-x","c","-S","-","-o",out,
                         loops?"-Dstatic=":NULL,"-Dinline=",NULL};
     run(src,NULL,argv);
     char *listing=read_text(out);
@@ -523,7 +496,9 @@ static int after_header(const char *src,const char *prefix) {
     return !strncmp(src+strspn(src," \t\r\n\v\f"),prefix,strlen(prefix));
 }
 
-static void build(const char *src,const char *contracts,int nhost,char **host,const char *module) {
+enum verify_mode { STANDARD, MACHINE_UNIT, MACHINE_SIMD, MACHINE_COPY };
+static void build(const char *src,const char *contracts,int nhost,char **host,const char *module,enum verify_mode mode) {
+    int unit_check=mode==MACHINE_UNIT;
     const char *original=dest("input.c");
     const char *spec=dest("Checked.lean"), *object=dest("checked.o");
     const char *ref=dest("input.o");
@@ -537,6 +512,11 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
     const char *ext=strrchr(src,'.');
     int proc=after_header(text,"struct");
     int loops=proc || (ext && !strcmp(ext,".h")) || after_header(text,"/*@");
+    if (unit_check && loops) reject("machine units require scalar functions");
+    if (mode==MACHINE_COPY && (!loops || proc || numeric_unit(text)))
+        reject("machine copy requires a counted loop header");
+    if (mode==MACHINE_SIMD && (!loops || proc || !numeric_unit(text)))
+        reject("machine SIMD requires an arithmetic vector header");
     const char *lowered=dest(loops?"candidate.h":"checked.c");
     if (proc) proc_translation(text,length,defs,lowered,&a);
     else if (loops) loop_translation(text,length,defs,lowered,&a);
@@ -544,9 +524,14 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
     free(text);
     FILE *lean=open_file(spec,"wx");
     if (!loops) fputs("import Validate\nimport Progress\n",lean);
-    char *decls=read_text(defs), *body=decls;
+    /* In a project export the translation proof and contract over the
+       same definition. An importing theorem can then use both directly. */
+    char *decls=read_text(module?dest("Translation.lean"):defs), *body=decls;
     struct audits scoped={0};
     if (module) {
+        char *reports=strstr(body,"\n#print axioms ");
+        if (!reports) reject("missing translation audit");
+        *reports=0;
         /* Only the import prelude lives outside the unit namespace. */
         while (!strncmp(body,"import ",7)) {
             char *line=strchr(body,'\n');
@@ -575,8 +560,8 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
 
     /* Keep file names out of .file directives. Each compilation sees one
        immutable snapshot via stdin with identical flags. */
-    compile(loops?probe(original,"input-probe.c",&a):original,ref);
-    compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object);
+    compile(loops?probe(original,"input-probe.c",&a):original,ref,unit_check);
+    compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object,unit_check);
     const char *cc=backend();
     int ftlc=is_ftlc();
     if (ftlc) {
@@ -591,7 +576,15 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
         if (rename(lowered,header)) reject("rename: %s",strerror(errno));
         lowered=header;
     }
-    if (!nhost) return;
+    if (!nhost) {
+        if (unit_check) machine_unit(directory,0);
+        if (mode==MACHINE_COPY) {
+            prepare_copy(directory,a.names[0]);
+            machine_copy(directory,0);
+        }
+        if (mode==MACHINE_SIMD) machine_simd(directory,a.names[0]);
+        return;
+    }
     if (nhost>64) reject("too many trusted C translation units");
     const char *argv[90]={cc,BASE};
     size_t n=0;
@@ -606,7 +599,7 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
             reject("expected trusted .c file: %s",p);
         argv[n++]=p;
     }
-    const char *tmp=dest("linked"), *bin=dest("clean");
+    const char *tmp=dest(unit_check?"candidate":"linked"), *bin=dest("clean");
     argv[n++]="-o";
     argv[n++]=tmp;
     argv[n]=NULL;
@@ -618,6 +611,7 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
         run(NULL,NULL,argv);
         require_equal(baseline,tmp);
     }
+    if (unit_check) machine_unit(directory,1);
     if (rename(tmp,bin)) reject("rename: %s",strerror(errno));
     printf("Linked %s with %d trusted C units\n",bin,nhost);
 }
@@ -636,7 +630,7 @@ static void add_names(struct audits *a,const char *prefix,const char *names) {
 
 /* Quote both headers as string data. Only the fixed theorem below is
    executable. The compilation stage receives the bytes checked here. */
-static void quote_header(FILE *f,const char *name,const char *text) {
+void quote_header(FILE *f,const char *name,const char *text) {
     if (strlen(text)>65536) reject("oversized header");
     fprintf(f,"def %s : String := \"",name);
     for (const unsigned char *p=(const unsigned char *)text; *p; ++p) {
@@ -735,18 +729,31 @@ static void arena(const char *input) {
 }
 void build_unit(const char *dir,const char *module,const char *src,const char *proof) {
     new_dir(dir);
-    build(src,proof,0,NULL,module);
+    build(src,proof,0,NULL,module,STANDARD);
 }
 int main(int argc,char **argv) {
-    if (argc==2 && !strcmp(argv[1],"bootstrap")) {
-        clean_bootstrap();
+    if ((argc==2 || (argc==3 && !strcmp(argv[2],"--machine"))) && !strcmp(argv[1],"bootstrap")) {
+        if (argc==3 && setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
+        clean_bootstrap(argc==3);
     } else if (argc>=5 && !strcmp(argv[1],"build")) {
         new_dir(argv[4]);
-        build(argv[2],argv[3],argc-5,argv+5,NULL);
+        build(argv[2],argv[3],argc-5,argv+5,NULL,STANDARD);
+    } else if (argc>=6 && !strcmp(argv[1],"machine") && !strcmp(argv[2],"--unit")) {
+        if (setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
+        new_dir(argv[5]);
+        build(argv[3],argv[4],argc-6,argv+6,NULL,MACHINE_UNIT);
+    } else if (argc==6 && !strcmp(argv[1],"machine") && !strcmp(argv[2],"--copy")) {
+        if (setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
+        new_dir(argv[5]);
+        build(argv[3],argv[4],0,NULL,NULL,MACHINE_COPY);
+    } else if (argc==6 && !strcmp(argv[1],"machine") && !strcmp(argv[2],"--simd")) {
+        if (setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
+        new_dir(argv[5]);
+        build(argv[3],argv[4],0,NULL,NULL,MACHINE_SIMD);
     } else if (argc==5 && !strcmp(argv[1],"machine")) {
         if (setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
         new_dir(argv[4]);
-        build(argv[2],argv[3],0,NULL,NULL);
+        build(argv[2],argv[3],0,NULL,NULL,STANDARD);
         machine_check(argv[4]);
     } else if (argc==5 && !strcmp(argv[1],"parser")) {
         new_dir(argv[4]);
@@ -759,9 +766,12 @@ int main(int argc,char **argv) {
     } else if (argc==5 && !strcmp(argv[1],"bind")) {
         bind_file(argv[2],argv[3],argv[4]);
     } else {
-        fputs("usage: clean bootstrap\n"
+        fputs("usage: clean bootstrap [--machine]\n"
               "       clean build CHECKED.c|BUFFERS.h CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
               "       clean machine SOURCE.c CONTRACTS.lean NEW_DIR\n"
+              "       clean machine --unit SOURCE.c CONTRACTS.lean NEW_DIR [HOST.c ...]\n"
+              "       clean machine --copy LOOP.h CONTRACTS.lean NEW_DIR\n"
+              "       clean machine --simd VECTOR.h CONTRACTS.lean NEW_DIR\n"
               "       clean arena HEADER.h NEW_DIR\n"
               "       clean parser CURSOR.h PARSER.h NEW_DIR\n"
               "       clean verify PROJECT.clean NEW_DIR\n"

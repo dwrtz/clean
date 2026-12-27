@@ -2,7 +2,7 @@
 
 CLean pairs C with Lean 4 proofs. Write a function in a supported C subset, state its contract in Lean and build it with the CLean driver. The resulting program runs without Lean or runtime proof checks.
 
-The compiler is written in C17 and can rebuild itself. Lean checks the translation, the contracts and selected parts of the compiler. [FTLC](https://rysana.com/ftlc) generates machine code by default.
+The C17 compiler uses its own [verification project](toolchain/self.clean) to rebuild itself. Lean checks the translations, contracts and selected compiler operations. [FTLC](https://rysana.com/ftlc) generates machine code by default.
 
 ## Quick start
 
@@ -22,19 +22,30 @@ The first build bootstraps the compiler twice and compares the outputs. Run `./b
 - [Buffer compaction](examples/buffers.h) keeps the second element of each pair in place. Its [proof](examples/Buffers.lean) relates the result to the original input and shows that the unused suffix stays intact.
 - [Bounded fill](examples/procedure/BoundedFill.lean) combines a checked clamp with an in-place procedure. The proof covers all admissible lengths, including zero.
 
+## Verify CLean itself
+
+```sh
+./build/clean verify toolchain/self.clean build/self-review
+LEAN_PATH=build/current/verify:build/current lean -j2 -s65536 -DwarningAsError=true build/current/Release.lean
+```
+
+The first command runs the public verifier on CLean's scalar functions, byte-copy loop and audit policy, then checks how the compiler uses them. The second replays the installed release proof against the inputs recorded during bootstrap. The [verification guide](toolchain/Self.md) explains how to inspect each result.
+
+For instruction-level checking on x86-64 Linux, `./build/clean bootstrap --machine` installs a GCC build with proofs for 14 linked functions. This profile is sensitive to the exact instructions emitted by GCC. Use `make bootstrap` to restore the default backend.
+
 ## Choosing a verification method
 
 | C code or obligation | Start here |
 | --- | --- |
-| Unsigned scalar functions | [Scalar grammar and contracts](toolchain/README.md#compile-a-scalar-unit) |
+| Unsigned scalar functions | [Scalar grammar and contracts](toolchain/README.md#compile-a-scalar-unit) and [C17 arithmetic](toolchain/CScalar.md) |
 | Branches, loops, calls, struct fields and indexed memory | [Stateful procedures](toolchain/Procedures.md) |
 | Compaction, gather, scatter and clear | [Counted buffer loops](toolchain/README.md#counted-buffer-loops) |
-| Arithmetic on float or integer buffers and equivalence of batched execution | [Arithmetic loops](toolchain/Vector.md) |
+| Arithmetic on float or integer buffers and equivalence of batched execution | [Arithmetic loops](toolchain/Vector.md) and [binary32 error bounds](toolchain/Rounding.md) |
 | Selected unsigned expressions inside larger C files | [Source bindings](toolchain/Bindings.md) |
 | Contracts across files and reusable proof modules | [Verification projects](toolchain/Projects.md) |
 | Allocation, disjoint subspans, reuse and stale handles | [Region ownership](toolchain/Region.md) |
-| A bounded single-producer, single-consumer ring | [Channel semantics](toolchain/Channel.md) |
-| Return values computed by supported x86-64 object code | [Machine checker](toolchain/Machine.md) |
+| A bounded single-producer, single-consumer ring | [Channel semantics](toolchain/Channel.md) and [release/acquire ordering](toolchain/ReleaseAcquire.md) |
+| x86-64 scalar operations, byte copying and four-lane SIMD | [Machine checker](toolchain/Machine.md) |
 
 ## Projects and tests
 
@@ -49,7 +60,7 @@ Run `make -j4 check-isolated` for a fresh build and the full suite with a restri
 
 ## Verification scope
 
-CLean validates scalar translations against an independent Lean parser. For counted loops it proves access bounds, final values and preservation of untouched cells. Callers must supply valid spans and respect the declared bounds. The compiler also checks its own cursor, parser progress, arena traversal, byte copying and twelve scalar functions.
+CLean validates scalar translations against an independent Lean parser. For counted loops it proves access bounds, final values and preservation of untouched cells. Callers must supply valid spans and respect the declared bounds. The self-verification project checks the [parser](toolchain/NativeParse.md) and [emitter](toolchain/Visitor.md) models by replaying the actual scalar source through them. The resulting token markers, syntax tree, C, Lean and certificate term must agree with the independent translation.
 
 The audio and map examples use the same public verifier as other projects. Their recipes choose the proofs and pinned inputs. Their native test harnesses live under [examples](examples/).
 

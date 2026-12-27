@@ -83,10 +83,9 @@ operations. Multiplication in AXPY feeds addition in that order.
 the result. Applying the model to binary32 assumes the chosen backend and
 environment implement the intended rounding for each primitive operation,
 without reassociation, excess precision, traps or observable floating-point
-state. The proofs do not derive IEEE rounding error bounds.
+state. The [binary32 model](Rounding.md) instantiates these operations for the [vector example](../examples/vector/project.clean), with separate rounding steps, finite-range checks and absolute error bounds.
 
 The caller remains responsible for the declared storage, lifetimes,
 separation, absence of concurrent mutation and valid parameter ranges.
 The backend decides whether to use SIMD. Translation checks compare
-compiled inputs and outputs. They do not establish the semantics of
-machine code, overreads introduced by an optimizer or a specific speedup.
+compiled inputs and outputs. The optional [SIMD proof](Machine.md) checks the four-lane specialization against the loop semantics. Other optimizer output, timing and general backend behavior remain outside that proof.
