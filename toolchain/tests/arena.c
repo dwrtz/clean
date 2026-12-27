@@ -166,7 +166,7 @@ static void parse(const char *input, unsigned nodes, const char *reason) {
         }
     } else {
         struct audits audit = {0};
-        translate(input, c, lean, trace, &audit);
+        translate(input, strlen(input), c, lean, trace, NULL, &audit);
         assert(!reason && audit.count > 0);
         assert(!ferror(c) && !ferror(lean) && !ferror(trace));
         rewind(trace);

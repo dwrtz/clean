@@ -113,12 +113,31 @@ theorem cl_room_spec (used extra capacity : UInt64) :
   unfold cl_room
   word_cases
 
-theorem cl_fuel_spec (budget : UInt64) :
+private theorem fuel_decreases (budget : UInt64) :
     (cl_fuel budget).toNat = budget.toNat - 1 ∧
     (budget ≠ 0 → (cl_fuel budget).toNat < budget.toNat) := by
   have := budget.toNat_lt
   unfold cl_fuel
   word_cases
+
+-- The actual C budget function supplies exactly the recursive call's
+-- predecessor, for arbitrary input sizes, branch choices and bodies.
+theorem cl_fuel_spec (budget : UInt64) :
+    (cl_fuel budget).toNat = budget.toNat - 1 ∧
+    (budget ≠ 0 → (cl_fuel budget).toNat < budget.toNat) ∧
+    ∀ o size body pos, CLean.Progress.run o size body budget.toNat .call pos =
+      if budget = 0 then none
+      else CLean.Progress.run o size body (cl_fuel budget).toNat body pos := by
+  obtain ⟨eq, smaller⟩ := fuel_decreases budget
+  refine ⟨eq, smaller, ?_⟩
+  intro o size body pos
+  rw [eq]
+  split
+  next zero => subst budget; exact CLean.Progress.call_zero
+  next nonzero =>
+    cases h : budget.toNat with
+    | zero => exact (nonzero (UInt64.toNat_inj.mp h)).elim
+    | succ k => exact CLean.Progress.run_call
 
 -- Link the native precedence-climbing decision to the grammar. A zero
 -- result stops the loop. A nonzero result is the strict right-hand floor.

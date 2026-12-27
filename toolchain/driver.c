@@ -34,7 +34,7 @@ static FILE *open_file(const char *name,const char *mode) {
 static void finish(FILE *f) {
     if (ferror(f) || fclose(f)) reject("file I/O failure");
 }
-static char *read_text(const char *name) {
+static char *read_sized(const char *name,size_t *length) {
     FILE *f=open_file(name,"rb");
     if (fseek(f,0,SEEK_END)) reject("cannot seek %s",name);
     long n=ftell(f);
@@ -43,10 +43,18 @@ static char *read_text(const char *name) {
     if (!buf) reject("out of memory");
     rewind(f);
     if (fread(buf,1,(size_t)n,f)!=(size_t)n || memchr(buf,0,(size_t)n) ||
-        fgetc(f)!=EOF) reject("invalid text or changed input: %s",name);
+        fgetc(f)!=EOF) {
+        free(buf);
+        finish(f);
+        reject("invalid text or changed input: %s",name);
+    }
     finish(f);
     buf[n]=0;
+    if (length) *length=(size_t)n;
     return buf;
+}
+static char *read_text(const char *name) {
+    return read_sized(name,NULL);
 }
 static void run(const char *input,const char *output,const char *const argv[]) {
     fflush(stdout);
@@ -123,15 +131,25 @@ static void prove(const char *file,const char *log,struct audits *a,size_t exist
     char *text=read_text(log), *p=text;
     for (size_t i=0;i<a->count;++i) {
         char *nl=strchr(p,'\n');
-        if (!nl) reject("missing audit for %s",a->names[i]);
+        if (!nl) {
+            free(text);
+            reject("missing audit for %s",a->names[i]);
+        }
         *nl=0;
         char prefix[NAME_LEN+40];
         size_t n=(size_t)snprintf(prefix,sizeof prefix,"'%s' ",a->names[i]);
-        if (strncmp(p,prefix,n) || !permitted(p+n))
-            reject("unexpected declaration or axioms: %s",p);
+        if (strncmp(p,prefix,n) || !permitted(p+n)) {
+            fprintf(stderr,"unexpected declaration or axioms: %s\n",p);
+            free(text);
+            reject("invalid Lean audit for %s",a->names[i]);
+        }
         p=nl+1;
     }
-    if (*p) reject("unexpected Lean output: %s",p);
+    if (*p) {
+        fprintf(stderr,"unexpected Lean output: %s\n",p);
+        free(text);
+        reject("extra Lean audit output");
+    }
     free(text);
     printf("Checked %zu declarations in %s\n",a->count,file);
 }
@@ -184,6 +202,8 @@ static void validate_translation(const struct audits *contracts) {
     run(NULL,NULL,cmd);
     char *goals=read_text(dest("obligations.txt")), *next=goals;
     struct audits a={0};
+    expect(&a,"CLean.Scanned.coverage");
+    expect(&a,"CLean.Marked.byteCoverage");
     expect(&a,"CLean.parseExpr_sound");
     expect(&a,"CLean.parseProgram_sound");
     expect(&a,"CLean.ParsedProgram.unitOK");
@@ -193,17 +213,23 @@ static void validate_translation(const struct audits *contracts) {
     expect(&a,"Translation.verified");
     for (size_t i=0;i<contracts->count;++i) {
         char *nl=strchr(next,'\n');
-        if (!nl) reject("translation rejected: excess contract");
+        if (!nl) {
+            free(goals);
+            reject("translation rejected: excess contract");
+        }
         *nl=0;
-        if (strcmp(next,contracts->names[i]))
+        if (strcmp(next,contracts->names[i])) {
+            free(goals);
             reject("translation rejected: unexpected contract name");
+        }
         next=nl+1;
         char name[64];
         snprintf(name,sizeof name,"Translation.body%zu",i);
         expect(&a,name);
     }
-    if (*next) reject("translation rejected: missing contract");
+    int missing=(*next!=0);
     free(goals);
+    if (missing) reject("translation rejected: missing contract");
     prove(dest("Translation.lean"),dest("translation.log"),&a,0);
 }
 
@@ -211,7 +237,8 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     const char *original=dest("input.c"), *lowered=dest("checked.c");
     const char *spec=dest("Checked.lean"), *object=dest("checked.o");
     const char *ref=dest("input.o");
-    char *text=read_text(src);
+    size_t length;
+    char *text=read_sized(src,&length);
     FILE *copy=open_file(original,"wx");
     fputs(text,copy);
     finish(copy);
@@ -219,14 +246,16 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
     FILE *trace=open_file(dest("parse.trace"),"wx");
     struct audits a={0};
-    translate(text,c,lean,trace,&a);
+    FILE *tokens=open_file(dest("tokens.trace"),"wx");
+    translate(text,length,c,lean,trace,tokens,&a);
+    finish(tokens);
     free(text);
     finish(c);
     finish(lean);
     finish(trace);
     validate_translation(&a);
     lean=open_file(spec,"wx");
-    fputs("import Validate\n",lean);
+    fputs("import Validate\nimport Progress\n",lean);
     char *decls=read_text(defs);
     fputs(decls,lean);
     free(decls);
@@ -275,6 +304,54 @@ static void add_names(struct audits *a,const char *prefix,const char *names) {
         names+=n;
         if (*names) ++names;
     }
+}
+
+/* Quote both headers as string data. Only the fixed theorem below is
+   executable. The compilation stage receives the bytes checked here. */
+static void quote_header(FILE *f,const char *name,const char *text) {
+    if (strlen(text)>16384) reject("oversized parser header");
+    fprintf(f,"def %s : String := \"",name);
+    for (const unsigned char *p=(const unsigned char *)text; *p; ++p) {
+        if (*p=='\n') fputs("\\n",f);
+        else {
+            if (*p<32 || *p>126) reject("unsupported parser header character");
+            if (*p=='"' || *p=='\\') fputc('\\',f);
+            fputc(*p,f);
+        }
+    }
+    fputs("\"\n",f);
+}
+static void parser_profile(const char *cursor_file,const char *parser_file) {
+    checker_path(NULL);
+    char *cursor=read_text(cursor_file);
+    char *parser=read_text(parser_file);
+    const char *proof=dest("ParserCertificate.lean");
+    FILE *f=open_file(proof,"wx");
+    fputs("import ParserControl\nnamespace ParserCertificate\n"
+          "set_option maxRecDepth 16384\nset_option maxHeartbeats 4000000\n",f);
+    quote_header(f,"cursor",cursor);
+    quote_header(f,"parser",parser);
+    fputs("theorem verified : CLean.ParserControl.Certified cursor parser :=\n"
+          "  CLean.ParserControl.certify (by rfl) (by rfl)\n"
+          "end ParserCertificate\n",f);
+    finish(f);
+    struct audits a={0};
+    add_names(&a,"CLean.Cursor.","read_guard span_guard add_exact read_safe advance_safe "
+              "progress next_exact loop_safe match_safe certified");
+    add_names(&a,"CLean.Progress.","run_bound loop_progress run_call call_zero call_progress "
+              "run_nop run_eat run_seq run_alt run_loop prefix_bound run_iterations");
+    add_names(&a,"CLean.ParserControl.","safe positive iteration_bound expr_progress "
+              "advance_step literal_step eof certify");
+    expect(&a,"ParserCertificate.verified");
+    prove(proof,dest("parser.log"),&a,0);
+    f=open_file(dest("cursor.h"),"wx");
+    fputs(cursor,f);
+    finish(f);
+    f=open_file(dest("parser.h"),"wx");
+    fputs(parser,f);
+    finish(f);
+    free(cursor);
+    free(parser);
 }
 
 /* The capacity is the only free parameter of the bounded record profile.
@@ -358,6 +435,9 @@ int main(int argc,char **argv) {
     if (argc>=5 && !strcmp(argv[1],"build")) {
         new_dir(argv[4]);
         build(argv[2],argv[3],argc-5,argv+5);
+    } else if (argc==5 && !strcmp(argv[1],"parser")) {
+        new_dir(argv[4]);
+        parser_profile(argv[2],argv[3]);
     } else if (argc==4 && !strcmp(argv[1],"arena")) {
         new_dir(argv[3]);
         arena(argv[2]);
@@ -371,6 +451,7 @@ int main(int argc,char **argv) {
     } else {
         fputs("usage: clean build CHECKED.c CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
               "       clean arena HEADER.h NEW_DIR\n"
+              "       clean parser CURSOR.h PARSER.h NEW_DIR\n"
               "       clean audio NEW_DIR | map | replay\n",stderr);
         return 2;
     }

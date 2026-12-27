@@ -44,6 +44,7 @@ LEAN
 { cat "$tmp/source.c"; echo ')'; } > "$tmp/leftover.c"
 
 frontend=toolchain/frontend.c
+parser=toolchain/parser.h
 link_frontend() {
     compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/map.o" "$tmp/audio.o" -o "$tmp/clean"
 }
@@ -74,7 +75,8 @@ reject_certificate() {
     fi
     echo "Lean rejected altered $1"
 }
-validation_goal='CLean.validate src ast native defs = Except.ok program'
+validation_goal='CLean.validate src tokens ast native defs = Except.ok program'
+reject_certificate tokens '/^def tokens :=/s/"H/"L/' "$validation_goal"
 reject_certificate trace '/^def ast :=/s/arg 0/arg 1/' "$validation_goal"
 reject_certificate native '/^def native :=/s/v0 + 0ULL/v0 + 1ULL/' "$validation_goal"
 reject_certificate cl_keep '/^def cl_keep /s/(0 : UInt64)/(1 : UInt64)/' \
@@ -93,8 +95,11 @@ reject_mutant() {
     reason=$2
     source=${4:-source}
     out="$tmp/$name"
+    # The quoted parser include resolves beside the temporary frontend.
+    # Start each mutation from clean copies of both source files.
     sed "$3" "$frontend" > "$tmp/mutant.c"
-    if cmp -s "$frontend" "$tmp/mutant.c"; then
+    sed "$3" "$parser" > "$tmp/parser.h"
+    if cmp -s "$frontend" "$tmp/mutant.c" && cmp -s "$parser" "$tmp/parser.h"; then
         echo "Missing mutation site for $name" >&2
         exit 1
     fi
@@ -109,6 +114,15 @@ reject_mutant() {
         cat "$tmp/log" >&2
         exit 1
     fi
+    if [ "$name" = token-only ]; then
+        for file in input.c parse.trace checked.c Definitions.lean; do
+            cmp "$tmp/baseline/$file" "$out/$file"
+        done
+        if cmp -s "$tmp/baseline/tokens.trace" "$out/tokens.trace"; then
+            echo "Token mutation had no effect" >&2
+            exit 1
+        fi
+    fi
     for file in clean checked.o input.o; do test ! -e "$out/$file"; done
     echo "Translation checker rejected $name"
 }
@@ -117,9 +131,10 @@ reject_mutant precedence 'parser trace' 's/unsigned precedence=(unsigned)cl_prec
 reject_mutant associativity 'parser trace' 's/expr(s,right,child)/expr(s,precedence,child)/'
 reject_mutant literal 'parser trace' 's/\.op=NUM,\.value=value/.op=NUM,.value=value^1/'
 reject_mutant argument 'parser trace' 's/\.op=ARG,\.value=i/.op=ARG,.value=(i+1)%s->args.used/'
-reject_mutant trailing-byte 'source spelling' 's/while (peek(\&s)) {/while (peek(\&s) \&\& *s.p!=64) {/' junk
-reject_mutant trailing-token 'source grammar' 's/while (peek(\&s)) {/while (peek(\&s) \&\& *s.p!=41) {/' leftover
-reject_mutant dropped-definition 'parser trace' 's/while (peek(\&s)) {/while (peek(\&s) \&\& audit->count<2) {/'
+reject_mutant trailing-byte 'source spelling' 's/while (peek(s)) {/while (peek(s) \&\& current(s)!=64) {/' junk
+reject_mutant trailing-token 'source grammar' 's/while (peek(s)) {/while (peek(s) \&\& current(s)!=41) {/' leftover
+reject_mutant dropped-definition 'parser trace' 's/while (peek(s)) {/while (peek(s) \&\& audit->count<2) {/'
+reject_mutant token-only 'token trace' "/consume(s,1,n ?/s/'I'/'L'/"
 reject_mutant c-only 'C generator' 's/cl_spelling(op,lean)/cl_spelling(!lean \&\& op==316 ? 318 : op,lean)/'
 reject_mutant lean-only 'Lean generator' 's/operator_text(out,n->op,lean)/operator_text(out,lean \&\& n->op==317 ? 289 : n->op,lean)/'
 # Both targets use subtraction in cl_keep. Optimizing the two expressions

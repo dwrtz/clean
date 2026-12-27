@@ -4,48 +4,23 @@
 #include "internal.h"
 #include "checked.h"
 #include "arena.h"
+#include "cursor.h"
 #include <inttypes.h>
 #include <limits.h>
 #include <string.h>
 _Static_assert(ULLONG_MAX == UINT64_MAX, "checked C requires 64-bit unsigned long long");
 
-enum { NUM=512, ARG, MAX_DEPTH=64 };
+enum { NUM=512, ARG };
 _Static_assert(CL_WIDTH == NAME_LEN, "inconsistent identifier limits");
 typedef struct {
-    const unsigned char *p, *start;
+    struct cl_cursor in;
+    FILE *tokens;
     struct cl_names args;
     struct cl_arena tree;
 } Parser;
 
 static _Noreturn void bad(Parser *s, const char *why) {
-    reject("checked C byte %zu: %s", (size_t)(s->p-s->start), why);
-}
-static unsigned peek(Parser *s) {
-    while (cl_space(*s->p)) ++s->p;
-    return *s->p;
-}
-static int take(Parser *s, unsigned ch) {
-    if (peek(s)!=ch) return 0;
-    ++s->p;
-    return 1;
-}
-static void need(Parser *s, unsigned ch) {
-    if (!take(s,ch)) bad(s,"missing punctuation");
-}
-static struct cl_name ident(Parser *s) {
-    if (!cl_letter(peek(s))) bad(s,"expected lowercase identifier");
-    struct cl_name out={0};
-    uint32_t n=0;
-    while (cl_letter(*s->p) || cl_digit(*s->p)) {
-        if (!cl_put(&out,n,(char)*s->p)) bad(s,"identifier too long");
-        ++n;
-        ++s->p;
-    }
-    return out;
-}
-static void word(Parser *s, const char *str) {
-    struct cl_name id=ident(s);
-    if (strcmp(id.text,str)) bad(s,"expected uint64_t function with one return expression");
+    reject("checked C byte %zu: %s", s->in.pos, why);
 }
 static const char *parameter(Parser *s,uint32_t i) {
     const char *name=cl_lookup(&s->args,i);
@@ -63,60 +38,6 @@ static uint32_t condition(Parser *s,uint32_t i) {
     const struct cl_record *n=cl_get(&s->tree,i);
     if (!n) bad(s,"invalid expression reference");
     return n->condition;
-}
-static uint32_t expr(Parser *,unsigned,unsigned);
-static uint32_t atom(Parser *s,unsigned child) {
-    if (take(s,'(')) {
-        uint32_t v=expr(s,0,child);
-        need(s,')');
-        return v;
-    }
-    if (cl_digit(peek(s))) {
-        if (*s->p=='0' && cl_digit(s->p[1])) bad(s,"octal is not supported");
-        uint64_t value=0;
-        do {
-            unsigned d=*s->p++-'0';
-            if (!cl_fits(value,d)) bad(s,"literal exceeds uint64_t");
-            value=cl_push(value,d);
-        } while (cl_digit(*s->p));
-        if (strncmp((const char *)s->p,"ULL",3)) bad(s,"expected unsigned ULL suffix");
-        s->p+=3;
-        return node(s,(struct cl_record){.op=NUM,.value=value});
-    }
-    struct cl_name name=ident(s);
-    for (unsigned i=0;i<s->args.used;++i) {
-        if (!strcmp(name.text,parameter(s,i)))
-            return node(s,(struct cl_record){.op=ARG,.value=i});
-    }
-    bad(s,"reference to unknown parameter");
-}
-static uint32_t expr(Parser *s,unsigned min,unsigned budget) {
-    if (!budget) bad(s,"expression nesting limit");
-    unsigned child=(unsigned)cl_fuel(budget);
-    uint32_t v=atom(s,child);
-    for (;;) {
-        unsigned c=peek(s);
-        if (!c) break;
-        if ((c=='+' || c=='-') && s->p[1]==c) bad(s,"side effects are forbidden");
-        unsigned op=(unsigned)cl_op(c,s->p[1]);
-        unsigned precedence=(unsigned)cl_prec(op);
-        unsigned right=(unsigned)cl_bind(precedence,min);
-        if (!right) break;
-        s->p+=op>=256 ? 2 : 1;
-        uint32_t rhs=expr(s,right,child);
-        if (condition(s,v) || condition(s,rhs)) bad(s,"comparisons may only guard a conditional");
-        v=node(s,(struct cl_record){.op=(uint16_t)op,.condition=(uint8_t)cl_test(precedence),
-                                    .arity=2,.x=v,.y=rhs});
-    }
-    if (min==0 && take(s,'?')) {
-        if (!condition(s,v)) bad(s,"expected comparison before '?'");
-        uint32_t yes=expr(s,0,child);
-        need(s,':');
-        uint32_t no=expr(s,0,child);
-        if (condition(s,yes) || condition(s,no)) bad(s,"expected two uint64_t branches");
-        return node(s,(struct cl_record){.op='?',.arity=3,.x=v,.y=yes,.z=no});
-    }
-    return v;
 }
 static void operator_text(FILE *out,uint64_t op,int lean) {
     if (!cl_prec(op)) reject("unknown operator");
@@ -169,53 +90,60 @@ static void visit_node(void *ctx,const struct cl_record *n,uint32_t phase) {
     emit(out->lean,n,phase,1);
 }
 
-void translate(const char *src,FILE *c,FILE *lean,FILE *trace,struct audits *audit) {
-    static const char header[]="#include <stdint.h>\n";
-    if (strncmp(src,header,sizeof header-1)) reject("expected only #include <stdint.h> on the first line");
-    Parser s={.start=(const unsigned char *)src};
+/* One byte per input byte. A dot continues the previous token. */
+static void mark(FILE *tokens,size_t count,int tag) {
+    if (!tokens) return;
+    for (size_t i=0;i<count;++i) fputc(i ? '.' : tag,tokens);
+}
+
+static uint32_t argument(Parser *s,struct cl_name name) {
+    for (unsigned i=0;i<s->args.used;++i)
+        if (!strcmp(name.text,parameter(s,i)))
+            return node(s,(struct cl_record){.op=ARG,.value=i});
+    bad(s,"reference to unknown parameter");
+}
+
+static void preamble(struct outputs *out,const char *header) {
+    fputs(header,out->c);
+    fputs("import Lean\nset_option maxHeartbeats 4000000\n\n",out->lean);
+}
+
+static void begin_function(Parser *s,struct outputs *out,struct audits *audit,const char *name) {
+    char spec[NAME_LEN+16];
+    if (strncmp(name,"cl_",3)) bad(s,"function names must start with cl_");
+    snprintf(spec,sizeof spec,"%s_spec",name);
+    if (audit->count==MAX_DEFS) bad(s,"function limit");
+    expect(audit,spec);
+    s->args.used=0;
+    cl_reset(&s->tree);
+    fprintf(out->c,"uint64_t %s(",name);
+    fprintf(out->lean,"def %s ",name);
+}
+
+static void declare(Parser *s,struct outputs *out,struct cl_name id) {
+    if (id.text[0]=='_' && id.text[1]=='_') bad(s,"reserved parameter");
+    unsigned index=s->args.used;
+    for (unsigned i=0;i<index;++i)
+        if (!strcmp(id.text,parameter(s,i))) bad(s,"duplicate argument");
+    if (!cl_define(&s->args,id)) bad(s,"too many arguments");
+    fprintf(out->c,"%suint64_t v%u",index?", ":"",index);
+    fprintf(out->lean,"(v%u : UInt64) ",index);
+}
+
+static void end_function(Parser *s,struct outputs *out,const char *name,uint32_t body) {
+    fprintf(out->trace,"fn %s %" PRIu32 "\n",name,s->args.used);
+    for (unsigned j=0;j<s->args.used;++j) fprintf(out->trace,"param %s\n",parameter(s,j));
+    fputs(") { return ",out->c);
+    fputs(": UInt64 := ",out->lean);
+    if (!cl_walk(&s->tree,body,CL_CAPACITY,visit_node,out)) bad(s,"invalid expression tree");
+    fputs("; }\n",out->c);
+    fputs("\n\n",out->lean);
+}
+
+#include "parser.h"
+
+void translate(const char *src,size_t size,FILE *c,FILE *lean,FILE *trace,FILE *tokens,struct audits *audit) {
+    Parser s={.in={(const unsigned char *)src,size,0},.tokens=tokens};
     struct outputs out={c,lean,trace};
-    s.p=s.start+sizeof header-1;
-    fputs(header,c);
-    fputs("import Lean\nset_option maxHeartbeats 4000000\n\n",lean);
-    while (peek(&s)) {
-        char spec[NAME_LEN+16];
-        word(&s,"uint64_t");
-        struct cl_name fn=ident(&s);
-        const char *name=fn.text;
-        if (strncmp(name,"cl_",3)) bad(&s,"function names must start with cl_");
-        snprintf(spec,sizeof spec,"%s_spec",name);
-        if (audit->count==MAX_DEFS) bad(&s,"function limit");
-        expect(audit,spec);
-        s.args.used=0;
-        cl_reset(&s.tree);
-        need(&s,'(');
-        fprintf(c,"uint64_t %s(",name);
-        fprintf(lean,"def %s ",name);
-        do {
-            word(&s,"uint64_t");
-            struct cl_name id=ident(&s);
-            if (id.text[0]=='_' && id.text[1]=='_') bad(&s,"reserved parameter");
-            unsigned index=s.args.used;
-            for (unsigned i=0;i<index;++i)
-                if (!strcmp(id.text,parameter(&s,i))) bad(&s,"duplicate argument");
-            if (!cl_define(&s.args,id)) bad(&s,"too many arguments");
-            fprintf(c,"%suint64_t v%u",index?", ":"",index);
-            fprintf(lean,"(v%u : UInt64) ",index);
-        } while (take(&s,','));
-        need(&s,')');
-        need(&s,'{');
-        word(&s,"return");
-        uint32_t body=expr(&s,0,MAX_DEPTH+1);
-        if (condition(&s,body)) bad(&s,"expected uint64_t result");
-        need(&s,';');
-        need(&s,'}');
-        fprintf(trace,"fn %s %" PRIu32 "\n",name,s.args.used);
-        for (unsigned j=0;j<s.args.used;++j) fprintf(trace,"param %s\n",parameter(&s,j));
-        fputs(") { return ",c);
-        fputs(": UInt64 := ",lean);
-        if (!cl_walk(&s.tree,body,CL_CAPACITY,visit_node,&out)) bad(&s,"invalid expression tree");
-        fputs("; }\n",c);
-        fputs("\n\n",lean);
-    }
-    if (!audit->count) reject("empty checked source");
+    program(&s,&out,audit);
 }

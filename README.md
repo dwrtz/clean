@@ -2,7 +2,7 @@
 
 CLean pairs performance-oriented C with Lean 4 proofs. A native C driver translates supported functions into both C and Lean, checks the contracts, and compares the optimized objects from the original and generated C. The resulting programs run without a Lean runtime.
 
-The [toolchain](toolchain/README.md) builds itself with a host C backend. Twelve scalar compiler functions have source-linked proofs. Both bootstrap stages also check the [bounded storage and traversal code](toolchain/arena.h) used by the parser. On every checked build, Lean independently parses the input and verifies the native parser's recorded tree and both generated files.
+The [toolchain](toolchain/README.md) builds itself with a host C backend. Twelve scalar compiler functions have source-linked proofs. Both bootstrap stages check the [input cursor](toolchain/cursor.h), [parser control flow](toolchain/parser.h) and [bounded storage and traversal code](toolchain/arena.h). On every checked build, Lean independently parses the input and verifies the native token boundaries, recorded tree and both generated files.
 
 The repository also includes a [multicore audio processor](audio/README.md) for converting 48 kHz capture to 44.1 kHz playback and the [M18 concurrent map](milestones/m18/README.md).
 
@@ -33,7 +33,7 @@ The map demo inserts 1,024 keys, checks that an overwrite survives a resize and 
 
 For each successful `clean build`, the [translation theorem](toolchain/verify/Validate.lean) connects the source, parser trace, generated C and generated Lean. Both outputs preserve the parsed expression's value for every 64-bit input under the checked language semantics. The [self-tests](toolchain/tests/self.sh) deliberately break the compiler and alter certificates.
 
-The separate [arena certificate](toolchain/verify/ArenaC.lean) checks the fixed record array, parameter names and recursive traversal. The parser reuses 512 slots across functions. One walk generates C, Lean and the trace. The proof covers the operations in this restricted C profile. The scanner's input pointers, parser control flow, callbacks, driver and host compiler still require trust. See the [proof boundaries and replay instructions](toolchain/README.md#bounded-storage-and-recursion).
+The [parser certificate](toolchain/verify/ParserControl.lean) checks bounds on length-delimited reads and advances, positive progress in loops and a decreasing recursion budget. The [arena certificate](toolchain/verify/ArenaC.lean) checks the fixed record array, parameter names and recursive traversal. The parser reuses 512 slots across functions. One walk generates C, Lean and the tree trace. These proofs assume the restricted C templates implement the modeled operations. The surrounding callbacks, driver and host compiler still require trust. See the [proof boundaries and replay instructions](toolchain/README.md#input-bounds-and-parser-progress).
 
 The audio verifier translates six expressions from the [asynchronous callback](audio/src/async_stream.inc) into Lean. The [proof](toolchain/AudioBridge.lean) checks input consumption, phase carry and queue advancement under valid initial conditions across arbitrary tile partitions. A discarded phase or a one-frame over-release fails verification. Native synchronization, filter quality and timing require separate testing.
 
