@@ -1,6 +1,5 @@
-/* Fixed-project M18 replay. The reviewed manifest, M17 proof prefix and
-   M18 schedule template are inputs. This does not translate arbitrary map
-   implementations or repeat the historical performance experiments. */
+/* Replay of the fixed concurrent map example. The source manifest binds
+   the C and Lean inputs and the original proof, trace and object digests. */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
 #include <fcntl.h>
@@ -10,18 +9,19 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
-#define M18_MANIFEST "bee8a5d177e63bb3b242907d49af53a02d0282e64f8dbe45d749e6dfd4ba7234"
-#define MAP_EVIDENCE "evidence/delayed/"
-#define MAP_MODELS "core/IncrementalBridge.lean", "core/IncrementalPrefix.lean", \
-    "core/DelayedPlan.lean", "core/DelayedState.lean", "core/DelayedCommit.lean", \
-    "core/DelayedCertificate.lean", "core/DelayedCosts.lean"
+#define MAP_MANIFEST "3815bdff518b15b9cd19dee84b5639cde89e5ed9df22cb8bb16f5ecd7eec2d43"
+#define MAP_BASE "proof/Core.lean", "proof/Table.lean", "proof/Concurrent.lean", \
+    "proof/Batch.lean", "proof/Dispatch.lean", "proof/Reader.lean", "proof/Epoch.lean"
+#define MAP_MODELS "proof/IncrementalBridge.lean", "proof/IncrementalPrefix.lean", \
+    "proof/DelayedPlan.lean", "proof/DelayedState.lean", "proof/DelayedCommit.lean", \
+    "proof/DelayedCertificate.lean", "proof/DelayedCosts.lean"
 
 /* All functions except clean_map and wait_for run inside the replay child.
    Keep exit paths local to that process. The parent owns scratch cleanup. */
 static void need(int ok, const char *what)
 {
     if (!ok) {
-        fprintf(stderr, "M18 replay failed: %s\n", what);
+        fprintf(stderr, "Map replay failed: %s\n", what);
         _exit(1);
     }
 }
@@ -89,33 +89,20 @@ static char *locate(char *src, const char *marker)
 
 static void snapshot(char *dir)
 {
-    need(chdir("milestones/m18") == 0, "run from repository root");
-    RUN("cp", "--parents", "SHA256SUMS", "lean-toolchain",
-        "batch.h", "cmap.h", "dispatch.h", "delayed_map.h", "epoch_map.h",
-        "delayed_example.c", "dispatch_example.c", "runtime/delayed_map.c",
-        "runtime/dispatch.c", "projects/table/unit.c", "tests/delayed_cases.c",
-        "tests/DelayedCases.lean", "evidence/delayed-cases.txt",
-        "evidence/delayed-demo.txt", "evidence/dispatch-demo.txt",
-        "evidence/segmented/Checked.lean", "evidence/segmented/Schedule.lean",
-        "evidence/table/unit.o", MAP_EVIDENCE "Checked.lean",
-        MAP_EVIDENCE "Schedule.lean", MAP_EVIDENCE "delayed_map.o",
-        MAP_EVIDENCE "fast.o", MAP_EVIDENCE "smooth.o", MAP_EVIDENCE "dispatch.o",
-        MAP_MODELS, dir);
-    int origin = open(".", O_RDONLY | O_CLOEXEC);
-    need(origin >= 0 && chdir(dir) == 0, "entering private snapshot");
+    need(chdir("map") == 0, "run from repository root");
+    RUN("cp", "--parents", "SHA256SUMS", "include/batch.h", "include/cmap.h",
+        "include/dispatch.h", "include/delayed_map.h", "include/epoch_map.h",
+        "examples/delayed.c", "examples/dispatch.c", "runtime/delayed_map.c",
+        "runtime/dispatch.c", "tests/unit.c", "tests/delayed_cases.c",
+        "tests/DelayedCases.lean", "tests/replay.sha256", "tests/objects.sha256",
+        "tests/delayed-demo.txt", "tests/dispatch-demo.txt",
+        MAP_BASE, "proof/Schedule.lean", MAP_MODELS, "proof/Audit.lean", dir);
+    need(chdir(dir) == 0, "entering private snapshot");
     FILE *root = start("root.sha");
-    fputs(M18_MANIFEST "  SHA256SUMS\n", root);
+    fputs(MAP_MANIFEST "  SHA256SUMS\n", root);
     finish(root);
     RUN("sha256sum", "--quiet", "--strict", "-c", "root.sha");
-    /* The snapshot includes just the files the replay consumes. Check those
-       private copies, then the full source archive against the same manifest. */
-    RUN("sha256sum", "--quiet", "--strict", "--ignore-missing", "-c", "SHA256SUMS");
-    char manifest[128];
-    int len = snprintf(manifest, sizeof manifest, "%s/SHA256SUMS", dir);
-    need(len > 0 && (size_t)len < sizeof manifest && !fchdir(origin), "archive path");
-    close(origin);
-    RUN("sha256sum", "--quiet", "--strict", "-c", manifest);
-    need(chdir(dir) == 0, "private snapshot");
+    RUN("sha256sum", "--quiet", "--strict", "-c", "SHA256SUMS");
 }
 
 static void audit(char *proof)
@@ -146,7 +133,7 @@ static void audit(char *proof)
 
 static void worker(char *cc, int exact)
 {
-    char *src = read_text("projects/table/unit.c");
+    char *src = read_text("tests/unit.c");
     for (int pass = 0; pass < 2; ++pass) {
         FILE *f = start("unit.c");
         if (pass) {
@@ -168,25 +155,22 @@ static void worker(char *cc, int exact)
             "-c", "unit.c", "-o", pass ? "erased.o" : "unit.o");
     }
     RUN("cmp", "unit.o", "erased.o");
-    if (exact) RUN("cmp", "unit.o", "evidence/table/unit.o");
     free(src);
 }
 
 #define MAP_CC cc, exact ? "--target=x86_64-unknown-linux-gnu" : "-m64", \
-    "-std=c17", "-O3", "-fno-lto", "-pthread", "-Wall", "-Wextra", "-Werror", "-I."
+    "-std=c17", "-O3", "-fno-lto", "-pthread", "-Wall", "-Wextra", "-Werror", "-Iinclude"
 
 static void profiles(char *cc, int exact, unsigned init[3], unsigned copy[3])
 {
     char *modes[] = {"-DCM_PROFILE=0","-DCM_PROFILE=1","-DCM_PROFILE=2"};
-    char *objects[] = { MAP_EVIDENCE "delayed_map.o", MAP_EVIDENCE "fast.o",
-                        MAP_EVIDENCE "smooth.o" };
+    const char *objects[] = { "delayed_map.o", "fast.o", "smooth.o" };
     FILE *probe = start("probe.c");
     fputs("#include \"runtime/delayed_map.c\"\n#include <stdio.h>\n"
           "int main(void) { printf(\"%d %d %d %d\\n\","
           " INIT_DIV, COPY_DIV, INIT_STEP, COPY_STEP); }\n", probe);
     finish(probe);
     RUN(MAP_CC, "-c", "runtime/dispatch.c", "-o", "dispatch.o");
-    if (exact) RUN("cmp", "dispatch.o", MAP_EVIDENCE "dispatch.o");
     for (int i = 0; i < 3; ++i) {
         RUN(MAP_CC, modes[i], "probe.c", "-o", "probe");
         SAVE("divisors", "./probe");
@@ -196,28 +180,34 @@ static void profiles(char *cc, int exact, unsigned init[3], unsigned copy[3])
              clear == 16*init[i] && scan == 8*copy[i], "profile widths");
         free(values);
         RUN(MAP_CC, modes[i], "-c", "runtime/delayed_map.c", "-o", "map.o");
-        if (exact) RUN("cmp", "map.o", objects[i]);
-        RUN(MAP_CC, "delayed_example.c", "map.o", "-o", "demo");
+        RUN(MAP_CC, "examples/delayed.c", "map.o", "-o", "demo");
         SAVE("out", "./demo");
-        RUN("cmp", "out", "evidence/delayed-demo.txt");
-        RUN(MAP_CC, "dispatch_example.c", "map.o", "dispatch.o", "-o", "dispatcher");
+        RUN("cmp", "out", "tests/delayed-demo.txt");
+        RUN(MAP_CC, "examples/dispatch.c", "map.o", "dispatch.o", "-o", "dispatcher");
         SAVE("out", "./dispatcher");
-        RUN("cmp", "out", "evidence/dispatch-demo.txt");
+        RUN("cmp", "out", "tests/dispatch-demo.txt");
         RUN(MAP_CC, modes[i], "-DCM_TEST_HOOKS", "tests/delayed_cases.c",
             "runtime/delayed_map.c", "-o", "cases");
         run_to("c.trace", i != 0, (char *[]){ "./cases", NULL });
+        if (exact) need(rename("map.o", objects[i]) == 0, objects[i]);
     }
-    RUN("cmp", "c.trace", "evidence/delayed-cases.txt");
+    if (exact) RUN("sha256sum", "--quiet", "--strict", "-c", "tests/objects.sha256");
 }
 
-/* Rebuild the M18 portion from the measured profile widths and seven
-   model files. Keep the reviewed M17 prefix and the list of audit goals. */
+static void append_proofs(FILE *f, const char *const files[])
+{
+    for (size_t i = 0; files[i]; i++) {
+        char *part = read_text(files[i]);
+        fprintf(f, "%s\n", part);
+        free(part);
+    }
+}
+
+/* Keep the M18 proof byte-identical, including its blank section separators.
+   Rebuild the schedule using the widths measured in the compiled C code. */
 static void replay(char *lean, const unsigned init[3], const unsigned copy[3])
 {
-    char *prior = read_text("evidence/segmented/Checked.lean");
-    char *old = read_text("evidence/segmented/Schedule.lean");
-    *locate(prior, old) = 0;
-    char *sched = read_text(MAP_EVIDENCE "Schedule.lean");
+    char *sched = read_text("proof/Schedule.lean");
     char *tail = locate(sched, "\ndef initStep ");
     *locate(sched, "def initDiv ") = 0;
     FILE *f = start("Schedule.lean");
@@ -229,21 +219,19 @@ static void replay(char *lean, const unsigned init[3], const unsigned copy[3])
                    widths[i][0], widths[i][1], widths[i][2]);
     fputs(tail, f);
     finish(f);
-    RUN("cmp", "Schedule.lean", MAP_EVIDENCE "Schedule.lean");
+    RUN("cmp", "Schedule.lean", "proof/Schedule.lean");
     free(sched);
     sched = read_text("Schedule.lean");
-    char *proof = read_text(MAP_EVIDENCE "Checked.lean");
-    char *models[] = {MAP_MODELS, NULL};
+    char *goals = read_text("proof/Audit.lean");
     f = start("Checked.lean");
-    fprintf(f, "%s\n%s\n", prior, sched);
-    for (size_t i = 0; models[i]; i++) {
-        char *part = read_text(models[i]);
-        fprintf(f, "%s\n", part);
-        free(part);
-    }
-    fputs(locate(proof, "#print axioms Inc.skip\n"), f);
+    append_proofs(f, (const char *[]){MAP_BASE, NULL});
+    fprintf(f, "\n\n%s\n", sched);
+    append_proofs(f, (const char *[]){MAP_MODELS, NULL});
+    fputs(goals, f);
+    free(goals);
     finish(f);
-    RUN("cmp", "Checked.lean", MAP_EVIDENCE "Checked.lean");
+    RUN("sha256sum", "--quiet", "--strict", "-c", "tests/replay.sha256");
+    char *proof = read_text("Checked.lean");
     SAVE("audit", lean, "-t0", "-DmaxHeartbeats=4800000", "-DmaxRecDepth=4096",
          "-DwarningAsError=true", "-Dlinter.unusedSimpArgs=false", "Checked.lean");
     audit(proof);
@@ -259,8 +247,6 @@ static void replay(char *lean, const unsigned init[3], const unsigned copy[3])
     free(cases);
     free(proof);
     free(sched);
-    free(old);
-    free(prior);
 }
 
 int clean_map(int exact)
@@ -303,7 +289,7 @@ int clean_map(int exact)
         _exit(127);
     }
     if (!wait_for(pid) || !ok) return 1;
-    printf("M18 replay passed, 405 files, 265 declarations, 82944 C/Lean writes, "
-           "3 profiles, %s.\n", exact ? "5 archived objects matched" : "fresh native builds");
+    printf("Map replay passed, 32 inputs, 265 declarations, 82944 C/Lean writes, "
+           "3 profiles, %s.\n", exact ? "5 archived object digests matched" : "fresh native builds");
     return 0;
 }

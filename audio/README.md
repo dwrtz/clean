@@ -2,7 +2,7 @@
 
 The capture device runs nominally at 48 kHz. The playback device runs nominally at 44.1 kHz. Each can have its own oscillator and callback schedule. The output callback pulls exactly the number of frames the device needs. A feedback loop estimates their relative drift from a bounded input queue and smoothly adjusts the conversion rate.
 
-Start with [the interactive drift and jitter explorer](results/async.html) and [the measurement report](ASRC-Results.md). The explorer contains nine deterministic scenarios and two replays of recorded callback timing. It works offline. The fixed-ratio implementation remains available for a common clock or file conversion. Its interface and archived measurements are in [FIXED.md](FIXED.md).
+Start with [the interactive drift and jitter explorer](results/async.html) and [the measurement report](results/async.md). The explorer contains nine deterministic scenarios and two replays of recorded callback timing. It works offline. The fixed-ratio implementation remains available for a common clock or file conversion. Its interface and archived measurements are in [FIXED.md](FIXED.md).
 
 ## Run it
 

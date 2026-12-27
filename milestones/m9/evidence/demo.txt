@@ -1,8 +1,0 @@
-capacity 15, used 7, occupied slots 0 1 2 3 4 5 14
-two updates at the growth threshold, no allocation attempts
-deny request 1, blocks 1 and 2 unchanged, allocated 0 freed 0
-deny request 2, blocks 1 and 2 unchanged, allocated 1 freed 1
-deny request 2, blocks 1 and 2 unchanged, allocated 1 freed 1
-capacity 31, used 8, occupied slots 0 1 2 3 4 5 6 30
-retry succeeded, all eight mappings readable
-destroy, allocated 6 freed 6 live 0

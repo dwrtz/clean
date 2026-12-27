@@ -256,7 +256,7 @@ static void scalar_translation(const char *src,size_t length,const char *defs,
     if (!ast) reject("cannot buffer typed tree");
     FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
     FILE *tree=open_file(trace,"wx"), *tags=open_file(tokens,"wx");
-    translate_full(src,length,c,lean,tree,tags,ast,contracts);
+    translate(src,length,c,lean,tree,tags,ast,contracts);
     finish(tags);
     finish(tree);
     finish(c);
@@ -412,6 +412,23 @@ static const char *probe(const char *src,const char *file,const struct audits *a
     return path;
 }
 
+/* FTLC -c archives source text. Compare its decoded instructions instead.
+   Expose inline kernels only during this inspection so that -S cannot
+   discard every body. The actual objects and host builds keep their ABI. */
+static void ftlc_listing(const char *src,const char *out,int loops,const struct audits *a) {
+    const char *argv[]={tool("CC","cc"),BASE,"-x","c","-S","-","-o",out,
+                        loops?"-Dstatic=":NULL,"-Dinline=",NULL};
+    run(src,NULL,argv);
+    char *listing=read_text(out);
+    for (size_t i=0;i<a->count;++i) {
+        char label[NAME_LEN+8];
+        const char *name=a->names[i];
+        snprintf(label,sizeof label,"\n%.*s:\n",(int)strlen(name)-5,name);
+        if (!strstr(listing,label)) reject("missing FTLC assembly for %s",name);
+    }
+    free(listing);
+}
+
 static int loop_unit(const char *path,const char *src) {
     const char *ext=strrchr(path,'.');
     static const char header[]="#include <stdint.h>\n";
@@ -453,8 +470,15 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
        immutable snapshot via stdin with identical flags. */
     compile(loops?probe(original,"input-probe.c",&a):original,ref);
     compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object);
-    require_equal(ref,object);
-    printf("Matched original and generated C objects for %s\n",src);
+    const char *cc=tool("CC","cc"), *slash=strrchr(cc,'/');
+    int ftlc=!strcmp(slash?slash+1:cc,"ftlc");
+    if (ftlc) {
+        const char *before=dest("input.s"), *after=dest("checked.s");
+        ftlc_listing(original,before,loops,&a);
+        ftlc_listing(lowered,after,loops,&a);
+        require_equal(before,after);
+    } else require_equal(ref,object);
+    printf("Matched original and generated C %s for %s\n",ftlc?"listings":"objects",src);
     if (loops) {
         const char *header=dest("checked.h");
         if (rename(lowered,header)) reject("rename: %s",strerror(errno));
@@ -462,13 +486,12 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     }
     if (!nhost) return;
     if (nhost>64) reject("too many trusted C translation units");
-    const char *argv[90]={tool("CC","cc"),BASE};
+    const char *argv[90]={cc,BASE};
     size_t n=0;
     while (argv[n]) ++n;
-    if (loops) {
-        argv[n++]="-include";
-        argv[n++]=lowered;
-    } else argv[n++]=object;
+    if (loops) argv[n++]="-include";
+    size_t unit=n;
+    argv[n++]=loops?lowered:object;
     for (int i=0;i<nhost;++i) {
         const char *p=host[i];
         size_t len=strlen(p);
@@ -481,6 +504,13 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     argv[n++]=tmp;
     argv[n]=NULL;
     run(NULL,NULL,argv);
+    if (ftlc) {
+        const char *baseline=dest("original-linked");
+        argv[unit]=loops?original:ref;
+        argv[n-1]=baseline;
+        run(NULL,NULL,argv);
+        require_equal(baseline,tmp);
+    }
     if (rename(tmp,bin)) reject("rename: %s",strerror(errno));
     printf("Linked %s with %d trusted C units\n",bin,nhost);
 }

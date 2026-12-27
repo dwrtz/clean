@@ -90,7 +90,7 @@ static void parse(const char *src, size_t size, unsigned defs, const char *tags)
         ++rejected;
     } else {
         struct audits audit = {0};
-        translate(input,size,c,lean,trace,tokens,&audit);
+        translate(input,size,c,lean,trace,tokens,NULL,&audit);
         if (!defs) fprintf(stderr,"unexpected acceptance of %zu bytes\n",size);
         assert(defs && audit.count == defs);
         assert(ftell(tokens) == (long)size);

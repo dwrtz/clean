@@ -1,6 +1,0 @@
-AddressSanitizer + UndefinedBehaviorSanitizer, src/vec.c, detect_leaks=0
-{"status":"pass","seed":1295187969,"owners":4,"operations":58296,"random_steps":50000,"allocations":7283,"releases":7283,"live_blocks":0,"peak_blocks":5,"oversize_rejections":16,"empty_pops":2871,"injected_failures":3625,"failure_counts":{"push":1687,"reserve":949,"resize":989},"operation_counts":{"init":4,"destroy":2996,"reserve":11551,"resize":10983,"push":19162,"pop":13600}}
-{"status":"pass","max_length":220000,"passed_reuse":true}
-AddressSanitizer + UndefinedBehaviorSanitizer, bulk/vec.c, detect_leaks=0
-{"status":"pass","seed":1295187969,"owners":4,"operations":58296,"random_steps":50000,"allocations":7283,"releases":7283,"live_blocks":0,"peak_blocks":5,"oversize_rejections":16,"empty_pops":2871,"injected_failures":3625,"failure_counts":{"push":1687,"reserve":949,"resize":989},"operation_counts":{"init":4,"destroy":2996,"reserve":11551,"resize":10983,"push":19162,"pop":13600}}
-{"status":"pass","max_length":220000,"passed_reuse":true}

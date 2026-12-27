@@ -1,12 +1,12 @@
 CC ?= cc
 LEAN ?= lean
 export CC LEAN
-MAP := milestones/m18
+FTLC ?= ftlc
 NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c \
           toolchain/checked.c toolchain/map.c toolchain/audio.c
 PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain/Bytes.lean
 
-.PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
+.PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof ftlc-test \
         native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test check-isolated
 all: build/clean
 
@@ -24,24 +24,19 @@ bootstrap: build/seed
 demo: build/clean-delayed
 	./build/clean-delayed
 
-build/clean-delayed: $(MAP)/delayed_example.c $(MAP)/runtime/delayed_map.c $(wildcard $(MAP)/*.h $(MAP)/runtime/*.h)
+build/clean-delayed: map/examples/delayed.c map/runtime/delayed_map.c $(wildcard map/include/*.h)
 	mkdir -p build
-	$(CC) -I$(MAP) -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
+	$(CC) -Imap/include -std=c17 -O3 -pthread -Wall -Wextra -Werror $(filter %.c,$^) -o $@
 
 audio-demo:
 	$(MAKE) -C audio all
 	./audio/build/dual_clock --quick
 
 integrity:
-	@set -e; for manifest in milestones/*/SHA256SUMS; do \
-	    echo "Checking $$manifest"; \
-	    (cd "$$(dirname "$$manifest")" && sha256sum --check --quiet SHA256SUMS); \
-	done
+	cd map && sha256sum --check --quiet SHA256SUMS
 	$(MAKE) -C audio integrity
 
-proof: build/clean
-	cd $(MAP) && "$(LEAN)" -t0 -DmaxHeartbeats=4800000 -DmaxRecDepth=4096 \
-	    -DwarningAsError=true -Dlinter.unusedSimpArgs=false evidence/delayed/Checked.lean
+proof: verify
 
 verify: build/clean
 	./build/clean map
@@ -74,6 +69,9 @@ loops-test: build/clean
 
 check-isolated:
 	+sh toolchain/tests/isolated.sh
+
+ftlc-test:
+	+FTLC="$(FTLC)" sh toolchain/tests/ftlc.sh
 
 arena-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/Arena.lean

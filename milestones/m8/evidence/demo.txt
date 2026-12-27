@@ -1,6 +1,0 @@
-insert 1 -> 9   cap=64   blocks=1,2
-deny attempt 1  cap=64   blocks=1,2   allocated=0 freed=0   all words unchanged
-deny attempt 2  cap=64   blocks=1,2   allocated=1 freed=1   all words unchanged
-deny attempt 2  cap=64   blocks=1,2   allocated=1 freed=1   all words unchanged
-retry 65 -> 42  cap=128  blocks=5,6   both keys readable
-destroy         allocated=6 freed=6 live=0

@@ -1,4 +1,0 @@
-Testing src under address and undefined behavior sanitizers
-{"status":"pass","cases_per_kernel":234416,"calls":468832,"max_length":16843010,"max_sum":4294967550,"suites":{"empty":4,"one_byte":65536,"lane_impulse":194,"alignment":102400,"overlap":62017,"random":2209,"readonly_guard":2053,"wide_sum":3}}
-Testing original under address and undefined behavior sanitizers
-{"status":"pass","cases_per_kernel":234416,"calls":468832,"max_length":16843010,"max_sum":4294967550,"suites":{"empty":4,"one_byte":65536,"lane_impulse":194,"alignment":102400,"overlap":62017,"random":2209,"readonly_guard":2053,"wide_sum":3}}

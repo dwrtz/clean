@@ -29,8 +29,8 @@ static const struct site sites[NEXPR] = {
 
 struct parser {
     const char *p;
-    enum location loc;
     FILE *out;
+    enum location loc;
     unsigned tokens;
 };
 
@@ -127,7 +127,7 @@ static int extract(FILE *out, FILE *context) {
         const char *start = anchor + strlen(s->anchor);
         fwrite(rest, 1, (size_t)(start-rest), context);
         fputc(0, context);
-        struct parser p = {start, i, out, 0};
+        struct parser p = {.p=start, .out=out, .loc=i};
         fprintf(out,"def %s", s->signature);
         if (i == REJECT) {
             if (!guard(&p) || *p.p != ')') return 0;
@@ -168,7 +168,9 @@ static int context_ok(FILE *context) {
     };
     for (size_t i=0; i<sizeof(inputs)/sizeof(*inputs); ++i)
         if (!append(context, inputs[i], 1)) return 0;
-    if (fseek(context,0,SEEK_SET)) return 0;
+    /* sha256sum inherits the descriptor. A stream rewind alone can leave
+       its kernel offset at EOF when the C library buffers the seek. */
+    if (fflush(context) || lseek(fileno(context),0,SEEK_SET)!=0) return 0;
     FILE *digest = tmpfile();
     if (!digest) return 0;
     pid_t child = fork();

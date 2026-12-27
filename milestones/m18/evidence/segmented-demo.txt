@@ -1,3 +1,0 @@
-Before publication, key 993 holds 42.
-After publication, key 993 holds 42.
-All 1024 mappings checked. The old directory and both segments were reclaimed.

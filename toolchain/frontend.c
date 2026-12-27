@@ -186,15 +186,11 @@ static void end_function(Parser *s,struct outputs *out,const char *name,uint32_t
 
 #include "parser.h"
 
-void translate_full(const char *src,size_t size,FILE *c,FILE *lean,FILE *trace,
-                    FILE *tokens,FILE *term,struct audits *audit) {
+void translate(const char *src,size_t size,FILE *c,FILE *lean,FILE *trace,
+               FILE *tokens,FILE *term,struct audits *audit) {
     Parser s={.in={(const unsigned char *)src,size,0},.tokens=tokens};
     struct outputs out={c,lean,trace,term,audit};
     if (term) fputc('[',term);
     program(&s,&out,audit);
     if (term) fputc(']',term);
-}
-
-void translate(const char *src,size_t size,FILE *c,FILE *lean,FILE *trace,FILE *tokens,struct audits *audit) {
-    translate_full(src,size,c,lean,trace,tokens,NULL,audit);
 }

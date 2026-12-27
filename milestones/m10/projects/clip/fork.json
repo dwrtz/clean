@@ -1,9 +1,0 @@
-{
-  "schema": 1,
-  "entry": "parallel_clip",
-  "worker": "clip_chunk",
-  "partition": "balanced-prefix",
-  "fallback": "caller-suffix",
-  "reduce": "sum",
-  "access": ["shared-read", "exclusive-write", "length", "scalar"]
-}

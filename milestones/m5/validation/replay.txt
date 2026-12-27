@@ -1,3 +1,0 @@
-PASS 01 Finalist 8 speedup 7.7255 CI [7.6298, 7.8203] worst upper 0.4864 {'reasons': [], 'status': 'local_pass'} elapsed 33.5046
-PASS 02 Finalist 5 speedup 7.9651 CI [7.6919, 8.2401] worst upper 0.3976 {'reasons': ['timing drift'], 'status': 'retain'} elapsed 33.1649
-PASS 03 Finalist 6 speedup 8.4358 CI [8.0653, 8.7102] worst upper 0.4058 {'reasons': ['timing drift'], 'status': 'retain'} elapsed 33.4373

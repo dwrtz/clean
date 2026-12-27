@@ -4,7 +4,7 @@ A fixed-rate 48,000 Hz → 44,100 Hz converter for one to 64 synchronized float3
 
 **For live stereo, start with HiFi on the audio thread.** Pick the smallest host callback that meets your measured deadline budget. HiFi adds about 72 µs of group delay at 1 kHz. Fast saves about 8 µs there and uses less than half the taps, with an 18 kHz passband. There is no wait to fill a 160-frame period or a 512-frame scratch tile.
 
-Open [the timing explorer](results/timing.html), [the filter explorer](results/response.html) or [the measurement report](RESULTS.md). The explorers run locally without a server.
+Open [the timing explorer](results/timing.html), [the filter explorer](results/response.html) or [the measurement report](results/fixed.md). The explorers run locally without a server.
 
 ## Build and run
 
@@ -114,4 +114,4 @@ make build/bench build/lanes
 
 [proof/Stream.lean](proof/Stream.lean) proves the rational cursor and counts, causal window and vector bounds, in-place prefix and unchanged suffix, partition coverage, helper capacity and equivalence to a whole-stream reference under arbitrary call and tile partitions. The kernel is an abstract deterministic function. The model assumes valid storage, snapshot semantics and correct synchronization. The C compiler, floating-point arithmetic, actual concurrency, spectral response and timing remain empirical or trusted.
 
-The [native signal tests](tests/quality.c) exercise the production C ABI and compare its behavior with independent double-precision calculations. Run `make quality` for the fixed-rate tests. The [historical scripts](../milestones/audio/) document how the tables and reports were originally generated.
+The [native signal tests](tests/quality.c) exercise the production C ABI and compare its behavior with independent double-precision calculations. Run `make quality` for the fixed-rate tests. The [historical scripts](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/milestones/audio/) document how the tables and reports were originally generated.

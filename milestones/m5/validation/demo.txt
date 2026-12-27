@@ -1,5 +1,0 @@
-Wrapped                head=6  cap= 8  FIFO 7 8 9 10
-Appended in place      head=6  cap= 8  FIFO 7 8 9 10 8 9 10
-Appended with growth   head=0  cap=16  FIFO 7 8 9 10 8 9 10 7 8 9 10
-Rejected bad slice     head=0  cap=16  FIFO 7 8 9 10 8 9 10 7 8 9 10
-Drained all 11 words in the expected order.
