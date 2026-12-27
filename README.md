@@ -34,7 +34,9 @@ Run `make -j4 check-isolated` for a fresh build and the full suite with a restri
 
 CLean validates scalar translations against an independent Lean parser. For counted loops it proves access bounds, final values and preservation of untouched cells. Callers must supply valid spans and respect the declared bounds. The compiler also checks its own cursor, parser progress, arena traversal, byte copying and twelve scalar functions.
 
-These guarantees cover the checked operations. Six host C units still contain trusted code. See the [trust boundary](toolchain/README.md#trust-boundary) for assumptions about the driver, Lean inputs, C backend and platform.
+These guarantees cover the checked operations. Six host C units still contain trusted code. See the [trust boundary](toolchain/README.md#trust-boundary) and [remaining self-verification work](toolchain/README.md#remaining-self-verification-work).
+
+The audio example includes a [proof of how much buffer space is sufficient](examples/audio/BUFFER.md) under explicit bounds on callback timing and rate tracking. Run `make audio-proof` for the Lean checks and `make -C examples/audio budget` for the native boundary tests and trace replays.
 
 ## History and license
 

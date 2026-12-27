@@ -67,6 +67,8 @@ The HiFi profile uses a 144-tap causal FIR. Fast uses 64 taps and Linear uses 14
 
 ## Choosing delay and capacity
 
+See [Preventing buffer faults](BUFFER.md) for the proven conditions, two measured callback traces and a command to check your own recording.
+
 The default 96-frame target means **2 ms of nominal input queueing**. Capacity is separate from the target. Increasing it leaves the setpoint unchanged and gives a delayed consumer more room to recover.
 
 | Configuration | Capture packet | Maximum playback pull | Target | Capacity | Nominal target time |
@@ -93,6 +95,7 @@ The status snapshot includes the pre-pull and remaining depth from the consumer'
 
 ```sh
 make async-test           # SPSC, rate, signal and trace checks
+make budget               # Check timing budgets, exact-fit boundaries and recorded faults
 make static-check         # Both converters, sample transfers and signal quality with FTLC alone
 make async-proof          # Both stream models, callback expressions and buffer loops
 make check                # Both ASRC and fixed-ratio checks
@@ -105,7 +108,7 @@ make async-lab            # Write fresh CSVs under build/
 
 The default build uses `HOST_CC` (GCC) for the shared library, GNU linker wrapping tests and sanitizers. These targets compile the C source separately. To run the simulated devices with only FTLC and binutils, use `make build/dual_clock`. Native checks also require coreutils. The proof check builds the [native CLean driver](../../toolchain/README.md) and uses Lean 4.24.0. The benchmark links the production C archive. Run `make native-check` for the native suite alone.
 
-[Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../../toolchain/AudioBridge.lean) connects six expressions in the actual callback to the admission, queue retirement and phase model. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise four proof failures and two extraction failures.
+[Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../../toolchain/AudioBridge.lean) connects seven C expressions to the admission, queue retirement and phase model. [Buffer.lean](proof/Buffer.lean) uses the push and pull guards to prove the queue budgets. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise five proof failures and three extraction failures.
 
 The fixed and asynchronous paths share [inline C buffer loops](src/transfers.h). The ordinary CLean frontend verifies those functions during `make async-proof`. [Transfers.lean](proof/Transfers.lean) specifies both stereo channels, the input lane gathered into scratch and the worker result scattered into a single output lane. It also proves preservation of untouched cells. The build compiles the processor with each header. FTLC compares the two linked asynchronous test executables byte for byte. GCC compares the optimized processor objects.
 

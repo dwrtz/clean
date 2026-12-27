@@ -79,9 +79,26 @@ theorem pull {r s : Nat} (hr : r < unit) (lo : unit ≤ s) (hi : s ≤ upper)
   rw [← count, UInt32.ofNat_toNat] at result
   exact result
 
+/-- The packet may exactly fill the available space. The total cursors
+    can span any number of UInt32 wraps, provided the observed gap is valid. -/
+theorem push_admission {w r cap packet : Nat}
+    (hr : r ≤ w) (hc : cap ≤ 1048576) (hw : w-r ≤ cap) (hp : packet ≤ cap) :
+    (¬ cOverflow (.ofNat packet) (.ofNat cap) (.ofNat w) (.ofNat r) ↔
+      w-r+packet ≤ cap) := by
+  have used := u32_distance hr (by unfold scale; omega)
+  have capacity : (UInt32.ofNat cap).toNat = cap := by
+    rw [UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
+  have valid : UInt32.ofNat w - UInt32.ofNat r ≤ UInt32.ofNat cap := by
+    rwa [UInt32.le_iff_toNat_le, used, capacity]
+  change ¬(UInt32.ofNat cap - (UInt32.ofNat w - UInt32.ofNat r) < UInt32.ofNat packet) ↔ _
+  rw [UInt32.lt_iff_toNat_lt, UInt32.toNat_sub_of_le _ _ valid,
+      used, capacity, UInt32.toNat_ofNat', Nat.mod_eq_of_lt (by omega)]
+  omega
+
 end AsyncC
 
 #print axioms AsyncC.tile
 #print axioms AsyncC.admission
 #print axioms AsyncC.render
 #print axioms AsyncC.pull
+#print axioms AsyncC.push_admission

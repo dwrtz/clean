@@ -7,7 +7,7 @@ SRC = src/cl48.c
 HDR = $(wildcard include/*.h src/*.h src/*.inc)
 LDLIBS = -lm -pthread
 .PHONY: all test check proof bench lanes paced dedicated hour sanitize tsan lifetime clean
-all: build/libcl48.a build/libcl48.so build/cl48 build/clock_lab build/dual_clock build/replay
+all: build/libcl48.a build/libcl48.so build/cl48 build/clock_lab build/dual_clock build/replay build/budget
 
 # FTLC produces static programs and stores source in its archives. Keep
 # the platform linker, interposition tests and sanitizers on native objects.
@@ -78,6 +78,8 @@ build/interp.so: tests/interp.c $(HDR) build/.compiler
 	$(NATIVE_CC) $(CPPFLAGS) $(BASE) $(CFLAGS) -fPIC -shared $< -o $@ $(LDLIBS)
 build/test_async: tests/async.c $(SRC) $(HDR) build/.compiler
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) -DCL48_TEST tests/async.c $(SRC) -o $@ $(LDLIBS)
+build/budget-test: tests/budget.c $(SRC) $(HDR) build/.compiler
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) -DCL48_TEST tests/budget.c $(SRC) -o $@ $(LDLIBS)
 build/dual_clock: tools/dual_clock.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -100,14 +102,24 @@ async-tsan: | build
 	TSAN_OPTIONS=halt_on_error=1 ./build/async_tsan
 build/replay: tools/replay.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
+build/budget: tools/budget.c build/libcl48.a
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-.PHONY: verified native-check static-check quality integrity compare-transfers
+.PHONY: verified native-check static-check budget quality integrity compare-transfers
 proof async-proof: verified
 verified:
 	$(MAKE) -C ../.. audio-proof
 check: native-check verified
-native-check: integrity test async-test quality
-static-check: build/test build/test_async build/transfers-test quality
+budget: build/budget-test build/budget
+	./build/budget-test
+	./build/budget results/order.csv 256 1024
+	./build/budget results/order_1024.csv 256 1024
+	@./build/budget results/order.csv 96 256 >build/underrun.log 2>&1; test $$? = 1
+	grep -q '^underrun event=18865 ' build/underrun.log
+	@./build/budget results/order_1024.csv 256 512 >build/overflow.log 2>&1; test $$? = 1
+	grep -q '^overflow event=3405 ' build/overflow.log
+native-check: integrity test async-test quality budget
+static-check: build/test build/test_async build/transfers-test quality budget
 	./build/test
 	./build/test_async
 	./build/transfers-test

@@ -107,6 +107,20 @@ This is **translation validation** for accepted checked units, supplemented by p
 
 The scalar C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Comparing generated code is a separate check on the host compiler's output. Other C translation units, the audio extractor and the map replay lie outside this certificate.
 
+### Remaining self-verification work
+
+The compiler can reproduce itself. A stronger goal is to prove a property of **every execution** of the source compiler on a supported platform, including rejection and resource failure. For each input, it should either report an error without exposing an unchecked result or publish exactly the verified program. Both paths must respect memory and resource ownership. The 102 declarations checked in each bootstrap stage measure proof obligations, not the fraction of C covered.
+
+| Work in order | What would establish completion |
+| --- | --- |
+| 1. Connect the scalar emitters to the proofs | Relate each [native visitor](frontend.c) action to the [arena traversal](verify/Arena.lean) and the [reference printers](verify/Emit.lean). For every parser-produced tree, prove exact bytes for C, Lean, the prefix trace and the typed term. Show that partial writes and size limits fail safely. |
+| 2. Verify the native frontends | Refine the [parser control model](verify/ParserControl.lean) with actual branch decisions, token boundaries, name lookup and node construction. Prove agreement with [the independent parse](verify/Validate.lean) on acceptance and safe termination on malformed inputs. Establish the analogous result for [counted loops](loops.c) and [their certificate](verify/LoopSource.lean). |
+| 3. Bind the exact contract to the released result | Fix the required theorem types for compiler components. A reference to the function alone permits a tautology. Check the declarations and their dependencies in a trusted Lean environment and bind them to the same immutable input and output bytes that the [driver](driver.c) releases. Treat executable user proofs as trusted unless isolated. |
+| 4. Prove lifetime and failure behavior | Track allocation, bounds, stack depth, streams, descriptors, child processes and temporary files on every return and failure path. Install the compiler and its proof modules as a unit so an interrupted [bootstrap](bootstrap.c) cannot leave mixed versions. |
+| 5. Account for the complete binary | The six linked host units include [audio](audio.c) and [map](map.c). Verify their remaining C or move these commands outside the compiler core. Specify the preprocessing, ABI, libraries and OS contracts. To cover native instructions, validate the linked machine code against the source semantics or use a verified backend. |
+
+The first milestone can reuse the existing traversal order and printer semantics. Its missing link is the effect of `visit_node` and its callees on the four output streams. In particular, test that a truncated stream cannot be published even if all other streams match. The Lean kernel and the platform assumptions should remain explicit in the final guarantee.
+
 ## Compile a scalar unit
 
 ```sh
@@ -213,12 +227,14 @@ Make tracks compiler selection in each build directory to prevent mixing object 
 | `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 13 faulty native frontends and 5 altered certificates |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
 | `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and five altered implementations or certificates |
-| `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 4 callback theorems and the three general buffer contracts |
-| `make mutations` | Four incorrect C expressions must fail a Lean proof. Two unsupported edits must fail extraction |
+| `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 5 callback theorems, 13 queue budget theorems and three general buffer contracts |
+| `make mutations` | Five incorrect C expressions must fail a Lean proof. Three unsupported edits must fail extraction |
 | `make verify` | 32 pinned map inputs, fresh native builds, 265 Lean declarations, demonstrations and 82,944 trace entries |
 | `make replay` | Also checks five original object digests using Debian Clang 19.1.7 (3+b1) |
 | `make check-isolated` | Forces the normal check suite to rebuild with a short tool allowlist on PATH |
 
-The [audio extractor](audio.c) translates the six expressions for end time, consumption, queue release, phase, pull prediction and admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](AudioBridge.lean) relates their finite-width semantics to [Async48](../examples/audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. Control flow, snapshot validity, concurrent memory ordering and the actual FIR computations remain outside this proof. Both audio paths use the general loop checker for sample transfers. The build compares complete linked asynchronous tests on FTLC and complete processor objects on GCC, using the original and regenerated transfer headers.
+The [audio extractor](audio.c) translates seven expressions for push admission, end time, consumption, queue release, phase, pull prediction and pull admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](AudioBridge.lean) relates their finite-width semantics to [Async48](../examples/audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. The [buffer proof](../examples/audio/proof/Buffer.lean) then applies both guards over a schedule of callbacks. See [the timing assumptions](../examples/audio/BUFFER.md) before applying it to a device.
+
+Control flow, snapshot validity, concurrent memory ordering and the actual FIR computations remain outside this proof. Both audio paths use the general loop checker for sample transfers. The build compares complete linked asynchronous tests on FTLC and complete processor objects on GCC, using the original and regenerated transfer headers.
 
 [Map replay](map.c) checks the [pinned inputs](../examples/map/SHA256SUMS), reads three profile widths from freshly compiled C and reassembles the Lean certificate. It checks the certificate and trace against the [original digests](../examples/map/tests/replay.sha256) before running Lean. See the [map guide](../examples/map/README.md) for the scope of the replay and the historical experiments.

@@ -1,7 +1,7 @@
-/* Bind the asynchronous pull's integer expressions to the Async48 model.
+/* Bind asynchronous push and pull integer expressions to the Async48 model.
  * This is a deliberately narrow source extractor. The unparsed context
  * (including ABI declarations, surrounding control flow and the
- * FRAME_UNIT macro) must match the reviewed template. The six variable
+ * FRAME_UNIT macro) must match the reviewed template. The seven variable
  * expressions are removed from that digest and translated. The driver
  * separately checks transfers.h using the general counted-loop frontend.
  */
@@ -14,11 +14,13 @@
 #include <unistd.h>
 
 #define STREAM "examples/audio/src/async_stream.inc"
-#define CONTEXT "2b898f8ee302d8d996cad7e820fbc10e13164e390c13cc4f85fd38d09b4bbf03"
+#define CONTEXT "f4a4f16572cf3e3ab6198c8f0c2825b9a63f4c7a44230b69c773751855c2f830"
 
-enum location { TICK, TAKE, READ, PHASE, NEED, REJECT, NEXPR };
+enum location { OVERFLOW, TICK, TAKE, READ, PHASE, NEED, REJECT, NEXPR };
 struct site { const char *anchor, *signature, *suffix; };
 static const struct site sites[NEXPR] = {
+    [OVERFLOW] = {"uint32_t r=atomic_load_explicit(&s->read,memory_order_acquire);\n    if (",
+                  "cOverflow (n cap w r : UInt32) : Prop := ", ""},
     [TICK]  = {"uint64_t end=", "cTick (r s m : UInt64) : UInt64 := ", ""},
     [TAKE]  = {"unsigned n=(unsigned)", "cTake (t : UInt64) : UInt32 := (", ").toUInt32"},
     [READ]  = {"read+=", "cRead (x n : UInt32) : UInt32 := x + ", ""},
@@ -102,11 +104,20 @@ static int expression(struct parser *p, unsigned precedence) {
 static int guard(struct parser *p) {
     static const char *const ops[] = {">=", "<=", ">", "<"};
     if (!match(p,"n")) return 0;
-    for (size_t i=0; i<sizeof(ops)/sizeof(*ops); ++i)
-        if (match(p, ops[i]) && match(p,"z->before")) {
+    for (size_t i=0; i<sizeof(ops)/sizeof(*ops); ++i) {
+        if (!match(p,ops[i])) continue;
+        if (p->loc == OVERFLOW) {
+            /* Both subtractions use 32-bit unsigned arithmetic. */
+            if (!match(p,"cap") || !match(p,"-") || !match(p,"(uint32_t)") ||
+                !match(p,"(") || !match(p,"w") || !match(p,"-") ||
+                !match(p,"r") || !match(p,")")) return 0;
+            fprintf(p->out,"n %s cap - (w - r)",ops[i]);
+        } else {
+            if (!match(p,"z->before")) return 0;
             fprintf(p->out,"n %s avail",ops[i]);
-            return 1;
         }
+        return 1;
+    }
     return 0;
 }
 
@@ -129,7 +140,7 @@ static int extract(FILE *out, FILE *context) {
         fputc(0, context);
         struct parser p = {.p=start, .out=out, .loc=i};
         fprintf(out,"def %s", s->signature);
-        if (i == REJECT) {
+        if (i == REJECT || i == OVERFLOW) {
             if (!guard(&p) || *p.p != ')') return 0;
         } else {
             /* The (unsigned) cast must cover the entire RHS. */
@@ -199,10 +210,11 @@ int clean_audio(const char *path) {
     FILE *context = tmpfile();
     int ok = context && append(out, "examples/audio/proof/Async.lean", 0)
         && extract(out,context) && context_ok(context)
-        && append(out,"toolchain/AudioBridge.lean",0);
+        && append(out,"toolchain/AudioBridge.lean",0)
+        && append(out,"examples/audio/proof/Buffer.lean",0);
     if (context) fclose(context);
     if (fclose(out) || !ok) {
-        fprintf(stderr,"Cannot bind the reviewed pull and tile expressions in " STREAM "\n");
+        fprintf(stderr,"Cannot bind the reviewed push, pull and tile expressions in " STREAM "\n");
         unlink(path);
         return 1;
     }

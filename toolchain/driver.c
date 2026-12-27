@@ -641,7 +641,11 @@ static void audio(void) {
     struct audits fixed={0},async={0};
     const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
     if (clean_audio(bridge)) reject("asynchronous source extraction failed");
-    add_names(&async,"AsyncC.","tile admission render pull");
+    add_names(&async,"AsyncC.","tile admission render pull push_admission");
+    size_t printed=async.count;
+    add_names(&async,"Buffer.",
+        "admit exact_budget sufficient no_faults drift_step drift_frames horizon_safe "
+        "one_second peaks_iff trace_safe supply_bound serial_iff priming");
     add_names(&async,"Async48.",
         "constants division nominal_period nominal_samples split range frame_steps newest "
         "in_place stencil window advance_time cumulative rebase pull_bounds wrap_distance "
@@ -650,7 +654,7 @@ static void audio(void) {
         "u64_parts clamp_bounds slew_bounds command_bounds worker_index span_size worker_window "
         "cut_gap rounded_fits packed_bound helper_capacity target_bound scratch_capacity "
         "ring_copies split_pull fill_units occupancy_feedback slew_formula snapshot_sample retain fifo_to_fir");
-    prove(bridge,dest("async.log"),&async,4);
+    prove(bridge,dest("async.log"),&async,printed);
     char *text=read_text("examples/audio/proof/Stream.lean");
     FILE *file=open_file(stream,"wx");
     fputs(text,file);
