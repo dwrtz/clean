@@ -1,7 +1,7 @@
+namespace AsyncC
+open Async48
 
-/- The C extractor appends this file inside AsyncC after the generated
-   expressions. The counter is UInt32, while the clock and its products are
-   UInt64. C promotes the bounded unsigned frame count before multiplying. -/
+/- C promotes the 32-bit frame count before multiplying by a 64-bit step. -/
 
 def clock (r s m : Nat) := cTick (.ofNat r) (.ofNat s) (.ofNat m)
 def needed (r s m : Nat) := cNeed (.ofNat r) (.ofNat s) (.ofNat m)
@@ -12,7 +12,10 @@ theorem tile {r s m : Nat} (hr : r < unit) (lo : unit ≤ s)
     (cPhase (clock r s m)).toNat = residue r s m := by
   have clockOk : (clock r s m).toNat = tick r s m := by
     unfold clock cTick
-    rw [UInt64.mul_comm]
+    have widened : (UInt32.ofNat m).toUInt64 = UInt64.ofNat m := by
+      rw [← UInt64.toNat_inj, UInt32.toNat_toUInt64, UInt32.toNat_ofNat', UInt64.toNat_ofNat']
+      omega
+    rw [widened, UInt64.mul_comm]
     exact u64_tick hr lo hi hm
   have size := (pull_bounds hr lo hi hm).2.1
   have cast : consumed r s m < 2 ^ 32 := by omega
@@ -96,9 +99,3 @@ theorem push_admission {w r cap packet : Nat}
   omega
 
 end AsyncC
-
-#print axioms AsyncC.tile
-#print axioms AsyncC.admission
-#print axioms AsyncC.render
-#print axioms AsyncC.pull
-#print axioms AsyncC.push_admission

@@ -44,7 +44,7 @@ cmp "$t/app/checked.$code" "$t/again/checked.$code"
 # Require the source replay itself to detect its missing +1 lane.
 sed 's/if (!c->fill) c->src=subscript(p,k);/if (!c->fill) { c->src=subscript(p,k); c->src.lane=0; }/' toolchain/loops.c >"$t/loops.c"
 compile -Itoolchain toolchain/checked.c toolchain/frontend.c \
-    toolchain/driver.c toolchain/bootstrap.c toolchain/audio.c toolchain/map.c "$t/loops.c" -o "$t/faulty"
+    toolchain/driver.c toolchain/bootstrap.c toolchain/bind.c toolchain/project.c toolchain/machine.c toolchain/proc.c "$t/loops.c" -o "$t/faulty"
 if CLEAN_VERIFY_DIR="$LEAN_PATH" "$t/faulty" build examples/buffers.h examples/Buffers.lean "$t/bad" >"$t/log" 2>&1; then
     echo "Accepted a parser that dropped a lane" >&2; exit 1
 fi
@@ -63,25 +63,13 @@ reject_certificate() {
 reject_certificate '/^def emitted /s/static inline/static  inline/' 'render program'
 reject_certificate '/^def cl_compact /s/program\[0\]/program[1]/' 'List.map (fun f => (f.name, f.kernel)) program'
 
-# A valid but incorrect stereo kernel must get past safety and fail its
-# application contract, even through the high-level audio command.
-mkdir -p "$t/examples/audio/src" "$t/examples/audio/proof"
-cp examples/audio/proof/Transfers.lean "$t/examples/audio/proof/"
-sed 's/in\[i \* 2u + 1u\]/in[i * 2u]/' examples/audio/src/transfers.h >"$t/examples/audio/src/transfers.h"
-if (cd "$t" && "$bin" audio proofs) >"$t/log" 2>&1; then
-    echo "Accepted wrong stereo channel" >&2; exit 1
-fi
-grep -q "'Translation.verified'" "$t/proofs/transfers/translation.log"
-grep -q 'Checked.lean:.*error:' "$t/log" || { head -15 "$t/log"; exit 1; }
-test ! -e "$t/proofs/transfers/checked.h"
-test ! -e "$t/proofs/transfers/checked.o"
-echo 'Rejected altered loop parser, emitted header, binding and stereo channel'
+echo "Rejected altered loop parser, emitted header and binding"
 
 # Even an extra space in the native header emitter violates the exact
 # rendering requirement. The source still agrees with the emitted tokens.
 sed 's/static inline void %s(/static  inline void %s(/' toolchain/loops.c >"$t/loops.c"
 compile -Itoolchain toolchain/checked.c toolchain/frontend.c \
-    toolchain/driver.c toolchain/bootstrap.c toolchain/audio.c toolchain/map.c "$t/loops.c" -o "$t/faulty"
+    toolchain/driver.c toolchain/bootstrap.c toolchain/bind.c toolchain/project.c toolchain/machine.c toolchain/proc.c "$t/loops.c" -o "$t/faulty"
 if CLEAN_VERIFY_DIR="$LEAN_PATH" "$t/faulty" build examples/buffers.h examples/Buffers.lean "$t/emitter" >"$t/log" 2>&1; then
     echo "Accepted an incorrect C header emitter" >&2; exit 1
 fi

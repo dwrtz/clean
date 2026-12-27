@@ -1,0 +1,10 @@
+source channel.h
+context 38d1882c6a0f1e3f10361c12d74f44d7388605176ec4acf7dc0d5d88a6b9fb9e
+namespace SPSC
+
+guard canPush u64:w u64:r u64:CHANNEL_CAP=8 |if (
+u64 writeSlot u64:w u64:CHANNEL_CAP=8 |uint64_t index=
+u64 advanceWrite u64:w |uint64_t next=
+guard canPop u64:w u64:r |if (
+u64 readSlot u64:r u64:CHANNEL_CAP=8 |uint64_t index=
+u64 advanceRead u64:r |uint64_t next=

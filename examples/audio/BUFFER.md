@@ -77,6 +77,6 @@ The native tests check the assumptions at each event with ±300 ppm clock offset
 
 ## Proof boundary
 
-Run `make audio-proof` from the repository root. The driver assembles [the stream model](proof/Async.lean), seven expressions extracted from [the C source](src/async_stream.inc), [their finite-width proofs](../../toolchain/AudioBridge.lean) and [the schedule proofs](proof/Buffer.lean). It checks the actual unsigned comparisons, including a full packet at exact capacity, counter wrap and every partition of each admitted pull into tiles.
+Run `make audio-proof` from the repository root. The [project recipe](project.clean) assembles [the stream model](proof/Async.lean), seven expressions extracted from [the C source](src/async_stream.inc), [their finite-width proofs](proof/AudioBridge.lean) and [the schedule proofs](proof/Buffer.lean). It checks the actual unsigned comparisons, including a full packet at exact capacity, counter wrap and every partition of each admitted pull into tiles.
 
 The model assumes valid calls and storage, a working single-producer/single-consumer protocol, an event order with the stated observations, and integer commands within the stated bounds. The proofs do not establish C11 memory ordering, a bound on scheduler delay, closed-loop tracking by the floating-point PI implementation or completion before device deadlines. A hardware deadline can be missed even with a healthy software queue. Keep the existing discontinuity detection and recovery path for violations of the timing contract.

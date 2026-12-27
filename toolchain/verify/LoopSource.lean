@@ -30,7 +30,7 @@ def Elem.c : Elem → String
   | .u64 => "uint64_t"
   | .byte => "unsigned char"
 
-private def ident (s : String) : Bool :=
+def ident (s : String) : Bool :=
   s.toList.head?.any initial && s.toList.all follows && decide (s.length < 64) &&
   !reservedParam s && s != "uint32_t"
 
@@ -88,6 +88,9 @@ private def wordsAux : Nat → List Char → List (List Char)
   | n+1, '/' :: '*' :: '@' :: cs => ['/', '*', '@'] :: wordsAux n cs
   | n+1, '*' :: '/' :: cs => ['*', '/'] :: wordsAux n cs
   | n+1, '+' :: '+' :: cs => ['+', '+'] :: wordsAux n cs
+  | n+1, '+' :: '=' :: cs => ['+', '='] :: wordsAux n cs
+  | n+1, '-' :: '=' :: cs => ['-', '='] :: wordsAux n cs
+  | n+1, '*' :: '=' :: cs => ['*', '='] :: wordsAux n cs
   | n+1, c :: cs =>
     if blank c then wordsAux n cs
     else if follows c then

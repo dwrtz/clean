@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 cc=${CC:-${FTLC:-ftlc}}
 export CLEAN_VERIFY_DIR="$PWD/build/verify"
 compile_unit() { "$cc" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain "$@"; }
-for unit in checked driver bootstrap map audio loops; do
+for unit in checked driver bootstrap project bind machine proc loops; do
     compile_unit -c "toolchain/$unit.c" -o "$tmp/$unit.o"
 done
 
@@ -46,7 +46,7 @@ LEAN
 frontend=toolchain/frontend.c
 parser=toolchain/parser.h
 link_frontend() {
-    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/bootstrap.o" "$tmp/map.o" "$tmp/audio.o" "$tmp/loops.o" -o "$tmp/clean"
+    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/bootstrap.o" "$tmp/project.o" "$tmp/bind.o" "$tmp/machine.o" "$tmp/proc.o" "$tmp/loops.o" -o "$tmp/clean"
 }
 link_frontend "$frontend"
 "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$tmp/baseline"

@@ -1,0 +1,13 @@
+# Use two separately checked C files in a single contract.
+unit Bounds min.c Min.lean
+unit Fill procedure/state.h procedure/State.lean
+
+module BoundedFill.lean
+append procedure/BoundedFill.lean
+require BoundedFill fills_prefix
+audit
+
+module BorrowFill.lean
+append procedure/BorrowFill.lean
+require - fillBorrow
+audit

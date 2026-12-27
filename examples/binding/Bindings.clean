@@ -1,0 +1,6 @@
+source offsets.c
+context 951bc69b0cb9ff7bbce7bf21210574f495f1b4040b70d5ed2431c2ddbcb718a2
+namespace Offsets
+
+guard outside u32:column u32:image->stride=stride |if (
+u64 offset u64:image->base=base u32:row u32:image->stride=stride u32:column |\n    return\s

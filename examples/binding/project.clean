@@ -1,0 +1,5 @@
+module Checked.lean
+bind Bindings.clean
+append Offsets.lean
+require Offsets inBounds address
+audit

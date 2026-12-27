@@ -14,7 +14,7 @@ static char work[]="build/bootstrap.XXXXXX";
 static const char *const modules[]={
     "Syntax","Lex","Parse","Program","Emit","Well","Validate",
     "Arena","Names","ArenaOps","ArenaC","Cursor","Progress","ParserControl",
-    "Loop","LoopSource",NULL
+    "Loop","LoopSource","LoopNumeric","Proc","ProcSource","Channel","Region","Borrow","Machine",NULL
 };
 
 /* Every path is relative to the repository root, with components from
@@ -77,12 +77,13 @@ static void stage(const char *driver,const char *out) {
     copy_file(path("%s/checked.h",bytes),path("%s/bytes.h",sources));
     copy_file(path("%s/cursor.h",parser),path("%s/cursor.h",sources));
     copy_file(path("%s/parser.h",parser),path("%s/parser.h",sources));
-    static const char *const units[]={"frontend.c","loops.c","driver.c","internal.h","checked.h",NULL};
+    static const char *const units[]={"frontend.c","loops.c","proc.c","driver.c","internal.h","checked.h",NULL};
     for (size_t i=0;units[i];++i)
         copy_file(path("toolchain/%s",units[i]),path("%s/%s",sources,units[i]));
     command(driver,"build","toolchain/checked.c","toolchain/Contracts.lean",out,
-            path("%s/frontend.c",sources),path("%s/loops.c",sources),path("%s/driver.c",sources),
-            "toolchain/map.c","toolchain/audio.c","toolchain/bootstrap.c");
+            path("%s/frontend.c",sources),path("%s/loops.c",sources),path("%s/proc.c",sources),
+            path("%s/driver.c",sources),
+            "toolchain/project.c","toolchain/bind.c","toolchain/machine.c","toolchain/bootstrap.c");
     command(backend(),"-std=c17","-Wall","-Wextra","-Werror",
             "-include",path("%s/checked.h",sources),"-fsyntax-only",path("%s/checked.c",out));
 }

@@ -8,7 +8,7 @@
 #include <inttypes.h>
 #include <string.h>
 
-enum { MAX_KERNELS=32, MAX_COPIES=16 };
+enum { MAX_KERNELS=32, MAX_COPIES=16, MAX_EXPR=127, MAX_DEPTH=32 };
 typedef struct cl_cursor Cursor;
 typedef struct cl_name Name;
 
@@ -32,9 +32,24 @@ struct copy {
 struct element {
     const char *c, *lean;
 };
+enum operator { SET, ADD, SUB, MUL, READ, SCALAR, GROUP };
+struct expr {
+    enum operator op;
+    unsigned left, right;
+    struct access read;
+};
+struct vector {
+    Name scalars[CL_ARGS];
+    unsigned nscalars, used;
+    struct expr expr[MAX_EXPR];
+    struct access dst;
+    enum operator update;
+    unsigned root;
+};
 struct kernel {
     Name name, count, stride, index;
     const struct element *type;
+    struct vector *vec;
     uint32_t limit, stride_limit;
     unsigned nspans, ncopies;
     struct span spans[CL_ARGS];
@@ -100,6 +115,9 @@ static Name fresh(Cursor *p,const struct kernel *k) {
     if (!strcmp(id.text,k->count.text) || !strcmp(id.text,k->stride.text) ||
         !strcmp(id.text,k->name.text) || lookup(k,id.text)<k->nspans)
         bad(p,"duplicate identifier");
+    if (k->vec)
+        for (unsigned i=0;i<k->vec->nscalars;++i)
+            if (!strcmp(id.text,k->vec->scalars[i].text)) bad(p,"duplicate scalar");
     return id;
 }
 
@@ -128,6 +146,10 @@ static Factor factor(Cursor *p,const struct kernel *k,int index) {
 }
 static void contract(Cursor *p,struct kernel *k) {
     need(p,"/*@");
+    if (k->vec) {
+        need(p,"vector");
+        need(p,";");
+    }
     need(p,"count");
     k->count=identifier(p);
     k->limit=decimal(p,0);
@@ -148,6 +170,15 @@ static void contract(Cursor *p,struct kernel *k) {
         ++k->nspans;
     }
     if (!k->nspans) bad(p,"expected at least one span");
+    if (k->vec) {
+        struct vector *v=k->vec;
+        while (take(p,"scalar")) {
+            if (v->nscalars==CL_ARGS) bad(p,"too many scalars");
+            v->scalars[v->nscalars]=fresh(p,k);
+            ++v->nscalars;
+            need(p,";");
+        }
+    }
     need(p,"*/");
 }
 
@@ -179,6 +210,14 @@ static void signature(Cursor *p,struct kernel *k) {
         need(p,s->name.text);
         need(p,",");
     }
+    if (k->vec) {
+        if (!strcmp(k->type->lean,".byte")) bad(p,"byte arithmetic uses signed promotions");
+        for (unsigned i=0;i<k->vec->nscalars;++i) {
+            need(p,k->type->c);
+            need(p,k->vec->scalars[i].text);
+            need(p,",");
+        }
+    }
     need(p,"unsigned");
     need(p,k->count.text);
     if (*k->stride.text) {
@@ -203,6 +242,45 @@ static struct access subscript(Cursor *p,const struct kernel *k) {
     need(p,"]");
     return a;
 }
+static unsigned node(Cursor *p,struct vector *v,struct expr e) {
+    if (v->used==MAX_EXPR) bad(p,"arithmetic expression too large");
+    v->expr[v->used]=e;
+    return v->used++;
+}
+/* Left-associative + and - bind less tightly than *. Keep explicit
+   parentheses as nodes so Lean can check both grouping and spelling. */
+static unsigned expression(Cursor *p,struct kernel *k,unsigned min_prec,unsigned depth) {
+    if (depth>MAX_DEPTH) bad(p,"arithmetic expression too deep");
+    struct vector *v=k->vec;
+    struct expr e={0};
+    if (take(p,"(")) {
+        e.op=GROUP;
+        e.left=expression(p,k,1,depth+1);
+        need(p,")");
+    } else {
+        for (unsigned i=0;i<v->nscalars;++i) {
+            if (take(p,v->scalars[i].text)) {
+                e.op=SCALAR;
+                e.left=i;
+                break;
+            }
+        }
+        if (e.op!=SCALAR) {
+            e.op=READ;
+            e.read=subscript(p,k);
+        }
+    }
+    unsigned left=node(p,v,e);
+    for (;;) {
+        unsigned ch=peek(p);
+        unsigned prec=ch=='*'?2:(ch=='+' || ch=='-')?1:0;
+        if (prec<min_prec) return left;
+        if (!cl_advance(p,1)) bad(p,"input exhausted");
+        enum operator op=ch=='*'?MUL:ch=='+'?ADD:SUB;
+        unsigned right=expression(p,k,prec+1,depth+1);
+        left=node(p,v,(struct expr){.op=op,.left=left,.right=right});
+    }
+}
 static void body(Cursor *p,struct kernel *k) {
     need(p,"{");
     need(p,"for");
@@ -220,6 +298,19 @@ static void body(Cursor *p,struct kernel *k) {
     need(p,k->index.text);
     need(p,")");
     need(p,"{");
+    if (k->vec) {
+        struct vector *v=k->vec;
+        v->dst=subscript(p,k);
+        if (take(p,"+=")) v->update=ADD;
+        else if (take(p,"-=")) v->update=SUB;
+        else if (take(p,"*=")) v->update=MUL;
+        else need(p,"=");
+        v->root=expression(p,k,1,0);
+        need(p,";");
+        need(p,"}");
+        need(p,"}");
+        return;
+    }
     while (!take(p,"}")) {
         if (k->ncopies==MAX_COPIES) bad(p,"too many assignments");
         struct copy *c=&k->body[k->ncopies++];
@@ -242,19 +333,70 @@ static void emit_access(FILE *out,struct access a) {
     emit_factor(out,a.step);
     fprintf(out,", %" PRIu32 "⟩",a.lane);
 }
+static void emit_subscript(FILE *out,const struct kernel *k,struct access a);
+static const char *const lean_ops[]={"none",".add",".sub",".mul"};
+static const char *const c_ops[]={"","+","-","*"};
+static void emit_expr(FILE *out,const struct kernel *k,unsigned id,int lean) {
+    const struct vector *v=k->vec;
+    const struct expr *e=&v->expr[id];
+    switch (e->op) {
+    case SCALAR:
+        if (lean) fprintf(out,"(.scalar %u)",e->left);
+        else fputs(v->scalars[e->left].text,out);
+        break;
+    case READ:
+        if (lean) {
+            fputs("(.load ",out);
+            emit_access(out,e->read);
+            fputc(')',out);
+        } else emit_subscript(out,k,e->read);
+        break;
+    case GROUP:
+        fputs(lean?"(.group ":"(",out);
+        emit_expr(out,k,e->left,lean);
+        fputc(')',out);
+        break;
+    case ADD: case SUB: case MUL:
+        if (lean) fprintf(out,"(.bin %s ",lean_ops[e->op]);
+        emit_expr(out,k,e->left,lean);
+        if (lean) fputc(' ',out);
+        else fprintf(out," %s ",c_ops[e->op]);
+        emit_expr(out,k,e->right,lean);
+        if (lean) fputc(')',out);
+        break;
+    default: reject("invalid arithmetic operator");
+    }
+}
 static void emit_lean(FILE *out,const struct kernel *k) {
     /* The only copied strings are validated [a-z_][a-z_0-9]* names.
        All other text comes from the closed vocabulary or decimal values. */
-    fprintf(out,"⟨\"%s\", %s, \"%s\", \"%s\", \"%s\", [",
-            k->name.text,k->type->lean,k->count.text,k->stride.text,k->index.text);
+    fprintf(out,"⟨\"%s\", ",k->name.text);
+    if (!k->vec) fprintf(out,"%s, ",k->type->lean);
+    fprintf(out,"\"%s\", \"%s\", \"%s\", [",k->count.text,k->stride.text,k->index.text);
     for (unsigned i=0;i<k->nspans;++i)
         fprintf(out,"%s\"%s\"",i?", ":"",k->spans[i].name.text);
-    fprintf(out,"], ⟨%" PRIu32 ", %" PRIu32 ", [",k->limit,k->stride_limit);
+    if (k->vec) {
+        fputs("], [",out);
+        for (unsigned i=0;i<k->vec->nscalars;++i)
+            fprintf(out,"%s\"%s\"",i?", ":"",k->vec->scalars[i].text);
+    }
+    fputs("], ⟨",out);
+    if (k->vec) fprintf(out,"%s, ",k->type->lean);
+    fprintf(out,"%" PRIu32 ", %" PRIu32 ", [",k->limit,k->stride_limit);
     for (unsigned i=0;i<k->nspans;++i) {
         const struct span *s=&k->spans[i];
         fputs(i?", ⟨":"⟨",out);
         emit_factor(out,s->step);
         fprintf(out,", %" PRIu32 ", %s⟩",s->width,s->writable?"true":"false");
+    }
+    if (k->vec) {
+        const struct vector *v=k->vec;
+        fprintf(out,"], %u, ",v->nscalars);
+        emit_access(out,v->dst);
+        fprintf(out,", %s%s, ",v->update==SET?"":"some ",lean_ops[v->update]);
+        emit_expr(out,k,v->root,1);
+        fputs("⟩⟩",out);
+        return;
     }
     fputs("], [",out);
     for (unsigned i=0;i<k->ncopies;++i) {
@@ -281,7 +423,7 @@ static void emit_subscript(FILE *out,const struct kernel *k,struct access a) {
 }
 
 static void emit_c(FILE *out,const struct kernel *k) {
-    fprintf(out,"\n/*@ count %s %" PRIu32 ";",k->count.text,k->limit);
+    fprintf(out,"\n/*@ %scount %s %" PRIu32 ";",k->vec?"vector; ":"",k->count.text,k->limit);
     if (*k->stride.text)
         fprintf(out," stride %s %" PRIu32 ";",k->stride.text,k->stride_limit);
     fputc('\n',out);
@@ -292,15 +434,29 @@ static void emit_c(FILE *out,const struct kernel *k) {
         else fputs(k->stride.text,out);
         fprintf(out," %" PRIu32 ";\n",s->width);
     }
+    if (k->vec)
+        for (unsigned i=0;i<k->vec->nscalars;++i)
+            fprintf(out,"    scalar %s;\n",k->vec->scalars[i].text);
     fprintf(out,"*/\nstatic inline void %s(",k->name.text);
     for (unsigned i=0;i<k->nspans;++i) {
         const struct span *s=&k->spans[i];
         fprintf(out,"%s%s *restrict %s, ",s->writable?"":"const ",k->type->c,s->name.text);
     }
+    if (k->vec)
+        for (unsigned i=0;i<k->vec->nscalars;++i)
+            fprintf(out,"%s %s, ",k->type->c,k->vec->scalars[i].text);
     fprintf(out,"unsigned %s",k->count.text);
     if (*k->stride.text) fprintf(out,", unsigned %s",k->stride.text);
     fprintf(out,") {\n    for (unsigned %s = 0; %s < %s; ++%s) {\n",
             k->index.text,k->index.text,k->count.text,k->index.text);
+    if (k->vec) {
+        const struct vector *v=k->vec;
+        fputs("        ",out);
+        emit_subscript(out,k,v->dst);
+        fprintf(out," %s= ",c_ops[v->update]);
+        emit_expr(out,k,v->root,0);
+        fputs(";\n",out);
+    }
     for (unsigned i=0;i<k->ncopies;++i) {
         const struct copy *c=&k->body[i];
         fputs("        ",out);
@@ -313,16 +469,22 @@ static void emit_c(FILE *out,const struct kernel *k) {
     fputs("    }\n}\n",out);
 }
 
+static const char header[]="#include <stdint.h>\n";
+int numeric_unit(const char *src) {
+    Cursor p={(const unsigned char *)src,strlen(src),0};
+    return cl_match(&p,header,sizeof header-1) && take(&p,"/*@") && take(&p,"vector");
+}
 void translate_loops(const char *src,size_t size,FILE *out,FILE *c,struct audits *a) {
-    static const char header[]="#include <stdint.h>\n";
     Cursor p={(const unsigned char *)src,size,0};
     if (!cl_match(&p,header,sizeof header-1)) bad(&p,"expected #include <stdint.h> on the first line");
     unsigned count=0;
+    int numeric=numeric_unit(src);
     fputs(header,c);
     fputs("[",out);
     while (peek(&p)) {
         if (count==MAX_KERNELS) bad(&p,"too many kernels");
-        struct kernel k={0};
+        struct vector v={0};
+        struct kernel k={.vec=numeric?&v:NULL};
         contract(&p,&k);
         signature(&p,&k);
         body(&p,&k);

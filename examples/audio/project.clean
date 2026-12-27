@@ -1,0 +1,32 @@
+unit transfers src/transfers.h proof/Transfers.lean
+
+module Async.lean
+append proof/Async.lean
+bind proof/Bindings.clean
+append proof/AudioBridge.lean
+append proof/Buffer.lean
+require AsyncC tile admission render pull push_admission
+require Buffer admit exact_budget sufficient no_faults drift_step drift_frames
+require Buffer horizon_safe one_second peaks_iff trace_safe supply_bound serial_iff
+require Buffer priming
+require Async48 constants division nominal_period nominal_samples split range
+require Async48 frame_steps newest in_place stencil window advance_time
+require Async48 cumulative rebase pull_bounds wrap_distance wrapped_add mask
+require Async48 distinct_slots occupancy publish reject no_overwrite release_slots
+require Async48 flush prime concurrent_push concurrent_pull u32_distance u32_advance
+require Async48 u32_mask u64_tick u64_parts clamp_bounds slew_bounds command_bounds
+require Async48 worker_index span_size worker_window cut_gap rounded_fits packed_bound
+require Async48 helper_capacity target_bound scratch_capacity ring_copies split_pull fill_units
+require Async48 occupancy_feedback slew_formula snapshot_sample retain fifo_to_fir
+audit
+
+module Stream.lean
+append proof/Stream.lean
+require Audio48 accepts endpoints first_count block_period carry split_count
+require Audio48 split_index index_bounds frame_steps in_place scratch_bounds simd_bounds
+require Audio48 local_bounds predict cut_mono owner_unique owner_exists cut_bounds
+require Audio48 split_span slice_window interleaved assigned_unique assigned_exists cut_gap
+require Audio48 rounded_fits span_size packed_bound helper_capacity initial_correct Correct.rebase
+require Audio48 Correct.captured Correct.causal Correct.emitted worker_span Correct.step Correct.run
+require Audio48 streaming Correct.render arbitrary_calls
+audit

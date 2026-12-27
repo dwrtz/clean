@@ -355,7 +355,7 @@ private theorem exec_value (zero : α) (h : Heap α) (cs : List Copy)
 
 /-- In-place compaction is safe because the previous stores into this
 buffer lie strictly before the current source, including for stride one. -/
-private theorem Checked.separated (h : Checked k) (input : Inputs k n stride)
+theorem Checked.separated (h : Checked k) (input : Inputs k n stride)
     (hc : c ∈ k.body) (hd : d ∈ k.body) (ha : c.src = some a) (eq : d.dst.buf = a.buf)
     {j : Nat} (hj : j < i) (hi : i < n) : d.dst.raw j stride < a.raw i stride := by
   obtain ⟨_, _, _, store⟩ := h.store input hd (Nat.lt_trans hj hi)

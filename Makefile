@@ -1,12 +1,12 @@
 include compiler.mk
 LEAN ?= lean
 export LEAN
-NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c \
-          toolchain/checked.c toolchain/map.c toolchain/audio.c
+NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c toolchain/proc.c \
+          toolchain/checked.c toolchain/project.c toolchain/bind.c toolchain/machine.c
 PROOFS := $(wildcard toolchain/verify/*.lean) toolchain/Contracts.lean toolchain/Bytes.lean
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof ftlc-test \
-        native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test check-isolated
+        native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test project-test proc-test machine-test check-isolated
 all: build/clean
 
 build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile compiler.mk build/.compiler
@@ -36,15 +36,15 @@ integrity:
 proof: verify
 
 verify: build/clean
-	./build/clean map
+	sh examples/map/tests/verify.sh ./build/clean
 
 replay: build/clean
-	./build/clean replay
+	sh examples/map/tests/verify.sh ./build/clean --exact
 
 audio-proof: build/clean
 	@set -e; t=$$(mktemp -d build/audio.XXXXXXXX); \
 	    trap 'rm -rf "$$t"' EXIT; \
-	    ./build/clean audio "$$t/proofs"; \
+	    ./build/clean verify examples/audio/project.clean "$$t/proofs"; \
 	    cmp examples/audio/src/transfers.h "$$t/proofs/transfers/input.c"; \
 	    $(MAKE) -C examples/audio compare-transfers PROOF="$(CURDIR)/$$t/proofs/transfers"
 
@@ -55,21 +55,37 @@ frontend-test: build/clean
 	sh toolchain/tests/frontend.sh
 
 mutations: build/clean
-	sh toolchain/tests/audio-mutations.sh
+	sh examples/audio/tests/proof-mutations.sh
 
-check: self-host-test self-test integrity demo verify audio-proof frontend-test loops-test native-check mutations
+check: self-host-test self-test integrity demo verify audio-proof frontend-test loops-test project-test proc-test machine-test native-check mutations
 
 loops-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/LoopCases.lean
 	sh toolchain/tests/loops.sh
 	sh toolchain/tests/loop-reject.sh
+	sh toolchain/tests/numeric.sh
+
+project-test: build/clean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/ChannelCases.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/RegionCases.lean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/BorrowCases.lean
+	sh examples/channel/tests.sh ./build/clean
+	sh toolchain/tests/bind.sh
+	sh toolchain/tests/project.sh
+
+proc-test: build/clean
+	sh toolchain/tests/proc.sh
+	sh toolchain/tests/proc-reject.sh
+
+machine-test: build/clean
+	sh toolchain/tests/machine.sh
 
 check-isolated:
 	+sh toolchain/tests/isolated.sh
 
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
-	$(MAKE) CC="$(FTLC)" frontend-test loops-test audio-proof
+	$(MAKE) CC="$(FTLC)" frontend-test loops-test project-test proc-test audio-proof
 	$(MAKE) -C examples/audio CC="$(FTLC)" static-check
 
 arena-test: build/clean

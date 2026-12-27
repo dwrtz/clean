@@ -1,0 +1,37 @@
+manifest 3815bdff518b15b9cd19dee84b5639cde89e5ed9df22cb8bb16f5ecd7eec2d43 SHA256SUMS
+module Checked.lean
+append proof/Core.lean
+newline
+append proof/Table.lean
+newline
+append proof/Concurrent.lean
+newline
+append proof/Batch.lean
+newline
+append proof/Dispatch.lean
+newline
+append proof/Reader.lean
+newline
+append proof/Epoch.lean
+newline
+newline
+newline
+append proof/Schedule.lean
+newline
+append proof/IncrementalBridge.lean
+newline
+append proof/IncrementalPrefix.lean
+newline
+append proof/DelayedPlan.lean
+newline
+append proof/DelayedState.lean
+newline
+append proof/DelayedCommit.lean
+newline
+append proof/DelayedCertificate.lean
+newline
+append proof/DelayedCosts.lean
+newline
+append proof/Audit.lean
+digest 053add3c7dac0f0a4707400f21314aa027a26ce5770019b6a21841fd4f03e5aa
+audit-embedded Project 265

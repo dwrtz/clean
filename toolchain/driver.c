@@ -85,7 +85,7 @@ static char *read_sized(const char *name,size_t *length) {
     if (length) *length=(size_t)n;
     return buf;
 }
-static char *read_text(const char *name) {
+char *read_text(const char *name) {
     return read_sized(name,NULL);
 }
 void run(const char *input,const char *output,const char *const argv[]) {
@@ -112,17 +112,18 @@ void run(const char *input,const char *output,const char *const argv[]) {
     }
 }
 static const char *directory;
+static size_t path_count;
 static void new_dir(const char *dir) {
     if (!*dir || *dir=='-' || *dir=='@' || strlen(dir)>1000)
         reject("invalid output directory");
     if (mkdir(dir,0700)) reject("need a fresh output directory %s: %s",dir,strerror(errno));
+    path_count=0;
     directory=dir;
 }
 static const char *dest(const char *file) {
     static char names[32][1100];
-    static size_t count;
-    if (count==32 || strlen(file)>80) reject("internal path limit");
-    char *buf=names[count++];
+    if (path_count==32 || strlen(file)>80) reject("internal path limit");
+    char *buf=names[path_count++];
     snprintf(buf,1100,"%s/%s",directory,file);
     return buf;
 }
@@ -155,15 +156,32 @@ static int permitted(const char *s) {
         s+=2;
     }
 }
-static void prove(const char *file,const char *log,struct audits *a,size_t existing) {
+static void prove(const char *file,const char *log,struct audits *a,const char *module) {
     if (!a->count) reject("no obligations");
     FILE *f=open_file(file,"a");
     fputs("\n",f);
-    for (size_t i=existing;i<a->count;++i)
+    for (size_t i=0;i<a->count;++i)
         fprintf(f,"#print axioms %s\n",a->names[i]);
     finish(f);
-    const char *argv[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",file,NULL};
+    const char *output=NULL;
+    char root[1110];
+    if (module) {
+        char name[80];
+        snprintf(root,sizeof root,"--root=%s",directory);
+        snprintf(name,sizeof name,"%s.lean",module);
+        const char *source=dest(name);
+        copy_file(file,source);
+        file=source;
+        snprintf(name,sizeof name,"%s.olean",module);
+        output=dest(name);
+    }
+    const char *argv[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
+                        file,module?root:NULL,"-o",output,NULL};
     run(NULL,log,argv);
+    audit_log(file,log,a);
+}
+
+void audit_log(const char *file,const char *log,const struct audits *a) {
     char *text=read_text(log), *p=text;
     for (size_t i=0;i<a->count;++i) {
         char *nl=strchr(p,'\n');
@@ -190,10 +208,10 @@ static void prove(const char *file,const char *log,struct audits *a,size_t exist
     printf("Checked %zu declarations in %s\n",a->count,file);
 }
 
-#define BASE "-std=c17","-O2","-g0","-Wall","-Wextra","-Werror"
+#define BASE "-std=c17","-ffp-contract=off","-O2","-g0","-Wall","-Wextra","-Werror"
 /* Assert a real named theorem whose statement refers to the checked definition.
    Contract strength and the user's Lean program still require review. */
-static void check_statements(FILE *lean,const struct audits *a) {
+static void check_statements(FILE *lean,const struct audits *a,int proc,const char *module) {
     fputs("\nopen Lean Elab Command in\nrun_cmd do\n"
           "  let env ← getEnv\n"
           "  for (fn,proof) in [",lean);
@@ -205,12 +223,20 @@ static void check_statements(FILE *lean,const struct audits *a) {
           "    let some (.thmInfo info) := env.find? proof | throwError \"required theorem {proof}\"\n"
           "    unless (info.type.find? (·.isConstOf fn)).isSome do\n"
           "      throwError \"statement of {proof} must mention {fn}\"\n",lean);
+    if (proc)
+        fprintf(lean,
+                "    let target := info.type\n"
+                "    let args := target.getAppArgs\n"
+                "    unless target.getAppFn.isConstOf `CLean.Proc.Total && args.size == 4 &&\n"
+                "        args[0]!.isConstOf `%s%sTranslation.program && args[1]!.isConstOf fn do\n"
+                "      throwError \"expected Total Translation.program {fn} pre post\"\n",
+                module?module:"",module?".":"");
 }
 static void compile(const char *input,const char *obj) {
     const char *argv[]={backend(),BASE,"-x","c","-c","-","-o",obj,NULL};
     run(input,NULL,argv);
 }
-static void checker_path(void) {
+void checker_path(void) {
     /* Resolve the installed checker next to the executable. In particular
        do not load arbitrary Lean modules from a project's build directory. */
     char sibling[1120];
@@ -338,7 +364,7 @@ static void scalar_translation(const char *src,size_t length,const char *defs,
     }
     fputs("end Translation\n",f);
     finish(f);
-    prove(proof,dest("translation.log"),&a,0);
+    prove(proof,dest("translation.log"),&a,NULL);
 }
 
 static void quote_header(FILE *f,const char *name,const char *text);
@@ -352,18 +378,24 @@ static void loop_translation(const char *text,size_t length,const char *defs,
     if (length>16384) reject("buffer header exceeds 16384 bytes");
     const char *proof=dest("Translation.lean");
     FILE *f=open_file(defs,"wx"), *c=open_file(lowered,"wx");
-    fputs("import Lean\nimport LoopSource\nnamespace Translation\n"
-          "set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n"
-          "def program : List CLean.Loops.Function := ",f);
+    int vector=numeric_unit(text);
+    const char *kind=vector?"CLean.Vector":"CLean.Loop";
+    fprintf(f,"import Lean\nimport %s\nnamespace Translation\n"
+              "set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n"
+              "def program : List %ss.Function := ",vector?"LoopNumeric":"LoopSource",kind);
     translate_loops(text,length,f,c,contracts);
     fputs("\nend Translation\n",f);
     finish(c);
 
     struct audits audit={0};
-    expect(&audit,"CLean.Loop.Checked.load");
-    expect(&audit,"CLean.Loop.Checked.store");
-    expect(&audit,"CLean.Loop.sound");
-    expect(&audit,"CLean.Loops.certify");
+    expect(&audit,vector?"CLean.Vector.Checked.load":"CLean.Loop.Checked.load");
+    expect(&audit,vector?"CLean.Vector.Checked.store":"CLean.Loop.Checked.store");
+    expect(&audit,vector?"CLean.Vector.sound":"CLean.Loop.sound");
+    expect(&audit,vector?"CLean.Vectors.certify":"CLean.Loops.certify");
+    if (vector) {
+        expect(&audit,"CLean.Vector.Checked.lane");
+        expect(&audit,"CLean.Vector.Correct.vectorize");
+    }
     expect(&audit,"Translation.verified");
     expect(&audit,"Translation.bindings");
     fputs("set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n",f);
@@ -373,9 +405,9 @@ static void loop_translation(const char *text,size_t length,const char *defs,
         char theorem[NAME_LEN+16];
         snprintf(theorem,sizeof theorem,"%.*s_correct",n,s);
         expect(&audit,theorem);
-        fprintf(f,"def %.*s : CLean.Loop.Kernel := Translation.program[%zu].kernel\n"
-                  "theorem %s : CLean.Loop.Correct %.*s := CLean.Loop.sound (by rfl)\n",
-                n,s,i,theorem,n,s);
+        fprintf(f,"def %.*s : %s.Kernel := Translation.program[%zu].kernel\n"
+                  "theorem %s : %s.Correct %.*s := %s.sound (by rfl)\n",
+                n,s,kind,i,theorem,kind,n,s,kind);
     }
     finish(f);
 
@@ -387,9 +419,9 @@ static void loop_translation(const char *text,size_t length,const char *defs,
     quote_header(f,"src",text);
     quote_header(f,"emitted",emitted);
     free(emitted);
-    fputs("theorem verified : CLean.Loops.Certified src emitted program :=\n"
-          "  CLean.Loops.certify (by decide +kernel) (by decide +kernel) (by rfl) (by decide +kernel)\n"
-          "theorem bindings : program.map (fun f => (f.name, f.kernel)) = [",f);
+    fprintf(f,"theorem verified : %ss.Certified src emitted program :=\n"
+              "  %ss.certify (by decide +kernel) (by decide +kernel) (by rfl) (by decide +kernel)\n"
+              "theorem bindings : program.map (fun f => (f.name, f.kernel)) = [",kind,kind);
     for (size_t i=0;i<contracts->count;++i) {
         const char *s=contracts->names[i];
         int n=(int)strlen(s)-5;
@@ -397,7 +429,55 @@ static void loop_translation(const char *text,size_t length,const char *defs,
     }
     fputs("] := by rfl\nend Translation\n",f);
     finish(f);
-    prove(proof,dest("translation.log"),&audit,0);
+    prove(proof,dest("translation.log"),&audit,NULL);
+}
+
+/* A checked procedure projects a body from a single program. Callees
+   resolve against that same program in the execution relation. */
+static void proc_translation(const char *text,size_t length,const char *defs,
+                             const char *lowered,struct audits *contracts) {
+    checker_path();
+    FILE *f=open_file(defs,"wx"), *c=open_file(lowered,"wx");
+    fputs("import Lean\nimport ProcSource\n"
+          "set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n"
+          "namespace Translation\ndef program : CLean.Proc.Program := ",f);
+    translate_proc(text,length,f,c,contracts);
+    finish(c);
+    fputs("\nend Translation\n",f);
+    for (size_t i=0;i<contracts->count;++i) {
+        const char *s=contracts->names[i];
+        fprintf(f,"def %.*s : CLean.Proc.Stmt := Translation.program.functions[%zu].body\n",
+                (int)strlen(s)-5,s,i);
+    }
+    finish(f);
+    const char *proof=dest("Translation.lean");
+    f=open_file(proof,"wx");
+    char *decls=read_text(defs), *emitted=read_text(lowered);
+    fputs(decls,f);
+    free(decls);
+    fputs("namespace Translation\n",f);
+    quote_header(f,"src",text);
+    quote_header(f,"emitted",emitted);
+    free(emitted);
+    fputs("theorem verified : CLean.Proc.Certified src emitted program :=\n"
+          "  ⟨by decide +kernel, by decide +kernel, by rfl, by decide +kernel⟩\n"
+          "theorem bindings : program.functions = [",f);
+    for (size_t i=0;i<contracts->count;++i) {
+        const char *s=contracts->names[i];
+        int n=(int)strlen(s)-5;
+        fprintf(f,"%s⟨\"%.*s\", %.*s⟩",i?", ":"",n,s,n,s);
+    }
+    fputs("] := by rfl\nend Translation\n",f);
+    finish(f);
+    struct audits audit={0};
+    expect(&audit,"CLean.Proc.Runs.deterministic");
+    expect(&audit,"CLean.Proc.Total.unique");
+    expect(&audit,"CLean.Proc.Total.call");
+    expect(&audit,"CLean.Proc.Total.thenDo");
+    expect(&audit,"CLean.Proc.Total.whileLoop");
+    expect(&audit,"Translation.verified");
+    expect(&audit,"Translation.bindings");
+    prove(proof,dest("translation.log"),&audit,NULL);
 }
 
 /* A static inline header alone can compile to an empty object. Take each
@@ -436,16 +516,14 @@ static void ftlc_listing(const char *src,const char *out,int loops,const struct 
     free(listing);
 }
 
-static int loop_unit(const char *path,const char *src) {
-    const char *ext=strrchr(path,'.');
+static int after_header(const char *src,const char *prefix) {
     static const char header[]="#include <stdint.h>\n";
-    if (ext && !strcmp(ext,".h")) return 1;
     if (strncmp(src,header,sizeof header-1)) return 0;
     src+=sizeof header-1;
-    return !strncmp(src+strspn(src," \t\r\n\v\f"),"/*@",3);
+    return !strncmp(src+strspn(src," \t\r\n\v\f"),prefix,strlen(prefix));
 }
 
-static void build(const char *src,const char *contracts,int nhost,char **host) {
+static void build(const char *src,const char *contracts,int nhost,char **host,const char *module) {
     const char *original=dest("input.c");
     const char *spec=dest("Checked.lean"), *object=dest("checked.o");
     const char *ref=dest("input.o");
@@ -456,22 +534,44 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     finish(copy);
     const char *defs=dest("Definitions.lean");
     struct audits a={0};
-    int loops=loop_unit(src,text);
+    const char *ext=strrchr(src,'.');
+    int proc=after_header(text,"struct");
+    int loops=proc || (ext && !strcmp(ext,".h")) || after_header(text,"/*@");
     const char *lowered=dest(loops?"candidate.h":"checked.c");
-    if (loops) loop_translation(text,length,defs,lowered,&a);
+    if (proc) proc_translation(text,length,defs,lowered,&a);
+    else if (loops) loop_translation(text,length,defs,lowered,&a);
     else scalar_translation(text,length,defs,lowered,&a);
     free(text);
     FILE *lean=open_file(spec,"wx");
     if (!loops) fputs("import Validate\nimport Progress\n",lean);
-    char *decls=read_text(defs);
-    fputs(decls,lean);
+    char *decls=read_text(defs), *body=decls;
+    struct audits scoped={0};
+    if (module) {
+        /* Only the import prelude lives outside the unit namespace. */
+        while (!strncmp(body,"import ",7)) {
+            char *line=strchr(body,'\n');
+            if (!line) reject("invalid import prelude");
+            ++line;
+            fwrite(body,1,(size_t)(line-body),lean);
+            body=line;
+        }
+        fprintf(lean,"namespace %s\n",module);
+        for (size_t i=0;i<a.count;++i) {
+            char name[NAME_LEN+64];
+            snprintf(name,sizeof name,"%s.%s",module,a.names[i]);
+            expect(&scoped,name);
+        }
+    }
+    fputs(body,lean);
     free(decls);
     char *proof=read_text(contracts);
     fputs(proof,lean);
     free(proof);
-    check_statements(lean,&a);
+    if (module) fprintf(lean,"\nend %s\n",module);
+    struct audits *goals=module?&scoped:&a;
+    check_statements(lean,goals,proc,module);
     finish(lean);
-    prove(spec,dest("audit.log"),&a,0);
+    prove(spec,dest("audit.log"),goals,module);
 
     /* Keep file names out of .file directives. Each compilation sees one
        immutable snapshot via stdin with identical flags. */
@@ -573,7 +673,7 @@ static void parser_profile(const char *cursor_file,const char *parser_file) {
     add_names(&a,"CLean.ParserControl.","safe positive iteration_bound expr_progress "
               "advance_step literal_step eof certify");
     expect(&a,"ParserCertificate.verified");
-    prove(proof,dest("parser.log"),&a,0);
+    prove(proof,dest("parser.log"),&a,NULL);
     f=open_file(dest("cursor.h"),"wx");
     fputs(cursor,f);
     finish(f);
@@ -622,7 +722,7 @@ static void arena(const char *input) {
     add_names(&a,"CLean.Names.","put_safe put_prefix define_safe lookup_safe identifier "
               "define_valid lookup_valid certified");
     expect(&a,"ArenaCertificate.verified");
-    prove(proof,dest("arena.log"),&a,0);
+    prove(proof,dest("arena.log"),&a,NULL);
     const char *snapshot=dest("input.h");
     f=open_file(snapshot,"wx");
     fputs(text,f);
@@ -633,67 +733,39 @@ static void arena(const char *input) {
     if (rename(snapshot,dest("arena.h"))) reject("rename: %s",strerror(errno));
     printf("Checked record arena with %lu slots\n",capacity);
 }
-static void audio(void) {
-    const char *root=directory;
-    new_dir(dest("transfers"));
-    build("examples/audio/src/transfers.h","examples/audio/proof/Transfers.lean",0,NULL);
-    directory=root;
-    struct audits fixed={0},async={0};
-    const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
-    if (clean_audio(bridge)) reject("asynchronous source extraction failed");
-    add_names(&async,"AsyncC.","tile admission render pull push_admission");
-    size_t printed=async.count;
-    add_names(&async,"Buffer.",
-        "admit exact_budget sufficient no_faults drift_step drift_frames horizon_safe "
-        "one_second peaks_iff trace_safe supply_bound serial_iff priming");
-    add_names(&async,"Async48.",
-        "constants division nominal_period nominal_samples split range frame_steps newest "
-        "in_place stencil window advance_time cumulative rebase pull_bounds wrap_distance "
-        "wrapped_add mask distinct_slots occupancy publish reject no_overwrite release_slots "
-        "flush prime concurrent_push concurrent_pull u32_distance u32_advance u32_mask u64_tick "
-        "u64_parts clamp_bounds slew_bounds command_bounds worker_index span_size worker_window "
-        "cut_gap rounded_fits packed_bound helper_capacity target_bound scratch_capacity "
-        "ring_copies split_pull fill_units occupancy_feedback slew_formula snapshot_sample retain fifo_to_fir");
-    prove(bridge,dest("async.log"),&async,printed);
-    char *text=read_text("examples/audio/proof/Stream.lean");
-    FILE *file=open_file(stream,"wx");
-    fputs(text,file);
-    finish(file);
-    free(text);
-    add_names(&fixed,"Audio48.",
-        "accepts endpoints first_count block_period carry split_count split_index index_bounds "
-        "frame_steps in_place scratch_bounds simd_bounds local_bounds predict cut_mono owner_unique "
-        "owner_exists cut_bounds split_span slice_window interleaved assigned_unique assigned_exists "
-        "cut_gap rounded_fits span_size packed_bound helper_capacity initial_correct Correct.rebase "
-        "Correct.captured Correct.causal Correct.emitted worker_span Correct.step Correct.run "
-        "streaming Correct.render arbitrary_calls");
-    prove(stream,dest("stream.log"),&fixed,0);
+void build_unit(const char *dir,const char *module,const char *src,const char *proof) {
+    new_dir(dir);
+    build(src,proof,0,NULL,module);
 }
 int main(int argc,char **argv) {
     if (argc==2 && !strcmp(argv[1],"bootstrap")) {
         clean_bootstrap();
     } else if (argc>=5 && !strcmp(argv[1],"build")) {
         new_dir(argv[4]);
-        build(argv[2],argv[3],argc-5,argv+5);
+        build(argv[2],argv[3],argc-5,argv+5,NULL);
+    } else if (argc==5 && !strcmp(argv[1],"machine")) {
+        if (setenv("CC",tool("HOST_CC","gcc"),1)) reject("cannot select ELF backend");
+        new_dir(argv[4]);
+        build(argv[2],argv[3],0,NULL,NULL);
+        machine_check(argv[4]);
     } else if (argc==5 && !strcmp(argv[1],"parser")) {
         new_dir(argv[4]);
         parser_profile(argv[2],argv[3]);
     } else if (argc==4 && !strcmp(argv[1],"arena")) {
         new_dir(argv[3]);
         arena(argv[2]);
-    } else if (argc==3 && !strcmp(argv[1],"audio")) {
-        new_dir(argv[2]);
-        audio();
-    } else if (argc==2 && !strcmp(argv[1],"map")) {
-        return clean_map(0);
-    } else if (argc==2 && !strcmp(argv[1],"replay")) {
-        return clean_map(1);
+    } else if (argc==4 && !strcmp(argv[1],"verify")) {
+        verify_project(argv[2],argv[3]);
+    } else if (argc==5 && !strcmp(argv[1],"bind")) {
+        bind_file(argv[2],argv[3],argv[4]);
     } else {
         fputs("usage: clean bootstrap\n"
               "       clean build CHECKED.c|BUFFERS.h CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
+              "       clean machine SOURCE.c CONTRACTS.lean NEW_DIR\n"
               "       clean arena HEADER.h NEW_DIR\n"
               "       clean parser CURSOR.h PARSER.h NEW_DIR\n"
-              "       clean audio NEW_DIR | map | replay\n",stderr);
+              "       clean verify PROJECT.clean NEW_DIR\n"
+              "       clean bind PROJECT_DIR BINDINGS.clean OUTPUT.lean\n",stderr);
         return 2;
     }
     return 0;

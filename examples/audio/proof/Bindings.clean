@@ -1,0 +1,18 @@
+# Ordered holes in the reviewed translation unit, followed by its ABI inputs.
+source src/async_stream.inc
+context f4a4f16572cf3e3ab6198c8f0c2825b9a63f4c7a44230b69c773751855c2f830
+include src/cl48.c
+include include/cl48.h
+include include/cl48_async.h
+include src/kernels.h
+include src/async_kernels.h
+include src/coeffs.h
+namespace AsyncC
+
+guard cOverflow u32:n u32:cap u32:w u32:r |uint32_t r=atomic_load_explicit(&s->read,memory_order_acquire);\n    if (
+u64 cTick u64:clock.r=r u64:clock.step=s u32:m |uint64_t end=
+cast32 cTake u64:end=t u64:FRAME_UNIT=631360192512 |unsigned n=(unsigned)
+add32 cRead u32:read=x u32:n |read+=
+u64 cPhase u64:end=t u64:FRAME_UNIT=631360192512 |clock.r=
+cast32 cNeed u64:z->phase=r u64:z->step=s u32:m u64:FRAME_UNIT=631360192512 |unsigned n=(unsigned)
+guard cReject u32:n u32:z->before=avail |if (

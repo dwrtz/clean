@@ -1,15 +1,15 @@
 # Native CLean bootstrap
 
-CLean's driver, frontends, C and Lean emitters, certificate writers and bootstrap are C17. Lean independently checks the translation and application proofs. FTLC is the default C backend. An installed CLean compiler can rebuild itself with those tools. Verification currently covers selected functions and operations. Six host C units still contain trusted code.
+CLean's driver, frontends, C and Lean emitters, certificate writers and bootstrap are C17. Lean independently checks the translation and application proofs. FTLC is the default C backend. An installed CLean compiler can rebuild itself with those tools. Verification currently covers selected functions and operations. Eight host C units still contain trusted code.
 
 ## Build the compiler
 
 From the repository root, run `make bootstrap` with FTLC, GNU Make, GNU binutils and Lean 4.24.0 on x86-64 Linux. Set `CC`, `FTLC` and `LEAN` to executable names or absolute paths. When using elan, `export LEAN="$(elan which lean)"` selects the actual executable for temporary working directories.
 
-1. Make compiles seven C files into `build/seed`. The [native bootstrap](bootstrap.c) builds the independent Lean verification modules in an empty directory. The seed supplies no cached proof modules.
+1. Make compiles nine C files into `build/seed`. The [native bootstrap](bootstrap.c) builds the independent Lean verification modules in an empty directory. The seed supplies no cached proof modules.
 2. The seed verifies [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h). It passes [bytes.h](bytes.h) and its [contract](Bytes.lean) through the ordinary counted-loop frontend. The compiler uses the resulting inline function to copy each audit name, including the terminator. The driver checks the length against a 96-byte slot before calling it.
 3. The seed parses [checked.c](checked.c) and emits C, Lean, the typed tree and a translation certificate. Lean checks the translation and the [twelve scalar contracts](Contracts.lean). The driver audits the axioms before compiling the checked code.
-4. CLean compares FTLC instruction listings for the captured and regenerated C. With GCC or Clang the optimized objects must match. CLean stages the frontend and driver beside the checked headers. It links the regenerated scalar object with the six host units. The first compiler then repeats all header and translation checks and builds a second compiler.
+4. CLean compares FTLC instruction listings for the captured and regenerated C. With GCC or Clang the optimized objects must match. CLean stages the frontend and driver beside the checked headers. It links the regenerated scalar object with the eight host units. The first compiler then repeats all header and translation checks and builds a second compiler.
 5. The native bootstrap compares both stages' checked headers, snapshots, traces, obligation names, code, certificates, audit logs, objects and executables. It installs the proof modules in `build/verify/`, saves the byte-copy evidence in `build/bytes/` and replaces `build/clean` last, by rename.
 
 ### Rebuild from an installed compiler
@@ -23,7 +23,7 @@ The first command needs the C and Lean sources in `toolchain/`, a working C back
 
 The second command creates a fresh tree containing the installed binary and toolchain sources. It omits the seed, Makefile, scripts and prior proof modules. The harness passes absolute paths for the compiler and prover, exposes only the assembler, linker and `objdump` on PATH during bootstrap and rejects Lean program execution with `--run`. It compares the rebuilt binary and certificates with the originals. A forced prover failure must preserve the binary and clean up the private staging directory.
 
-The [scalar frontend](frontend.c) and [buffer frontend](loops.c) use the same checked cursor functions. The scalar functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
+The [scalar frontend](frontend.c), [buffer frontend](loops.c) and [procedure frontend](proc.c) use the same checked cursor functions. The scalar functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
 
 ## Input bounds and parser progress
 
@@ -105,7 +105,7 @@ Replaying a certificate checks its embedded snapshot. Run a new build to check f
 
 This is **translation validation** for accepted checked units, supplemented by proofs of the supported cursor, control and arena operations. These proofs assume that the C templates implement their formal semantics, the caller supplies initialized spans of the stated lengths, and there is sufficient stack and storage. Parser actions outside the control profile must return or reject without moving the cursor. Observers must leave the arena unchanged. The control model proves progress for the modeled paths. It does not prove that all valid C programs are accepted or that the entire executable is memory safe. The driver, file I/O, callbacks, certificate writers, Lean installation and integrity of private build files remain trusted.
 
-The scalar C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Comparing generated code is a separate check on the host compiler's output. Other C translation units, the audio extractor and the map replay lie outside this certificate.
+The scalar C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Comparing generated code is a separate check on the host compiler's output. The [machine checker](Machine.md) adds an instruction-level proof for small ELF functions. Host C translation units, project orchestration, ELF extraction and [expression bindings](Bindings.md) remain outside the scalar certificate.
 
 ### Remaining self-verification work
 
@@ -114,12 +114,16 @@ The compiler can reproduce itself. A stronger goal is to prove a property of **e
 | Work in order | What would establish completion |
 | --- | --- |
 | 1. Connect the scalar emitters to the proofs | Relate each [native visitor](frontend.c) action to the [arena traversal](verify/Arena.lean) and the [reference printers](verify/Emit.lean). For every parser-produced tree, prove exact bytes for C, Lean, the prefix trace and the typed term. Show that partial writes and size limits fail safely. |
-| 2. Verify the native frontends | Refine the [parser control model](verify/ParserControl.lean) with actual branch decisions, token boundaries, name lookup and node construction. Prove agreement with [the independent parse](verify/Validate.lean) on acceptance and safe termination on malformed inputs. Establish the analogous result for [counted loops](loops.c) and [their certificate](verify/LoopSource.lean). |
+| 2. Verify the native frontends | Refine the [parser control model](verify/ParserControl.lean) with actual branch decisions, token boundaries, name lookup and node construction. Prove agreement with [the independent parse](verify/Validate.lean) on acceptance and safe termination on malformed inputs. Establish analogous results for [counted loops](loops.c), [arithmetic kernels](verify/LoopNumeric.lean), [procedures](proc.c) and [source bindings](bind.c). |
 | 3. Bind the exact contract to the released result | Fix the required theorem types for compiler components. A reference to the function alone permits a tautology. Check the declarations and their dependencies in a trusted Lean environment and bind them to the same immutable input and output bytes that the [driver](driver.c) releases. Treat executable user proofs as trusted unless isolated. |
 | 4. Prove lifetime and failure behavior | Track allocation, bounds, stack depth, streams, descriptors, child processes and temporary files on every return and failure path. Install the compiler and its proof modules as a unit so an interrupted [bootstrap](bootstrap.c) cannot leave mixed versions. |
-| 5. Account for the complete binary | The six linked host units include [audio](audio.c) and [map](map.c). Verify their remaining C or move these commands outside the compiler core. Specify the preprocessing, ABI, libraries and OS contracts. To cover native instructions, validate the linked machine code against the source semantics or use a verified backend. |
+| 5. Account for the complete binary | Verify the remaining host C, including the [project runner](project.c) and [ELF reader](machine.c). Specify the preprocessing, ABI, libraries and OS contracts. To cover native instructions, validate the linked machine code against the source semantics or use a verified backend. |
 
 The first milestone can reuse the existing traversal order and printer semantics. Its missing link is the effect of `visit_node` and its callees on the four output streams. In particular, test that a truncated stream cannot be published even if all other streams match. The Lean kernel and the platform assumptions should remain explicit in the final guarantee.
+
+## Working with more than one function
+
+Use [procedures](Procedures.md) to prove calls, arbitrary loop invariants and termination over mutable fields and spans. Use [arithmetic loops](Vector.md) for pointwise operations and [verification projects](Projects.md) to import contracts from several checked units. Reusable proof libraries cover [regions](Region.md) and [channels](Channel.md). Application-specific declarations and schedules live in the examples.
 
 ## Compile a scalar unit
 
@@ -135,10 +139,10 @@ Use a new output directory. It holds the source snapshot, token and parser trace
 cp build/next-parser/cursor.h build/next-parser/parser.h build/next-src/
 ./build/clean build toolchain/bytes.h toolchain/Bytes.lean build/next-bytes
 cp build/next-bytes/checked.h build/next-src/bytes.h
-cp toolchain/frontend.c toolchain/loops.c toolchain/driver.c toolchain/internal.h toolchain/checked.h build/next-src/
+cp toolchain/frontend.c toolchain/loops.c toolchain/proc.c toolchain/driver.c toolchain/internal.h toolchain/checked.h build/next-src/
 ./build/clean build toolchain/checked.c toolchain/Contracts.lean build/next \
-  build/next-src/frontend.c build/next-src/loops.c build/next-src/driver.c \
-  toolchain/map.c toolchain/audio.c toolchain/bootstrap.c
+  build/next-src/frontend.c build/next-src/loops.c build/next-src/proc.c build/next-src/driver.c \
+  toolchain/project.c toolchain/bind.c toolchain/machine.c toolchain/bootstrap.c
 ```
 
 The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/next/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
@@ -163,7 +167,7 @@ LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/buffers/Tran
 make loops-test
 ```
 
-CLean accepts an exact first line of `#include <stdint.h>` followed by annotated functions. The driver selects this grammar for a `.h` file or for a C unit starting with `/*@` after the include and whitespace. Keep scalar and buffer functions in separate checked units. Here is a complete single-function unit.
+CLean accepts an exact first line of `#include <stdint.h>` followed by annotated functions. After the include and whitespace, `struct` selects procedures and a `vector;` annotation selects arithmetic loops. Other `.h` files and annotated C files use the counted buffer grammar. Keep scalar and buffer functions in separate checked units. Here is a complete single-function unit.
 
 ```c
 #include <stdint.h>
@@ -210,7 +214,7 @@ Both [Make](../compiler.mk) and the [C driver](driver.c) use `CC` when set, then
 | --- | --- |
 | `make` | Builds the self-hosted compiler using FTLC by default. |
 | `make CC=gcc check` | Runs the full suite with GCC, including the native object comparisons. |
-| `make ftlc-test` | Forces FTLC for bootstrap, both frontends, audio proofs and static audio tests. Works without GCC. |
+| `make ftlc-test` | Forces FTLC for bootstrap, all frontends, audio proofs and static audio tests. Works without GCC. |
 | `export CC=gcc` | Selects GCC for future Make and direct `./build/clean` invocations in this shell. |
 
 FTLC stores source text in its `.o` files, so a formatting change can alter the file even when the instructions agree. The driver compares the complete `-S` listings and requires a label for every checked function. It removes `static inline` only for listing buffer kernels so unused bodies remain visible. Actual builds retain the original linkage. For builds with host units, CLean also links both versions and compares the complete executables.
@@ -226,15 +230,18 @@ Make tracks compiler selection in each build directory to prevent mixing object 
 | `make self-host-test` | Rebuild from the installed compiler with fresh verification modules, compare binaries and check failure cleanup |
 | `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 13 faulty native frontends and 5 altered certificates |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
-| `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and five altered implementations or certificates |
+| `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and four altered implementations or certificates, arithmetic kernels and vectorization tests |
+| `make proc-test` | Total-correctness proofs, linked reverse fill, 33 input rejections and altered translations and contracts |
+| `make project-test` | Multi-unit composition, proof imports, ownership, channel and expression bindings, module name and digest checks |
+| `make machine-test` | Two x86-64 ELF return-value proofs and seven backend substitutions |
 | `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 5 callback theorems, 13 queue budget theorems and three general buffer contracts |
-| `make mutations` | Five incorrect C expressions must fail a Lean proof. Three unsupported edits must fail extraction |
+| `make mutations` | Six incorrect C expressions must fail a Lean proof. Three unsupported edits and a changed ABI must fail extraction. A duplicate stereo lane must fail its contract |
 | `make verify` | 32 pinned map inputs, fresh native builds, 265 Lean declarations, demonstrations and 82,944 trace entries |
 | `make replay` | Also checks five original object digests using Debian Clang 19.1.7 (3+b1) |
 | `make check-isolated` | Forces the normal check suite to rebuild with a short tool allowlist on PATH |
 
-The [audio extractor](audio.c) translates seven expressions for push admission, end time, consumption, queue release, phase, pull prediction and pull admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](AudioBridge.lean) relates their finite-width semantics to [Async48](../examples/audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. The [buffer proof](../examples/audio/proof/Buffer.lean) then applies both guards over a schedule of callbacks. See [the timing assumptions](../examples/audio/BUFFER.md) before applying it to a device.
+The [audio project](../examples/audio/project.clean) uses the [public expression binder](Bindings.md) to translate seven expressions for push admission, end time, consumption, queue release, phase, pull prediction and pull admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](../examples/audio/proof/AudioBridge.lean) relates their finite-width semantics to [Async48](../examples/audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. The [buffer proof](../examples/audio/proof/Buffer.lean) then applies both guards over a schedule of callbacks. See [the timing assumptions](../examples/audio/BUFFER.md) before applying it to a device.
 
 Control flow, snapshot validity, concurrent memory ordering and the actual FIR computations remain outside this proof. Both audio paths use the general loop checker for sample transfers. The build compares complete linked asynchronous tests on FTLC and complete processor objects on GCC, using the original and regenerated transfer headers.
 
-[Map replay](map.c) checks the [pinned inputs](../examples/map/SHA256SUMS), reads three profile widths from freshly compiled C and reassembles the Lean certificate. It checks the certificate and trace against the [original digests](../examples/map/tests/replay.sha256) before running Lean. See the [map guide](../examples/map/README.md) for the scope of the replay and the historical experiments.
+The [map project](../examples/map/project.clean) checks the [pinned inputs](../examples/map/SHA256SUMS) and the exact assembled Lean certificate. Its [native replay](../examples/map/tests/verify.sh) compares three profile schedules and checks the native trace against both the [historical digest](../examples/map/tests/replay.sha256) and the imported proof module. See the [map guide](../examples/map/README.md) for the scope of the replay and the historical experiments.

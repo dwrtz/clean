@@ -1,17 +1,32 @@
 # Concurrent map
 
-This example preserves the M18 concurrent hash map. During a resize, writers clear and copy bounded slices of the next table. Readers can pin an older generation until they finish.
+During a resize, writers clear and copy bounded slices of the next table. Readers can pin an older generation until they finish. Start with [the example](examples/delayed.c), [the public headers](include/) and [the implementation](runtime/delayed_map.c).
 
-Run these commands at the repository root. The default compiler is FTLC. Use `make CC=gcc verify` to check the same example with GCC.
+Run these commands at the repository root with Lean 4.24.0 on `PATH`. The default C compiler is FTLC. Use `make CC=gcc verify` to run the same tests with GCC.
 
 | Command | What it checks |
 | --- | --- |
 | `make demo` | Inserts 1,024 keys, checks an overwrite across publication and reclaims the old table. |
-| `make verify` | Builds all three profiles, checks the demos, audits 265 Lean declarations and compares 82,944 C and Lean trace entries. |
-| `make replay` | Also checks fresh objects against the five original SHA-256 digests. Requires Debian Clang 19.1.7 (3+b1) via `CLANG`. |
+| `make verify` | Audits the proof and runs the native comparisons for all three profiles. |
+| `make replay` | Also compares fresh objects with the five [historical SHA-256 digests](tests/objects.sha256). Requires Debian Clang 19.1.7 (3+b1) via `CLANG`. |
 
-Start with [the example](examples/delayed.c), [the public headers](include/) and [the implementation](runtime/delayed_map.c). [The verifier](../../toolchain/map.c) checks a private copy of the [pinned inputs](SHA256SUMS), measures the compiled schedule widths and assembles the [Lean proof sections](proof/) in order. These sections share one module. The [proof and trace digests](tests/replay.sha256) preserve the original evidence without storing duplicate generated files.
+## Proof replay
 
-The verifier compiles the [table worker](tests/unit.c) with and without its three contract comments. FTLC stores source text in object files, so the verifier uses `objdump` through FTLC’s `-S` option, checks that all three functions appear and compares the complete instruction listings. GCC and the pinned Clang replay compare object files directly.
+To keep the checked module for inspection, choose a fresh output directory and run the public verifier directly.
 
-This replay checks a fixed implementation and its models. It does not establish correctness for arbitrary changes to the runtime or for all native thread interleavings. The [historical release](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/milestones/m18) includes the full experiments, reports and original object files.
+```sh
+make
+./build/clean verify examples/map/project.clean build/map-proof
+```
+
+[The project file](project.clean) pins [SHA256SUMS](SHA256SUMS), which binds 32 inputs. CLean checks its private copies under `build/map-proof/source`, assembles [the proof sections](proof/) into `Checked.lean`, verifies its historical digest and audits the 265 declarations in [Audit.lean](proof/Audit.lean) in order. The extra blank lines around the schedule preserve the original module byte for byte.
+
+## Native comparisons
+
+[The test script](tests/verify.sh) runs the verifier in a temporary directory. It also tests that changing the schedule fails, even after recomputing the corresponding digest in the manifest.
+
+The script builds the standard, fast and smooth profiles from the checked copies. It runs both demos for each profile and compares the compiled divisors and step widths with the values evaluated from `Checked.olean`. The [Lean workload](tests/DelayedCases.lean) imports that same module and reproduces all 82,944 entries from [the C workload](tests/delayed_cases.c). The [proof and trace digests](tests/replay.sha256) bind both results to the M18 release.
+
+The [table worker](tests/unit.c) is compiled with and without its three contract comments. FTLC stores source text in objects, so the test compares the complete machine listings from `-S` and checks all three function labels. GCC and the pinned Clang replay compare object files directly.
+
+These checks cover a fixed implementation, its models and the tested workloads. They do not establish correctness for arbitrary runtime changes or all native thread interleavings. The [historical release](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/milestones/m18) contains the experiments, reports and original object files.
