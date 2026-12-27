@@ -62,3 +62,7 @@ To inspect the M18 proof, start with the [C translation unit](toolchain/projects
 Lean checks explicit properties of the models under stated assumptions. In M18 these include resize work bounds and the modeled concurrent history. Translation from C, the compiler, native synchronization and caller obligations remain part of the [trust boundary](toolchain/README.md). The audio models cover cursor arithmetic, buffer bounds and abstract sample correspondence. Native timing, spectral quality and controller behavior are measured separately. Passing these checks gives no general guarantee that arbitrary C is bug-free or that a device will meet its deadlines.
 
 This project is independent of [Certora’s CLean](https://github.com/Certora/clean).
+
+## License
+
+CLean is licensed under the [Apache License, Version 2.0](LICENSE).
