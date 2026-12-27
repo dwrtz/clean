@@ -2,7 +2,7 @@
 
 CLean pairs performance-oriented C with Lean 4 proofs. A native C driver translates supported functions into both C and Lean, checks the contracts, and compares the optimized objects from the original and generated C. The resulting programs run without a Lean runtime.
 
-The [toolchain](toolchain/README.md) builds itself with a host C backend. Twelve scalar compiler functions have source-linked proofs. Both bootstrap stages check the [input cursor](toolchain/cursor.h), [parser control flow](toolchain/parser.h) and [bounded storage and traversal code](toolchain/arena.h). On every checked build, Lean independently parses the input and verifies the native token boundaries, recorded tree and both generated files.
+The [toolchain](toolchain/README.md) builds itself with a host C backend. Twelve scalar compiler functions have source-linked proofs. Both bootstrap stages check the [input cursor](toolchain/cursor.h), [parser control flow](toolchain/parser.h) and [bounded storage and traversal code](toolchain/arena.h). Applications can verify both scalar expressions and [counted loops over borrowed buffers](toolchain/README.md#counted-buffer-loops).
 
 The repository also includes a [multicore audio processor](audio/README.md) for converting 48 kHz capture to 44.1 kHz playback and the [M18 concurrent map](milestones/m18/README.md).
 
@@ -13,10 +13,14 @@ Use x86-64 Linux, GCC, GNU Make, GNU binutils, coreutils and Lean 4.24.0. The na
 ```sh
 make bootstrap
 ./build/clean build examples/min.c examples/Min.lean build/min
+./build/clean build examples/buffers.h examples/Buffers.lean build/buffers examples/buffers_main.c
+./build/buffers/clean
 make -j3 check
 ```
 
 The first command produces `build/clean` and its companion `build/verify/` after two successive builds agree byte for byte. The example checks a [C minimum function](examples/min.c) against its [Lean contract](examples/Min.lean). Choose a fresh directory for each example run. Inspect `build/min/Translation.lean` for the source and translation certificate and `build/min/Checked.lean` for the contract.
+
+The [buffer example](examples/buffers.h) keeps the second element of every pair in place. Its [contract](examples/Buffers.lean) proves the output equals the odd-indexed values of the original input and that the suffix remains unchanged. CLean includes the checked header when compiling the [host](examples/buffers_main.c).
 
 The combined suite checks the compiler, archived manifests, M18 replay, audio proofs, native tests and deliberate errors. Use `make -j3 check-isolated` to force a rebuild with only the required executables on PATH. See the [bootstrap and verification guide](toolchain/README.md) for supported syntax, trust assumptions and the extra compiler requirement for exact M18 object replay.
 
@@ -31,7 +35,9 @@ The map demo inserts 1,024 keys, checks that an overwrite survives a resize and 
 
 ## Verification scope
 
-For each successful `clean build`, the [translation theorem](toolchain/verify/Validate.lean) connects the source, parser trace, generated C and generated Lean. Both outputs preserve the parsed expression's value for every 64-bit input under the checked language semantics. The [self-tests](toolchain/tests/self.sh) deliberately break the compiler and alter certificates.
+For scalar functions, the [translation theorem](toolchain/verify/Validate.lean) connects the source, parser trace, generated C and generated Lean. Both outputs preserve the parsed expression's value for every 64-bit input under the checked language semantics. The [self-tests](toolchain/tests/self.sh) deliberately break the compiler and alter certificates.
+
+For buffer loops, Lean checks [source and output](toolchain/verify/LoopSource.lean) against one program and [proves](toolchain/verify/Loop.lean) exact loop counts, in-bounds accesses, non-wrapping indices, final values and preservation of untouched cells. Callers supply valid, disjoint spans and respect the count and stride bounds. The audio processor uses this path for [stereo splitting, gathering and scattering](audio/src/transfers.h). Its [contracts](audio/proof/Transfers.lean) specify which channel each output receives.
 
 The [parser certificate](toolchain/verify/ParserControl.lean) checks bounds on length-delimited reads and advances, positive progress in loops and a decreasing recursion budget. The [arena certificate](toolchain/verify/ArenaC.lean) checks the fixed record array, parameter names and recursive traversal. The parser reuses 512 slots across functions. One walk generates C, Lean and the tree trace. These proofs assume the restricted C templates implement the modeled operations. The surrounding callbacks, driver and host compiler still require trust. See the [proof boundaries and replay instructions](toolchain/README.md#input-bounds-and-parser-progress).
 

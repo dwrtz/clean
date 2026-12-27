@@ -14,7 +14,7 @@ LEAN=${LEAN:-lean}
 CLEAN_VERIFY_DIR="$work/verify"
 export CLEAN_VERIFY_DIR
 mkdir "$CLEAN_VERIFY_DIR"
-for unit in Syntax Lex Parse Program Emit Well Validate Arena Names ArenaOps ArenaC Cursor Progress ParserControl; do
+for unit in Syntax Lex Parse Program Emit Well Validate Arena Names ArenaOps ArenaC Cursor Progress ParserControl Loop LoopSource; do
     LEAN_PATH="$CLEAN_VERIFY_DIR" "$LEAN" --root=toolchain/verify -j2 -DwarningAsError=true \
         -o "$CLEAN_VERIFY_DIR/$unit.olean" "toolchain/verify/$unit.lean"
 done
@@ -22,7 +22,7 @@ cp toolchain/verify/Main.lean "$CLEAN_VERIFY_DIR/"
 set -- toolchain/driver.c toolchain/map.c toolchain/audio.c
 "$cc" -std=c17 -O2 -g0 -Wall -Wextra -Werror -include toolchain/checked.h \
     -c toolchain/checked.c -o "$work/seed.o"
-"$cc" -std=c17 -O2 -g0 -Wall -Wextra -Werror "$work/seed.o" toolchain/frontend.c "$@" -o "$work/seed"
+"$cc" -std=c17 -O2 -g0 -Wall -Wextra -Werror "$work/seed.o" toolchain/frontend.c toolchain/loops.c "$@" -o "$work/seed"
 for stage in first second; do
     if [ "$stage" = first ]; then driver="$work/seed"; else driver="$work/first/clean"; fi
     # Stage all three checked headers beside frontend.c. Quoted includes
@@ -36,8 +36,8 @@ for stage in first second; do
         cmp "toolchain/$h" "$scan/$h"
         cp "$scan/$h" "$mem/"
     done
-    cp toolchain/frontend.c toolchain/internal.h toolchain/checked.h "$mem/"
-    "$driver" build toolchain/checked.c toolchain/Contracts.lean "$work/$stage" "$mem/frontend.c" "$@"
+    cp toolchain/frontend.c toolchain/loops.c toolchain/internal.h toolchain/checked.h "$mem/"
+    "$driver" build toolchain/checked.c toolchain/Contracts.lean "$work/$stage" "$mem/frontend.c" "$mem/loops.c" "$@"
     "$cc" -std=c17 -Wall -Wextra -Werror -include toolchain/checked.h \
         -fsyntax-only "$work/$stage/checked.c"
 done

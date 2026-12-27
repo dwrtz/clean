@@ -5,7 +5,7 @@ MAP := milestones/m18
 TOOLS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
-        native-check mutations frontend-test self-test arena-test parser-test check-isolated
+        native-check mutations frontend-test self-test arena-test parser-test loops-test check-isolated
 all: build/clean
 
 build/clean: $(TOOLS)
@@ -45,7 +45,9 @@ replay: build/clean
 audio-proof: build/clean
 	@set -e; t=$$(mktemp -d build/audio.XXXXXXXX); \
 	    trap 'rm -rf "$$t"' EXIT; \
-	    ./build/clean audio "$$t/proofs"
+	    ./build/clean audio "$$t/proofs"; \
+	    cmp audio/src/transfers.h "$$t/proofs/transfers/input.c"; \
+	    $(MAKE) -C audio compare-transfers PROOF="$(CURDIR)/$$t/proofs/transfers"
 
 native-check:
 	$(MAKE) -C audio native-check
@@ -56,7 +58,12 @@ frontend-test: build/clean
 mutations: build/clean
 	sh toolchain/tests/audio-mutations.sh
 
-check: self-test integrity demo verify audio-proof frontend-test native-check mutations
+check: self-test integrity demo verify audio-proof frontend-test loops-test native-check mutations
+
+loops-test: build/clean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/LoopCases.lean
+	sh toolchain/tests/loops.sh
+	sh toolchain/tests/loop-reject.sh
 
 check-isolated:
 	+sh toolchain/tests/isolated.sh

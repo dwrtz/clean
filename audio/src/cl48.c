@@ -8,6 +8,7 @@
 #include <string.h>
 #include "kernels.h"
 #include "async_kernels.h"
+#include "transfers.h"
 #include "cl48_async.h"
 #include <math.h>
 
@@ -17,6 +18,8 @@
 typedef struct { uint64_t r, step; } timeline;
 
 _Static_assert(sizeof(float)==4 && ATOMIC_INT_LOCK_FREE==2, "requires float32 and lock-free int");
+_Static_assert(CL48_TILE<=512 && ASYNC_TILE<=512 && CL48_MAX_CHANNELS<=64,
+               "tile or stride exceeds the transfer contracts");
 enum { IDLE, OFFERED, DONE };
 typedef struct {
     _Alignas(64) atomic_uint state;
@@ -266,7 +269,7 @@ static void emit_range(cl48 *s, float *const dst[], unsigned stride, unsigned m,
         float *out=dst[c]+j*stride;
         if (result) {
             if (stride==1) memcpy(out,result,len*sizeof(float));
-            else for (unsigned k=0;k<len;k++) out[k*stride]=result[k];
+            else cl_scatter(out,result,len,stride);
             result+=len;
         } else if (s->variable) {
             s->variable(out,stride,s->buffer+c*s->pitch,clock.r+clock.step*j,clock.step,len);
@@ -314,7 +317,7 @@ static void parallel(cl48 *s, float *const dst[], unsigned stride, unsigned m, t
 }
 
 static inline void stereo(float *restrict a, float *restrict b, const float *restrict in, unsigned n) {
-    for (unsigned i=0;i<n;i++) { a[i]=in[2*i]; b[i]=in[2*i+1]; }
+    cl_stereo(a,b,in,n);
 }
 
 /* One bounded snapshot, independent of stream length or caller block
@@ -342,7 +345,7 @@ static size_t process(cl48 *s, float *io, float *const planes[], size_t frames) 
             dst[c]=io ? io+produced*C+c : planes[c]+produced;
             float *x=s->buffer+c*s->pitch+H;
             if (stride==1) memcpy(x,in,n*sizeof(float));
-            else for (unsigned j=0;j<n;j++) x[j]=in[j*stride];
+            else cl_gather(x,in,n,stride);
         }
         if (s->threads>1 && C*m*s->taps >= s->threads*((s->flags&CL48_SPIN) ? 8192u : 65536u))
             parallel(s,dst,stride,m,(timeline){(uint64_t)s->r<<32,STEP_NOMINAL});

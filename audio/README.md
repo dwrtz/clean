@@ -93,7 +93,7 @@ The status snapshot includes the pre-pull and remaining depth from the consumer'
 
 ```sh
 make async-test           # SPSC, rate, signal and trace checks
-make async-proof          # 92 model theorems and 4 source-linked theorems
+make async-proof          # Both stream models, callback expressions and buffer loops
 make check                # Both ASRC and fixed-ratio checks
 make sanitize             # ASan and UBSan on both native suites
 make tsan                 # TSan on both native suites
@@ -105,5 +105,9 @@ make async-lab            # Write fresh CSVs under build/
 The native tests use GCC, GNU ld, coreutils, POSIX threads and libm. The proof check builds the [native CLean driver](../toolchain/README.md) and uses Lean 4.24.0. The benchmark links the production C archive. Run `make native-check` for the native suite alone.
 
 [Async.lean](proof/Async.lean) proves arithmetic, FIFO and interpolation index invariants and abstract sample correspondence. [AudioBridge.lean](../toolchain/AudioBridge.lean) connects six expressions in the actual callback to the admission, queue retirement and phase model. The extractor pins surrounding control flow and the supported header configuration. From the repository root, run `make mutations` to exercise four proof failures and two extraction failures.
+
+The fixed and asynchronous paths share [inline C buffer loops](src/transfers.h). The ordinary CLean frontend verifies those functions during `make async-proof`. [Transfers.lean](proof/Transfers.lean) specifies both stereo channels, the input lane gathered into scratch and the worker result scattered into a single output lane. It also proves preservation of untouched cells. The build compiles the entire processor with both the original and regenerated header and compares the optimized objects.
+
+The stereo count covers a ring push up to 1,048,576 frames, split at wrap when necessary. Gather and scatter cover up to 512 frames with a channel stride from 1 to 64. The proofs rely on callers supplying live, disjoint regions of the required lengths and initialized samples for reads. Sample copies are modeled as value transfers. No floating-point arithmetic or NaN payload behavior is specified. Run `make loops-test` at the repository root to see the checker reject a bounds-safe duplicate channel.
 
 [Stream.lean](proof/Stream.lean) models the fixed-ratio converter separately. Native thread safety, stability outside the linearized controller model, filter response and real-time behavior require separate verification. Native tests check the recorded traces, probe the FIR and interpolation response, and check the archived coefficients and report files against hashes.

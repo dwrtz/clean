@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 cc=${CC:-cc}
 export CLEAN_VERIFY_DIR="$PWD/build/verify"
 compile_unit() { "$cc" -std=c17 -O2 -Wall -Wextra -Werror -Itoolchain "$@"; }
-for unit in checked driver map audio; do
+for unit in checked driver map audio loops; do
     compile_unit -c "toolchain/$unit.c" -o "$tmp/$unit.o"
 done
 
@@ -46,7 +46,7 @@ LEAN
 frontend=toolchain/frontend.c
 parser=toolchain/parser.h
 link_frontend() {
-    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/map.o" "$tmp/audio.o" -o "$tmp/clean"
+    compile_unit "$1" "$tmp/checked.o" "$tmp/driver.o" "$tmp/map.o" "$tmp/audio.o" "$tmp/loops.o" -o "$tmp/clean"
 }
 link_frontend "$frontend"
 "$tmp/clean" build "$tmp/source.c" "$tmp/Spec.lean" "$tmp/baseline"

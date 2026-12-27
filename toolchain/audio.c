@@ -1,8 +1,9 @@
 /* Bind the asynchronous pull's integer expressions to the Async48 model.
  * This is a deliberately narrow source extractor. The unparsed context
- * (including all local headers, ABI declarations, control flow and the
+ * (including ABI declarations, surrounding control flow and the
  * FRAME_UNIT macro) must match the reviewed template. The six variable
- * expressions are removed from that digest and translated, not hashed.
+ * expressions are removed from that digest and translated. The driver
+ * separately checks transfers.h using the general counted-loop frontend.
  */
 #define _POSIX_C_SOURCE 200809L
 #include <errno.h>
@@ -13,7 +14,7 @@
 #include <unistd.h>
 
 #define STREAM "audio/src/async_stream.inc"
-#define CONTEXT "f9d64784118c8ba8621355be134c8616cbcc2705ce08b37f47eafb432d8106f1"
+#define CONTEXT "2b898f8ee302d8d996cad7e820fbc10e13164e390c13cc4f85fd38d09b4bbf03"
 
 enum location { TICK, TAKE, READ, PHASE, NEED, REJECT, NEXPR };
 struct site { const char *anchor, *signature, *suffix; };

@@ -4,7 +4,7 @@
 set -eu
 bin=$(mktemp -d)
 trap 'rm -rf "$bin"' EXIT
-for tool in sh make as ld cc gcc ar cmp mkdir cp mv rm cat tr sed grep mktemp sha256sum dirname head wc cut env; do
+for tool in sh make as ld cc gcc ar nm cmp mkdir cp mv rm cat tr sed grep mktemp sha256sum dirname head wc cut env; do
     ln -s "$(command -v "$tool")" "$bin/$tool"
 done
 LEAN=$(command -v "${LEAN:-lean}")

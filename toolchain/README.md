@@ -1,15 +1,15 @@
 # Native CLean bootstrap
 
-CLean is a C17 driver with a checked expression language, bounded storage, a length-delimited parser and a host C backend. Twelve functions in [checked.c](checked.c) have [Lean contracts](Contracts.lean). The bootstrap also checks [cursor.h](cursor.h), [parser.h](parser.h) and [arena.h](arena.h). Each successful checked translation carries a proof about the parser and both code generators on that input.
+CLean is a C17 driver with checked scalar expressions, counted buffer loops, bounded storage, a length-delimited parser and a host C backend. Twelve functions in [checked.c](checked.c) have [Lean contracts](Contracts.lean). The bootstrap also checks [cursor.h](cursor.h), [parser.h](parser.h) and [arena.h](arena.h). Scalar units carry a parser and code generation certificate. Buffer units carry a source replay certificate and loop proofs.
 
 ## Build the compiler
 
 From the repository root, run `make bootstrap` with GCC, GNU Make, coreutils and Lean 4.24.0. The tested host is x86-64 Linux. Set `CC` and `LEAN` to executable names or absolute paths. With elan, `export LEAN="$(elan which lean)"` selects the actual Lean executable for temporary working directories.
 
-1. The [bootstrap script](bootstrap.sh) builds the independent verification modules from source in an empty directory. The host compiler builds a seed from all five C files.
-2. The seed verifies the three headers. The script copies the frontend into a fresh directory beside the certified headers, so the C compiler includes those exact copies.
+1. The [bootstrap script](bootstrap.sh) builds the independent verification modules from source in an empty directory. The host compiler builds a seed from all six C files.
+2. The seed verifies the three headers. The script copies both frontends into a fresh directory beside the certified headers, so the C compiler includes those exact copies.
 3. The seed parses the checked unit. It records its expression tree and emits fully parenthesized C and Lean definitions. Lean checks the translation certificate, then checks the function contracts in a separate invocation. The driver audits the axioms before compiling either checked object.
-4. The captured C and regenerated C must compile to identical optimized objects. The driver links the regenerated object with four host C units. That executable repeats the header check and build from the original sources.
+4. The captured C and regenerated C must compile to identical optimized objects. The driver links the regenerated object with five host C units. That executable repeats the header check and build from the original sources.
 5. Both stages must agree byte for byte on the headers, captured source, token and tree traces, contract names, outputs, certificates, audits, checked object and executable. The script installs the second executable as `build/clean` alongside `build/verify/`.
 
 The checked functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. Three of them connect directly to the grammar. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 operator bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
@@ -34,7 +34,7 @@ LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/ParserCertif
 make parser-test
 ```
 
-Every checked translation also writes `tokens.trace` with one ASCII marker per source byte. The markers are `H` for the header, `W` for each whitespace byte after the header, `I` for an identifier or keyword, `L` for a literal, `O` for an operator and `P` for other punctuation. A dot continues a multi-byte token or the header. Lean reconstructs the markers from its own lexical derivation and proves their byte count equals the source length. Changing only a token boundary invalidates the certificate even when the syntax tree and generated files are unchanged.
+Every scalar translation also writes `tokens.trace` with one ASCII marker per source byte. The markers are `H` for the header, `W` for each whitespace byte after the header, `I` for an identifier or keyword, `L` for a literal, `O` for an operator and `P` for other punctuation. A dot continues a multi-byte token or the header. Lean reconstructs the markers from its own lexical derivation and proves their byte count equals the source length. Changing only a token boundary invalidates the certificate even when the syntax tree and generated files are unchanged.
 
 The [native cursor tests](tests/cursor.c) place each read-only input directly before an inaccessible page. The 417 cases include every proper prefix of a complete function, substitutions with zero and 0xff, adjacent functions, all supported whitespace and truncated operators and suffixes.
 
@@ -64,9 +64,9 @@ The [profile](verify/ArenaOps.lean) renders the supported C operations from thei
 
 The checker emits `ArenaCertificate.lean` and `arena.log`. It releases `arena.h` only after the kernel proof, declaration audit and C syntax check succeed.
 
-## What the translation certificate proves
+## What the scalar translation certificate proves
 
-Two successive compilers can agree on the same mistake. For example, a broken emitter might print `y - 0` for `y + 0` in both languages. The identity contract still holds and the optimizer can produce identical objects. CLean also requires the following evidence for each `clean build`.
+Two successive compilers can agree on the same mistake. For example, a broken emitter might print `y - 0` for `y + 0` in both languages. The identity contract still holds and the optimizer can produce identical objects. CLean also requires the following evidence for each scalar build.
 
 | Evidence | What Lean checks |
 | --- | --- |
@@ -92,9 +92,9 @@ Replaying a certificate checks its embedded snapshot. Run a new build to check f
 
 This is **translation validation** for accepted checked units, supplemented by proofs of the supported cursor, control and arena operations. These proofs assume that the C templates implement their formal semantics, the caller supplies initialized spans of the stated lengths, and there is sufficient stack and storage. Parser actions outside the control profile must return or reject without moving the cursor. Observers must leave the arena unchanged. The control model proves progress for the modeled paths. It does not prove that all valid C programs are accepted or that the entire executable is memory safe. The driver, file I/O, callbacks, certificate writers, Lean installation and integrity of private build files remain trusted.
 
-The C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Object comparison is a separate check on the host compiler's output. Other C translation units, the audio extractor and the archived map pipeline lie outside this certificate.
+The scalar C semantics cover the restricted grammar with unsigned 64-bit words. The host compiler, headers, preprocessing, linking and ABI remain trusted. Use the same target with 64-bit `unsigned long long` throughout. Object comparison is a separate check on the host compiler's output. Other C translation units, the audio extractor and the archived map pipeline lie outside this certificate.
 
-## Compile a checked unit
+## Compile a scalar unit
 
 ```sh
 ./build/clean build examples/min.c examples/Min.lean build/min
@@ -106,14 +106,14 @@ Use a new output directory. It holds the source snapshot, token and parser trace
 ./build/clean arena toolchain/arena.h build/next-src
 ./build/clean parser toolchain/cursor.h toolchain/parser.h build/next-parser
 cp build/next-parser/cursor.h build/next-parser/parser.h build/next-src/
-cp toolchain/frontend.c toolchain/internal.h toolchain/checked.h build/next-src/
+cp toolchain/frontend.c toolchain/loops.c toolchain/internal.h toolchain/checked.h build/next-src/
 ./build/clean build toolchain/checked.c toolchain/Contracts.lean build/next \
-  build/next-src/frontend.c toolchain/driver.c toolchain/map.c toolchain/audio.c
+  build/next-src/frontend.c build/next-src/loops.c toolchain/driver.c toolchain/map.c toolchain/audio.c
 ```
 
 The driver locates `verify/` beside its executable using Linux `/proc/self/exe`. For a separately linked compiler such as `build/next/clean`, set `CLEAN_VERIFY_DIR="$PWD/build/verify"` from the repository root or install the directory beside the binary. This directory contains executable Lean code and must be trusted.
 
-The checked unit begins with exactly `#include <stdint.h>` and a newline. Define 1 to 128 `uint64_t cl_name(...)` functions with 1 to 16 `uint64_t` parameters each. Identifiers use lowercase ASCII letters, digits and underscores, up to 63 characters. Parameters cannot use C keywords, `uint64_t` or a double-underscore prefix. Each body is a single return expression. The native parser limits each body to 512 nodes and recursion depth 64.
+The scalar unit begins with exactly `#include <stdint.h>` and a newline. Define 1 to 128 `uint64_t cl_name(...)` functions with 1 to 16 `uint64_t` parameters each. Identifiers use lowercase ASCII letters, digits and underscores, up to 63 characters. Parameters cannot use C keywords, `uint64_t` or a double-underscore prefix. Each body is a single return expression. The native parser limits each body to 512 nodes and recursion depth 64.
 
 - Use unsigned decimal literals with an uppercase `ULL` suffix. Arithmetic wraps modulo 2⁶⁴.
 - Use parentheses, addition, subtraction, multiplication, bitwise AND, OR or XOR. Comparisons can guard conditional expressions with two word-valued branches.
@@ -121,6 +121,56 @@ The checked unit begins with exactly `#include <stdint.h>` and a newline. Define
 - Each definition needs a named theorem such as `cl_min_spec` whose statement mentions `cl_min`. The compiler checks the declaration kind and direct reference, and allows only `propext`, `Classical.choice` and `Quot.sound` in the dependency audit. Reviewers still need to assess the strength of the statement. Lean files are executable trusted input.
 
 The host C units have normal access to C, including pointers, OS APIs and vector intrinsics. The checked subset can grow without changing native code generation for the surrounding application.
+
+## Counted buffer loops
+
+Use a header when a kernel needs to inline into its caller. From the repository root, build the [example](../examples/buffers.h) and its [proof](../examples/Buffers.lean) with a fresh destination.
+
+```sh
+./build/clean build examples/buffers.h examples/Buffers.lean build/buffers examples/buffers_main.c
+./build/buffers/clean
+LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/buffers/Translation.lean
+make loops-test
+```
+
+CLean accepts an exact first line of `#include <stdint.h>` followed by annotated functions. The driver selects this grammar for a `.h` file or for a C unit starting with `/*@` after the include and whitespace. Keep scalar and buffer functions in separate checked units. Here is a complete single-function unit.
+
+```c
+#include <stdint.h>
+
+/*@ count n 1024; span data 2 2; */
+static inline void cl_compact(uint32_t *restrict data, unsigned n) {
+    for (unsigned j = 0; j < n; ++j) {
+        data[j] = data[j * 2u + 1u];
+    }
+}
+```
+
+The count is a caller precondition. Here the caller provides up to 1,024 pairs. Reading the second value of pair `j` into slot `j` is safe because no earlier iteration overwrote that source. The first `n` values form the result. The rest of the input remains intact.
+
+| Annotation | Meaning |
+| --- | --- |
+| `count n 1024;` | The required unsigned count parameter ranges from 0 to 1024 inclusive. |
+| `stride step 64;` | Optional final unsigned parameter in 1 through 64. Omit it for a fixed layout. |
+| `span data 2 2;` | Starting at the pointer, each iteration covers two elements at spacing two. |
+| `span src step 1;` | Each iteration covers a single element at the runtime stride. The pointer can already point at the desired channel. |
+
+A span with spacing `s` and width `w` requires zero elements for an empty call and `(n - 1) * s + w` otherwise. Width must be positive and at most the minimum spacing. Every subscript, including its intermediate product, must fit a 32-bit unsigned word for every legal call. Counts, spacings and limits are positive decimal constants in annotations, except for a named runtime spacing. Callers must supply live, aligned regions of these sizes, initialized for reads and disjoint across pointer parameters. Use the same parameter for an in-place update. Concurrency, allocation, pointer validity at the call site and arbitrary aliasing remain outside this model.
+
+- Use 1 to 32 `static inline void cl_...` definitions per header and at most 16 KiB of source. Identifiers follow the scalar naming rules. Pointer parameters follow the annotated span order, each with `restrict` and with `const` for read-only input. Use one element type per function from `unsigned char`, `uint32_t`, `uint64_t` or `float`. Use all parameters.
+- Each function takes 1 to 16 spans, the count and the optional stride. Write a single braced `for` loop exactly as above, choosing fresh names. Include 1 to 16 assignments. Each writable pointer is a destination exactly once per iteration. Each source is a read-only span, the current destination span or literal zero.
+- Subscripts follow the span layout. Use `j`, `j * 2u` or `j * step`, optionally followed by a positive constant lane such as `+ 1u` below the width. Omit unit multipliers and zero offsets. A destination may also use plain `j` to compact a wider span. Arithmetic on the copied values, conditionals, calls, other comments and additional preprocessing are unsupported.
+- The generated definition `cl_compact` has type `CLean.Loop.Kernel`. The theorem `cl_compact_correct` supplies the loop guarantees. Supply a `cl_compact_spec` theorem naming this definition. In `run zero kernel n stride initial`, `initial buf index` denotes the value before execution. Buffer numbers start at zero in pointer order. Use stride 1 for a fixed layout. The heap stores abstract values, so floating-point copies make no promises about NaN payloads.
+
+### How a loop is verified
+
+The [native parser](loops.c) uses the bootstrap cursor and bounded names to propose a list of typed functions. [LoopSource](verify/LoopSource.lean) renders that list as C and checks the exact output bytes. The certificate requires the original source and rendered output to have identical tokens, including annotation delimiters, increment operators and word boundaries. It also ties the names and ordering of the individual Lean definitions to that same list. The renderer and modeling of the restricted C constructs form the semantic boundary.
+
+The [loop proof](verify/Loop.lean) uses actual 32-bit indexing and reads the current heap after each preceding write. For all legal inputs, execution reaches the exit after exactly the requested count and every stopped trace has the same final heap. The proof checks every load and store against its span, shows the final destination values agree with the **initial** sources or zero, and preserves every cell outside the write set. Use these facts through `Correct.value`, `Correct.frame`, `Correct.terminates`, `Correct.exit` and `Checked.load` or `Checked.store`.
+
+A successful build produces `checked.h`, a source snapshot in `input.c`, Lean declarations, the translation certificate, contract proofs and audit logs. For object comparison, the driver takes each inline function's address using `__typeof__` in separate probes. This forces the compiler to emit the bodies. The resulting probe objects are for inspection only. With extra host units, the driver includes `checked.h` at compile time and links the executable without the probes. Callers compiling the header independently must use the same ABI with 32-bit unsigned integers. Verification adds no runtime checks, heap copies or Lean dependencies.
+
+See the audio processor's [production functions](../audio/src/transfers.h) and [contracts](../audio/proof/Transfers.lean) for multiple destinations and runtime spacing. Its stereo contract catches a duplicate left channel even though the wrong copy is within bounds.
 
 ## Project checks
 
@@ -130,12 +180,13 @@ The host C units have normal access to C, including pointers, OS APIs and vector
 | `make parser-test` | Cursor and progress proofs, guard-page tests, eight header edits and three altered instruction definitions |
 | `make self-test` | Parser and arena tests, grammar cases, compiler decision contracts, 12 faulty native frontends and 4 altered certificates |
 | `make frontend-test` | Two positive programs and 15 negative controls for the frontend, theorem binding and axiom audit |
-| `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, plus 4 theorems using extracted C expressions |
+| `make loops-test` | Limit and frame proofs, native buffers, 30 parser rejections, five unsafe programs and four altered implementations or certificates |
+| `make audio-proof` | 39 fixed-rate and 53 asynchronous model theorems, 4 callback theorems and the three general buffer contracts |
 | `make mutations` | Four incorrect C expressions must fail a Lean proof. Two unsupported edits must fail extraction |
 | `make verify` | Fixed M18 archive, fresh native map builds, 265 Lean declarations, demonstrations and 82,944 trace entries |
 | `make replay` | Adds comparison of five archived objects using Debian Clang 19.1.7 (3+b1) |
 | `make check-isolated` | Forces the normal check suite to rebuild with a short tool allowlist on PATH |
 
-The [audio extractor](audio.c) translates the six expressions for end time, consumption, queue release, phase, pull prediction and admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](AudioBridge.lean) relates their finite-width semantics to [Async48](../audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. Control flow, snapshot validity, concurrent memory ordering and the actual FIR computations remain outside this proof. The fixed-rate implementation currently has model proofs and native tests only.
+The [audio extractor](audio.c) translates the six expressions for end time, consumption, queue release, phase, pull prediction and admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](AudioBridge.lean) relates their finite-width semantics to [Async48](../audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. Control flow, snapshot validity, concurrent memory ordering and the actual FIR computations remain outside this proof. Both audio paths use the general loop checker for sample transfers. The build compares complete processor objects with the original and regenerated transfer headers.
 
 [Map replay](map.c) checks the original M18 manifest, uses the pinned M17 proof prefix and M18 schedule template, reads the three profile widths from freshly compiled C, reassembles the certificate and requires byte equality before calling Lean. This is a check of the frozen project. The older general scalar and heap translation paths, specialized map AST extraction, mutation suites and benchmark generation remain in the [M18 archive](../milestones/m18/). The native commands do not run those historical drivers.

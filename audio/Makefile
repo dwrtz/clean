@@ -27,9 +27,12 @@ build/lifetime: tests/lifetime.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(WRAPS:%=-Wl,--wrap=%) $(LDLIBS)
 lifetime: build/lifetime
 	./build/lifetime
-test: all build/test build/pipe_test
+build/transfers-test: tests/transfers.c src/transfers.h include/cl48.h | build
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $< -o $@
+test: all build/test build/pipe_test build/transfers-test
 	./build/test
 	./build/pipe_test
+	./build/transfers-test
 build/lanes: bench/lanes.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 bench: build/bench
@@ -84,12 +87,23 @@ async-tsan: | build
 build/replay: tools/replay.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 
-.PHONY: verified native-check quality integrity
+.PHONY: verified native-check quality integrity compare-transfers
 proof async-proof: verified
 verified:
 	$(MAKE) -C .. audio-proof
 check: native-check verified
 native-check: integrity test async-test quality
+
+# Compare the complete optimized processor with each version of the inline
+# header staged beside the same C source. No probes enter the release build.
+compare-transfers:
+	@test -f "$(PROOF)/checked.h" && test -f "$(PROOF)/input.c"
+	cp src/cl48.c "$(PROOF)/cl48.c"
+	cp "$(PROOF)/input.c" "$(PROOF)/transfers.h"
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) -fPIC -c "$(PROOF)/cl48.c" -o "$(PROOF)/original.o"
+	cp "$(PROOF)/checked.h" "$(PROOF)/transfers.h"
+	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) -fPIC -c "$(PROOF)/cl48.c" -o "$(PROOF)/regenerated.o"
+	cmp "$(PROOF)/original.o" "$(PROOF)/regenerated.o"
 
 build/pipe_test: tests/pipe_test.c build/libcl48.a | build
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)

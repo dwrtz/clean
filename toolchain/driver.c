@@ -233,8 +233,106 @@ static void validate_translation(const struct audits *contracts) {
     prove(dest("Translation.lean"),dest("translation.log"),&a,0);
 }
 
+static void quote_header(FILE *f,const char *name,const char *text);
+
+/* Each definition projects a kernel from the same program used to check
+   the header. Certify the names and order too, so a swapped binding cannot
+   silently put the user's contract on a different function. */
+static void loop_translation(const char *text,size_t length,const char *defs,
+                             const char *lowered,struct audits *contracts) {
+    checker_path(NULL);
+    if (length>16384) reject("buffer header exceeds 16384 bytes");
+    const char *render=dest("Render.lean"), *proof=dest("Translation.lean");
+    FILE *f=open_file(render,"wx");
+    fputs("import LoopSource\nnamespace Translation\n"
+          "set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n"
+          "def program : List CLean.Loops.Function := ",f);
+    translate_loops(text,length,f,contracts);
+    fputs("\nend Translation\n",f);
+    finish(f);
+    char *data=read_text(render);
+    f=open_file(render,"a");
+    fputs("def main : IO Unit := IO.print (CLean.Loops.render Translation.program)\n",f);
+    finish(f);
+    const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
+                       "--run",render,NULL};
+    run(NULL,lowered,cmd);
+
+    struct audits audit={0};
+    expect(&audit,"CLean.Loop.Checked.load");
+    expect(&audit,"CLean.Loop.Checked.store");
+    expect(&audit,"CLean.Loop.sound");
+    expect(&audit,"CLean.Loops.certify");
+    expect(&audit,"Translation.verified");
+    expect(&audit,"Translation.bindings");
+    f=open_file(defs,"wx");
+    fputs("import Lean\n",f);
+    fputs(data,f);
+    free(data);
+    fputs("set_option maxHeartbeats 16000000\nset_option maxRecDepth 32768\n",f);
+    for (size_t i=0;i<contracts->count;++i) {
+        const char *s=contracts->names[i];
+        int n=(int)strlen(s)-5;
+        char theorem[NAME_LEN+16];
+        snprintf(theorem,sizeof theorem,"%.*s_correct",n,s);
+        expect(&audit,theorem);
+        fprintf(f,"def %.*s : CLean.Loop.Kernel := Translation.program[%zu].kernel\n"
+                  "theorem %s : CLean.Loop.Correct %.*s := CLean.Loop.sound (by rfl)\n",
+                n,s,i,theorem,n,s);
+    }
+    finish(f);
+
+    f=open_file(proof,"wx");
+    char *decls=read_text(defs), *emitted=read_text(lowered);
+    fputs(decls,f);
+    free(decls);
+    fputs("namespace Translation\n",f);
+    quote_header(f,"src",text);
+    quote_header(f,"emitted",emitted);
+    free(emitted);
+    fputs("theorem verified : CLean.Loops.Certified src emitted program :=\n"
+          "  CLean.Loops.certify (by decide +kernel) (by decide +kernel) (by rfl) (by decide +kernel)\n"
+          "theorem bindings : program.map (fun f => (f.name, f.kernel)) = [",f);
+    for (size_t i=0;i<contracts->count;++i) {
+        const char *s=contracts->names[i];
+        int n=(int)strlen(s)-5;
+        fprintf(f,"%s(\"%.*s\", %.*s)",i?", ":"",n,s,n,s);
+    }
+    fputs("] := by rfl\nend Translation\n",f);
+    finish(f);
+    prove(proof,dest("translation.log"),&audit,0);
+}
+
+/* A static inline header alone can compile to an empty object. Take each
+   address in an external constant so both comparisons include every body.
+   Only these test probes use the compiler's __typeof__ extension. */
+static const char *probe(const char *src,const char *file,const struct audits *a) {
+    const char *path=dest(file);
+    FILE *f=open_file(path,"wx");
+    char *code=read_text(src);
+    fputs(code,f);
+    free(code);
+    fputs("\n_Static_assert((unsigned)-1 == UINT32_MAX, \"need 32-bit unsigned\");\n",f);
+    for (size_t i=0;i<a->count;++i) {
+        const char *s=a->names[i];
+        int n=(int)strlen(s)-5;
+        fprintf(f,"__typeof__(&%.*s) const clean_probe_%zu = &%.*s;\n",n,s,i,n,s);
+    }
+    finish(f);
+    return path;
+}
+
+static int loop_unit(const char *path,const char *src) {
+    const char *ext=strrchr(path,'.');
+    static const char header[]="#include <stdint.h>\n";
+    if (ext && !strcmp(ext,".h")) return 1;
+    if (strncmp(src,header,sizeof header-1)) return 0;
+    src+=sizeof header-1;
+    return !strncmp(src+strspn(src," \t\r\n\v\f"),"/*@",3);
+}
+
 static void build(const char *src,const char *contracts,int nhost,char **host) {
-    const char *original=dest("input.c"), *lowered=dest("checked.c");
+    const char *original=dest("input.c");
     const char *spec=dest("Checked.lean"), *object=dest("checked.o");
     const char *ref=dest("input.o");
     size_t length;
@@ -243,19 +341,25 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     fputs(text,copy);
     finish(copy);
     const char *defs=dest("Definitions.lean");
-    FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
-    FILE *trace=open_file(dest("parse.trace"),"wx");
     struct audits a={0};
-    FILE *tokens=open_file(dest("tokens.trace"),"wx");
-    translate(text,length,c,lean,trace,tokens,&a);
-    finish(tokens);
+    int loops=loop_unit(src,text);
+    const char *lowered=dest(loops?"candidate.h":"checked.c");
+    if (loops) {
+        loop_translation(text,length,defs,lowered,&a);
+    } else {
+        FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
+        FILE *trace=open_file(dest("parse.trace"),"wx");
+        FILE *tokens=open_file(dest("tokens.trace"),"wx");
+        translate(text,length,c,lean,trace,tokens,&a);
+        finish(tokens);
+        finish(c);
+        finish(lean);
+        finish(trace);
+        validate_translation(&a);
+    }
     free(text);
-    finish(c);
-    finish(lean);
-    finish(trace);
-    validate_translation(&a);
-    lean=open_file(spec,"wx");
-    fputs("import Validate\nimport Progress\n",lean);
+    FILE *lean=open_file(spec,"wx");
+    if (!loops) fputs("import Validate\nimport Progress\n",lean);
     char *decls=read_text(defs);
     fputs(decls,lean);
     free(decls);
@@ -268,16 +372,25 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
 
     /* Keep file names out of .file directives. Each compilation sees one
        immutable snapshot via stdin with identical flags. */
-    compile(original,ref);
-    compile(lowered,object);
+    compile(loops?probe(original,"input-probe.c",&a):original,ref);
+    compile(loops?probe(lowered,"checked-probe.c",&a):lowered,object);
     const char *cmp[]={"cmp",ref,object,NULL};
     run(NULL,NULL,cmp);
     printf("Matched original and generated C objects for %s\n",src);
+    if (loops) {
+        const char *header=dest("checked.h");
+        if (rename(lowered,header)) reject("rename: %s",strerror(errno));
+        lowered=header;
+    }
     if (!nhost) return;
     if (nhost>64) reject("too many trusted C translation units");
-    const char *argv[90]={tool("CC","cc"),BASE,object};
+    const char *argv[90]={tool("CC","cc"),BASE};
     size_t n=0;
     while (argv[n]) ++n;
+    if (loops) {
+        argv[n++]="-include";
+        argv[n++]=lowered;
+    } else argv[n++]=object;
     for (int i=0;i<nhost;++i) {
         const char *p=host[i];
         size_t len=strlen(p);
@@ -309,12 +422,13 @@ static void add_names(struct audits *a,const char *prefix,const char *names) {
 /* Quote both headers as string data. Only the fixed theorem below is
    executable. The compilation stage receives the bytes checked here. */
 static void quote_header(FILE *f,const char *name,const char *text) {
-    if (strlen(text)>16384) reject("oversized parser header");
+    if (strlen(text)>65536) reject("oversized header");
     fprintf(f,"def %s : String := \"",name);
     for (const unsigned char *p=(const unsigned char *)text; *p; ++p) {
         if (*p=='\n') fputs("\\n",f);
+        else if (*p>=9 && *p<=13) fprintf(f,"\\x%02x",*p);
         else {
-            if (*p<32 || *p>126) reject("unsupported parser header character");
+            if (*p<32 || *p>126) reject("unsupported header character");
             if (*p=='"' || *p=='\\') fputc('\\',f);
             fputc(*p,f);
         }
@@ -325,6 +439,7 @@ static void parser_profile(const char *cursor_file,const char *parser_file) {
     checker_path(NULL);
     char *cursor=read_text(cursor_file);
     char *parser=read_text(parser_file);
+    if (strlen(cursor)>16384 || strlen(parser)>16384) reject("oversized parser header");
     const char *proof=dest("ParserCertificate.lean");
     FILE *f=open_file(proof,"wx");
     fputs("import ParserControl\nnamespace ParserCertificate\n"
@@ -404,6 +519,10 @@ static void arena(const char *input) {
     printf("Checked record arena with %lu slots\n",capacity);
 }
 static void audio(void) {
+    const char *root=directory;
+    new_dir(dest("transfers"));
+    build("audio/src/transfers.h","audio/proof/Transfers.lean",0,NULL);
+    directory=root;
     struct audits fixed={0},async={0};
     const char *stream=dest("Stream.lean"), *bridge=dest("Async.lean");
     if (clean_audio(bridge)) reject("asynchronous source extraction failed");
@@ -449,7 +568,7 @@ int main(int argc,char **argv) {
     } else if (argc==2 && !strcmp(argv[1],"replay")) {
         return clean_map(1);
     } else {
-        fputs("usage: clean build CHECKED.c CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
+        fputs("usage: clean build CHECKED.c|BUFFERS.h CONTRACTS.lean NEW_DIR [TRUSTED.c ...]\n"
               "       clean arena HEADER.h NEW_DIR\n"
               "       clean parser CURSOR.h PARSER.h NEW_DIR\n"
               "       clean audio NEW_DIR | map | replay\n",stderr);

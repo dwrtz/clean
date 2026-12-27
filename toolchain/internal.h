@@ -10,6 +10,7 @@ struct audits {
 _Noreturn void reject(const char *fmt, ...);
 void expect(struct audits *audit, const char *name);
 void translate(const char *src, size_t size, FILE *c, FILE *lean, FILE *trace, FILE *tokens, struct audits *audit);
+void translate_loops(const char *src, size_t size, FILE *out, struct audits *audit);
 int clean_map(int exact);
 int clean_audio(const char *out);
 #endif
