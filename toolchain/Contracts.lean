@@ -90,3 +90,26 @@ theorem cl_room_spec (used extra capacity : UInt64) :
   have hcap := capacity.toNat_lt
   unfold cl_room
   word_cases
+
+-- Link the native precedence-climbing decision to the grammar. A zero
+-- result stops the loop. A nonzero result is the strict right-hand floor.
+theorem cl_bind_spec (o : CLean.Op) (floor : UInt64) :
+    cl_bind 0 floor = 0 ∧ cl_bind (cl_prec (UInt64.ofNat o.code)) floor =
+      (if floor ≤ UInt64.ofNat o.level then UInt64.ofNat (o.level + 1) else 0) := by
+  cases o <;> simp [CLean.Op.code, CLean.Op.level, cl_bind, cl_prec] <;> split <;> simp_all
+
+theorem cl_test_spec (o : CLean.Op) :
+    cl_test (cl_prec (UInt64.ofNat o.code)) = (if o.test then 1 else 0) := by
+  cases o <;> rfl
+
+-- The C emitter takes the low octet first. Check the actual UTF-8 bytes,
+-- including Lean's comparisons and three-character bitwise operators.
+private def octets (n : UInt64) : List UInt8 :=
+  if n < 256 then [n.toUInt8]
+  else if n < 65536 then [n.toUInt8, (n >>> 8).toUInt8]
+  else [n.toUInt8, (n >>> 8).toUInt8, (n >>> 16).toUInt8]
+
+theorem cl_spelling_spec (o : CLean.Op) (t : CLean.Target) :
+    let n := cl_spelling (UInt64.ofNat o.code) (if t = .c then 0 else 1)
+    0 < n ∧ n < 2^24 ∧ octets n = (o.symbol t).toList.flatMap String.utf8EncodeChar := by
+  cases o <;> cases t <;> exact ⟨by decide, by decide, rfl⟩

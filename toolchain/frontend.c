@@ -96,12 +96,13 @@ static Node *expr(Parser *s,unsigned min,unsigned depth) {
         if ((c=='+' || c=='-') && s->p[1]==c) bad(s,"side effects are forbidden");
         unsigned op=(unsigned)cl_op(c,s->p[1]);
         unsigned precedence=(unsigned)cl_prec(op);
-        if (!precedence || precedence<min) break;
+        unsigned right=(unsigned)cl_bind(precedence,min);
+        if (!right) break;
         s->p+=op>=256 ? 2 : 1;
         Node *b=node(s,op);
-        b->condition=precedence==4 || precedence==5;
+        b->condition=(int)cl_test(precedence);
         b->x=v;
-        b->y=expr(s,precedence+1,depth+1);
+        b->y=expr(s,right,depth+1);
         if (v->condition || b->y->condition) bad(s,"comparisons may only guard a conditional");
         v=b;
     }
@@ -117,22 +118,15 @@ static Node *expr(Parser *s,unsigned min,unsigned depth) {
     }
     return v;
 }
-static const char *operator_text(unsigned op,int lean) {
-    switch(op) {
-    case '<': return "<";
-    case '>': return ">";
-    case '<'+256: return lean ? "≤" : "<=";
-    case '>'+256: return lean ? "≥" : ">=";
-    case '='+256: return lean ? "=" : "==";
-    case '!'+256: return lean ? "≠" : "!=";
-    case '+': return "+";
-    case '-': return "-";
-    case '*': return "*";
-    case '&': return lean ? "&&&" : "&";
-    case '|': return lean ? "|||" : "|";
-    case '^': return lean ? "^^^" : "^";
-    default: reject("unknown operator");
-    }
+static void operator_text(FILE *out,unsigned op,int lean) {
+    if (!cl_prec(op)) reject("unknown operator");
+    uint64_t bytes=cl_spelling(op,lean);
+    fputc(' ',out);
+    do {
+        fputc((unsigned char)bytes,out);
+        bytes>>=8;
+    } while (bytes);
+    fputc(' ',out);
 }
 static void emit(FILE *out,Node *n,int lean) {
     if (n->op==NUM) {
@@ -149,14 +143,29 @@ static void emit(FILE *out,Node *n,int lean) {
             fputs(lean?" else ":" : ",out);
             emit(out,n->z,lean);
         } else {
-            fprintf(out," %s ",operator_text(n->op,lean));
+            operator_text(out,n->op,lean);
             emit(out,n->y,lean);
         }
         fputc(')',out);
     }
 }
 
-void translate(const char *src,FILE *c,FILE *lean,struct audits *audit) {
+/* An independent serialization of the actual parsed tree. The checker reads
+   the original source again. It treats these bytes as data, never as Lean. */
+static void trace_node(FILE *out, const Node *n) {
+    if (n->op==NUM) {
+        fprintf(out,"lit %" PRIu64 "\n",n->value);
+    } else if (n->op==ARG) {
+        fprintf(out,"arg %" PRIu64 "\n",n->value);
+    } else {
+        fprintf(out,"op %u %d\n",n->op,n->condition);
+        trace_node(out,n->x);
+        trace_node(out,n->y);
+        if (n->op=='?') trace_node(out,n->z);
+    }
+}
+
+void translate(const char *src,FILE *c,FILE *lean,FILE *trace,struct audits *audit) {
     static const char header[]="#include <stdint.h>\n";
     if (strncmp(src,header,sizeof header-1)) reject("expected only #include <stdint.h> on the first line");
     Parser s={.start=(const unsigned char *)src};
@@ -169,6 +178,7 @@ void translate(const char *src,FILE *c,FILE *lean,struct audits *audit) {
         ident(&s,name);
         if (strncmp(name,"cl_",3)) bad(&s,"function names must start with cl_");
         snprintf(spec,sizeof spec,"%s_spec",name);
+        if (audit->count==MAX_DEFS) bad(&s,"function limit");
         expect(audit,spec);
         s.nargs=s.used=0;
         need(&s,'(');
@@ -179,6 +189,7 @@ void translate(const char *src,FILE *c,FILE *lean,struct audits *audit) {
             word(&s,"uint64_t");
             char *id=s.args[s.nargs];
             ident(&s,id);
+            if (id[0]=='_' && id[1]=='_') bad(&s,"reserved parameter");
             for (unsigned i=0;i<s.nargs;++i)
                 if (!strcmp(id,s.args[i])) bad(&s,"duplicate argument");
             fprintf(c,"%suint64_t v%u",s.nargs?", ":"",s.nargs);
@@ -191,6 +202,9 @@ void translate(const char *src,FILE *c,FILE *lean,struct audits *audit) {
         if (body->condition) bad(&s,"expected uint64_t result");
         need(&s,';');
         need(&s,'}');
+        fprintf(trace,"fn %s %u\n",name,s.nargs);
+        for (unsigned j=0;j<s.nargs;++j) fprintf(trace,"param %s\n",s.args[j]);
+        trace_node(trace,body);
         fputs(") { return ",c);
         emit(c,body,0);
         fputs("; }\n",c);

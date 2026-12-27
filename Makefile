@@ -2,10 +2,10 @@ CC ?= cc
 LEAN ?= lean
 export CC LEAN
 MAP := milestones/m18
-TOOLS := $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
+TOOLS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.[ch]) toolchain/Contracts.lean toolchain/bootstrap.sh
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof \
-        native-check mutations frontend-test
+        native-check mutations frontend-test self-test check-isolated
 all: build/clean
 
 build/clean: $(TOOLS)
@@ -56,8 +56,12 @@ frontend-test: build/clean
 mutations: build/clean
 	sh toolchain/tests/audio-mutations.sh
 
-check: integrity demo verify audio-proof frontend-test native-check mutations
+check: self-test integrity demo verify audio-proof frontend-test native-check mutations
 
-.PHONY: check-isolated
 check-isolated:
 	+sh toolchain/tests/isolated.sh
+
+self-test: build/clean
+	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/Grammar.lean
+	sh toolchain/tests/self.sh
+	sh toolchain/tests/decisions.sh

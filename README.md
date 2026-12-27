@@ -2,7 +2,9 @@
 
 CLean pairs performance-oriented C with Lean 4 proofs. A native C driver translates supported functions into both C and Lean, checks the contracts, and compares the optimized objects from the original and generated C. The resulting programs run without a Lean runtime.
 
-The [toolchain](toolchain/README.md) builds itself with a host C backend. Eight of its own functions have source-linked proofs. The parser, code generators, process driver and project-specific adapters remain trusted. The repository also includes a [multicore audio processor](audio/README.md) for converting 48 kHz capture to 44.1 kHz playback and the [M18 concurrent map](milestones/m18/README.md).
+The [toolchain](toolchain/README.md) builds itself with a host C backend. Eleven compiler functions have source-linked proofs. On every checked build, Lean independently parses the input and verifies the native parser's recorded tree and both generated files. This includes both stages of the compiler's own bootstrap.
+
+The repository also includes a [multicore audio processor](audio/README.md) for converting 48 kHz capture to 44.1 kHz playback and the [M18 concurrent map](milestones/m18/README.md).
 
 ## Build and verify
 
@@ -14,7 +16,7 @@ make bootstrap
 make -j3 check
 ```
 
-The first command produces `build/clean` after two successive builds agree byte for byte. The example checks a [C minimum function](examples/min.c) against its [Lean contract](examples/Min.lean). Choose a fresh directory for each example run. Inspect `build/min/Checked.lean` to see the translation.
+The first command produces `build/clean` and its companion `build/verify/` after two successive builds agree byte for byte. The example checks a [C minimum function](examples/min.c) against its [Lean contract](examples/Min.lean). Choose a fresh directory for each example run. Inspect `build/min/Translation.lean` for the source and translation certificate and `build/min/Checked.lean` for the contract.
 
 The combined suite checks the compiler, archived manifests, M18 replay, audio proofs, native tests and deliberate errors. Use `make -j3 check-isolated` to force a rebuild with only the required executables on PATH. See the [bootstrap and verification guide](toolchain/README.md) for supported syntax, trust assumptions and the extra compiler requirement for exact M18 object replay.
 
@@ -28,6 +30,8 @@ make audio-demo
 The map demo inserts 1,024 keys, checks that an overwrite survives a resize and reclaims an old generation once its reader finishes. The second demo runs two simulated devices for one second with about 300 ppm of relative drift. It adjusts the resampling ratio using a bounded jitter buffer. For a common clock, the [fixed-rate converter](audio/FIXED.md) processes float32 blocks in place.
 
 ## Verification scope
+
+For each successful `clean build`, the [translation theorem](toolchain/verify/Validate.lean) connects the source, parser trace, generated C and generated Lean. Both outputs preserve the parsed expression's value for every 64-bit input under the checked language semantics. The [self-tests](toolchain/tests/self.sh) deliberately break the compiler and alter certificates. Native traversal code, memory safety, the host compiler and the driver still require trust. See the [proof boundaries and replay instructions](toolchain/README.md#what-the-translation-certificate-proves).
 
 The audio verifier translates six expressions from the [asynchronous callback](audio/src/async_stream.inc) into Lean. The [proof](toolchain/AudioBridge.lean) checks input consumption, phase carry and queue advancement under valid initial conditions across arbitrary tile partitions. A discarded phase or a one-frame over-release fails verification. Native synchronization, filter quality and timing require separate testing.
 

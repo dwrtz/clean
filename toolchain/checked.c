@@ -47,3 +47,23 @@ uint64_t cl_prec(uint64_t op) {
 uint64_t cl_room(uint64_t used, uint64_t extra, uint64_t capacity) {
     return used <= capacity ? (extra <= capacity - used ? 1ULL : 0ULL) : 0ULL;
 }
+
+uint64_t cl_bind(uint64_t prec, uint64_t floor) {
+    return prec == 0ULL ? 0ULL : (prec < floor ? 0ULL : prec + 1ULL);
+}
+
+uint64_t cl_test(uint64_t prec) {
+    return prec == 4ULL ? 1ULL : (prec == 5ULL ? 1ULL : 0ULL);
+}
+
+uint64_t cl_spelling(uint64_t op, uint64_t lean) {
+    return lean == 0ULL ?
+        (op < 256ULL ? op : op - 256ULL + 61ULL * 256ULL) :
+        (op == 317ULL ? 61ULL :
+        (op == 289ULL ? 226ULL + 137ULL * 256ULL + 160ULL * 65536ULL :
+        (op == 316ULL ? 226ULL + 137ULL * 256ULL + 164ULL * 65536ULL :
+        (op == 318ULL ? 226ULL + 137ULL * 256ULL + 165ULL * 65536ULL :
+        (op == 38ULL ? op * 65793ULL :
+        (op == 94ULL ? op * 65793ULL :
+        (op == 124ULL ? op * 65793ULL : op)))))));
+}

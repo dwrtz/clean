@@ -87,7 +87,7 @@ static const char *dest(const char *file) {
     return buf;
 }
 void expect(struct audits *a,const char *name) {
-    if (a->count==MAX_DEFS || strlen(name)>=sizeof a->names[0])
+    if (a->count==MAX_AUDITS || strlen(name)>=sizeof a->names[0])
         reject("declaration limit");
     for (size_t i=0;i<a->count;++i)
         if (!strcmp(a->names[i],name)) reject("duplicate declaration %s",name);
@@ -118,7 +118,7 @@ static void prove(const char *file,const char *log,struct audits *a,size_t exist
     for (size_t i=existing;i<a->count;++i)
         fprintf(f,"#print axioms %s\n",a->names[i]);
     finish(f);
-    const char *argv[]={tool("LEAN","lean"),"-j2","-DwarningAsError=true",file,NULL};
+    const char *argv[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",file,NULL};
     run(NULL,log,argv);
     char *text=read_text(log), *p=text;
     for (size_t i=0;i<a->count;++i) {
@@ -156,6 +156,55 @@ static void compile(const char *input,const char *obj) {
     const char *argv[]={tool("CC","cc"),BASE,"-x","c","-c","-","-o",obj,NULL};
     run(input,NULL,argv);
 }
+/* Run the executable checker before using either generated file. Require
+   the separately kernel-checked certificate too. The only extra import
+   directory is the private set of modules rebuilt by bootstrap.sh. */
+static void validate_translation(const struct audits *contracts) {
+    /* Resolve the installed checker next to the executable. In particular
+       do not load arbitrary Lean modules from a project's build directory. */
+    char sibling[1120];
+    const char *modules=tool("CLEAN_VERIFY_DIR",NULL);
+    if (!modules) {
+        ssize_t n=readlink("/proc/self/exe",sibling,1101);
+        if (n<=0 || n>1100) reject("set CLEAN_VERIFY_DIR to the trusted checker directory");
+        sibling[n]=0;
+        char *slash=strrchr(sibling,'/');
+        if (!slash) reject("missing executable path");
+        strcpy(slash+1,"verify");
+        modules=sibling;
+    }
+    char main_file[1200];
+    if (strlen(modules)>1100 || *modules=='-' || *modules=='@' || strchr(modules,':') ||
+        setenv("LEAN_PATH",modules,1)) reject("invalid checker directory");
+    snprintf(main_file,sizeof main_file,"%s/Main.lean",modules);
+    const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",
+                       "--run",main_file,directory,NULL};
+    run(NULL,NULL,cmd);
+    char *goals=read_text(dest("obligations.txt")), *next=goals;
+    struct audits a={0};
+    expect(&a,"CLean.parseExpr_sound");
+    expect(&a,"CLean.parseProgram_sound");
+    expect(&a,"CLean.ParsedProgram.unitOK");
+    expect(&a,"CLean.emitC_correct");
+    expect(&a,"CLean.emitLean_correct");
+    expect(&a,"CLean.validate_sound");
+    expect(&a,"Translation.verified");
+    for (size_t i=0;i<contracts->count;++i) {
+        char *nl=strchr(next,'\n');
+        if (!nl) reject("translation rejected: excess contract");
+        *nl=0;
+        if (strcmp(next,contracts->names[i]))
+            reject("translation rejected: unexpected contract name");
+        next=nl+1;
+        char name[64];
+        snprintf(name,sizeof name,"Translation.body%zu",i);
+        expect(&a,name);
+    }
+    if (*next) reject("translation rejected: missing contract");
+    free(goals);
+    prove(dest("Translation.lean"),dest("translation.log"),&a,0);
+}
+
 static void build(const char *src,const char *contracts,int nhost,char **host) {
     const char *original=dest("input.c"), *lowered=dest("checked.c");
     const char *spec=dest("Checked.lean"), *object=dest("checked.o");
@@ -164,11 +213,21 @@ static void build(const char *src,const char *contracts,int nhost,char **host) {
     FILE *copy=open_file(original,"wx");
     fputs(text,copy);
     finish(copy);
-    FILE *c=open_file(lowered,"wx"), *lean=open_file(spec,"wx");
+    const char *defs=dest("Definitions.lean");
+    FILE *c=open_file(lowered,"wx"), *lean=open_file(defs,"wx");
+    FILE *trace=open_file(dest("parse.trace"),"wx");
     struct audits a={0};
-    translate(text,c,lean,&a);
+    translate(text,c,lean,trace,&a);
     free(text);
     finish(c);
+    finish(lean);
+    finish(trace);
+    validate_translation(&a);
+    lean=open_file(spec,"wx");
+    fputs("import Validate\n",lean);
+    char *decls=read_text(defs);
+    fputs(decls,lean);
+    free(decls);
     char *proof=read_text(contracts);
     fputs(proof,lean);
     free(proof);
