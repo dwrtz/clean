@@ -1,0 +1,78 @@
+{
+  "annotations_erased_object": "95bb677d67e694d14e68deaa9699103f3c3d173df6fae8a7c331543fd0aab336",
+  "artifacts": {
+    "Checked.lean": "8ce008e65a9a5562ac19f2f5bd78c134cba92264334cf7118482d41e7f8f89d1",
+    "ir.json": "fa717998f9d90c127f2026e038b8ec664b0d3cf236d7c043d924d80b6e09ab12",
+    "obligations.json": "b277e85520a21ea024c6f013bf74ba8aa0845ded6d569b2c60850773b8566f2d",
+    "unit.o": "95bb677d67e694d14e68deaa9699103f3c3d173df6fae8a7c331543fd0aab336"
+  },
+  "attempts": [
+    {
+      "proof": "3ad3fa906d06ebac8ded87c3e93831cd5cd01434669bef027319c92c45748455",
+      "status": "accepted",
+      "strategy": "supplied"
+    }
+  ],
+  "axioms": {
+    "Project.checked_bag_clear": [],
+    "Project.checked_bag_erase": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_bag_insert": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_bag_peek": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_bag_clear": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_bag_erase": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_bag_insert": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_bag_peek": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "contract": "6f77e92b2aee980479e585f1bde368ab866141209ce2bddaf493adc8b04cfe64",
+  "functions": 4,
+  "inputs": {
+    "Proof.lean": "3ad3fa906d06ebac8ded87c3e93831cd5cd01434669bef027319c92c45748455",
+    "Spec.lean": "85fdb84d546e44dc32c6d40545e4763c92e480e2aefcb611f6fbcc42927d4a08",
+    "unit.c": "fe279835e3fccca0c8b8968d781c4e2a85be59c189a35edf6a8adbc21b976348"
+  },
+  "preprocessed": "a58a523c0b5dc4a378540e8cbd677f0fa49e4f7c5e8b399e0b17371657a7481f",
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "46efbc6e6fda0ed20a90460326f2bd5454c64fc7ea2ef2479d8efc1bc8ad4f36"
+}

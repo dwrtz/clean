@@ -1,0 +1,2161 @@
+{
+  "freeze": "0be82593a2dccc3089f8521ae6f013e7c4e83b6e7afc0e043acf4c2749648353",
+  "raw": {
+    "binary_sha256": {
+      "left": "e80c43d2c0d5cd0e0163c20e644f1da1bb24c720e6e5c1f940990cefbc8a6485",
+      "right": "d54f2dd26fcd36f64fc19666a91ee84c788252c664aec574cc2ec908c39aed3e"
+    },
+    "calibration": [
+      [
+        "build_32",
+        1,
+        2903907263,
+        310
+      ],
+      [
+        "build_32",
+        2,
+        518306948,
+        420
+      ],
+      [
+        "build_32",
+        4,
+        4182698009,
+        461
+      ],
+      [
+        "build_32",
+        8,
+        2482230873,
+        851
+      ],
+      [
+        "build_32",
+        16,
+        1740001731,
+        1582
+      ],
+      [
+        "build_32",
+        32,
+        2728973049,
+        3085
+      ],
+      [
+        "build_32",
+        64,
+        393934938,
+        6160
+      ],
+      [
+        "build_32",
+        128,
+        3120638929,
+        46259
+      ],
+      [
+        "build_32",
+        256,
+        2691091305,
+        24556
+      ],
+      [
+        "build_32",
+        512,
+        3931505411,
+        111856
+      ],
+      [
+        "build_32",
+        1024,
+        4290882542,
+        98186
+      ],
+      [
+        "build_32",
+        2048,
+        210263860,
+        296220
+      ],
+      [
+        "build_32",
+        4096,
+        2492511661,
+        393674
+      ],
+      [
+        "build_32",
+        8192,
+        1239492098,
+        891274
+      ],
+      [
+        "build_32",
+        16384,
+        3552451686,
+        2119728
+      ],
+      [
+        "build_32",
+        32768,
+        1551630472,
+        5919077
+      ],
+      [
+        "build_32",
+        32768,
+        3325391289,
+        8675375
+      ],
+      [
+        "build_32",
+        32768,
+        3516837428,
+        3456389
+      ],
+      [
+        "build_32",
+        32768,
+        1589517322,
+        3725834
+      ],
+      [
+        "build_4096",
+        1,
+        3562049868,
+        9705
+      ],
+      [
+        "build_4096",
+        2,
+        248374882,
+        18808
+      ],
+      [
+        "build_4096",
+        4,
+        3124179841,
+        37415
+      ],
+      [
+        "build_4096",
+        8,
+        2978050725,
+        108722
+      ],
+      [
+        "build_4096",
+        16,
+        2133997940,
+        248649
+      ],
+      [
+        "build_4096",
+        32,
+        3008585622,
+        297823
+      ],
+      [
+        "build_4096",
+        64,
+        594649870,
+        695213
+      ],
+      [
+        "build_4096",
+        128,
+        782801059,
+        1269185
+      ],
+      [
+        "build_4096",
+        256,
+        204538845,
+        2652780
+      ],
+      [
+        "build_4096",
+        512,
+        2654041278,
+        5435783
+      ],
+      [
+        "build_4096",
+        512,
+        2633105788,
+        5372239
+      ],
+      [
+        "build_4096",
+        512,
+        2039058520,
+        5171611
+      ],
+      [
+        "build_4096",
+        512,
+        293684132,
+        6554946
+      ],
+      [
+        "build_65536",
+        1,
+        4207774425,
+        239576
+      ],
+      [
+        "build_65536",
+        2,
+        152853385,
+        501275
+      ],
+      [
+        "build_65536",
+        4,
+        224228421,
+        1144319
+      ],
+      [
+        "build_65536",
+        8,
+        711034423,
+        3110630
+      ],
+      [
+        "build_65536",
+        8,
+        2281155431,
+        2506133
+      ],
+      [
+        "build_65536",
+        8,
+        1597813720,
+        3768697
+      ],
+      [
+        "build_65536",
+        8,
+        3714406673,
+        2670412
+      ],
+      [
+        "grow_4096",
+        1,
+        2124434410,
+        41912
+      ],
+      [
+        "grow_4096",
+        2,
+        3219897568,
+        71496
+      ],
+      [
+        "grow_4096",
+        4,
+        2077218800,
+        151434
+      ],
+      [
+        "grow_4096",
+        8,
+        3716192101,
+        349930
+      ],
+      [
+        "grow_4096",
+        16,
+        1853193139,
+        781872
+      ],
+      [
+        "grow_4096",
+        32,
+        643199288,
+        1974210
+      ],
+      [
+        "grow_4096",
+        64,
+        2752555944,
+        6484734
+      ],
+      [
+        "grow_4096",
+        64,
+        2506051147,
+        2503038
+      ],
+      [
+        "grow_4096",
+        64,
+        1046503096,
+        2372320
+      ],
+      [
+        "grow_4096",
+        64,
+        1127010750,
+        5985841
+      ],
+      [
+        "grow_65536",
+        1,
+        2211103301,
+        1822847
+      ],
+      [
+        "grow_65536",
+        2,
+        1290458755,
+        3478316
+      ],
+      [
+        "grow_65536",
+        2,
+        1024960628,
+        419213
+      ],
+      [
+        "grow_65536",
+        2,
+        2586774735,
+        4542506
+      ],
+      [
+        "grow_65536",
+        2,
+        696187802,
+        432562
+      ]
+    ],
+    "config": {
+      "confirm": true,
+      "flags": [
+        "-std=c17",
+        "-O3",
+        "-fno-lto",
+        "-Wall",
+        "-Wextra",
+        "-Werror"
+      ],
+      "group": {
+        "build_32": 1,
+        "build_4096": 1,
+        "build_65536": 1,
+        "grow_4096": 16,
+        "grow_65536": 4
+      },
+      "pairs": 30,
+      "schema": 1,
+      "seed": 5586313682525937901,
+      "sources": {
+        "allocator.c": "6f23d49988e179d1f5e29efa136ed3eab55fc3253172c9d598fe78992055da73",
+        "measure.py": "5734a1b0820d7b9b42b1cec56babe9ab3ee49f519b768c3a2432fdfe09e1ae72",
+        "timing.c": "8dec961b0fa75d55398b0643507d81226b768847bb2d490a382966508b326940",
+        "vec.h": "087f9cf7fc9a85b001752f445f1442f4e3dc72906e6fe1ae8f5bceb3a1a48ccc"
+      },
+      "target_ns": 24000000,
+      "warmups": 5
+    },
+    "cpu": {
+      "affinity": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "arch": "x86_64",
+      "exclusive": false,
+      "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+      "governor": null,
+      "kernel": "6.18.64",
+      "libc": [
+        "glibc",
+        "2.41"
+      ],
+      "os": "Linux",
+      "pin": 8,
+      "placement": "first touch on pinned process, physical placement unknown",
+      "properties": {
+        "cpu family": "25",
+        "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities",
+        "microcode": "0x1000065",
+        "model": "17",
+        "model name": "AMD EPYC 9V74 80-Core Processor",
+        "stepping": "1",
+        "vendor_id": "AuthenticAMD"
+      },
+      "python": "3.12.16",
+      "smt_siblings": null
+    },
+    "rounds": {
+      "build_32": 211076,
+      "build_4096": 2288,
+      "build_65536": 72,
+      "grow_4096": 614,
+      "grow_65536": 111
+    },
+    "rows": [
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 23402565,
+        "operations": 211076,
+        "pair": -5,
+        "payload": 1754183109,
+        "right_ns": 23978606,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11665577,
+        "operations": 72,
+        "pair": -5,
+        "payload": 1834543238,
+        "right_ns": 19802653,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 19026776,
+        "operations": 444,
+        "pair": -5,
+        "payload": 2755932916,
+        "right_ns": 17609100,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 4470711,
+        "operations": 9824,
+        "pair": -5,
+        "payload": 1711833340,
+        "right_ns": 3843919,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 24051704,
+        "operations": 2288,
+        "pair": -5,
+        "payload": 3811327965,
+        "right_ns": 18024232,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 19779965,
+        "operations": 444,
+        "pair": -4,
+        "payload": 968587245,
+        "right_ns": 18867765,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 23907530,
+        "operations": 2288,
+        "pair": -4,
+        "payload": 3644074174,
+        "right_ns": 18429423,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 25469079,
+        "operations": 211076,
+        "pair": -4,
+        "payload": 1648590707,
+        "right_ns": 21471532,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3666721,
+        "operations": 9824,
+        "pair": -4,
+        "payload": 2923914138,
+        "right_ns": 3370531,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 12245889,
+        "operations": 72,
+        "pair": -4,
+        "payload": 71459700,
+        "right_ns": 8840531,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 19203698,
+        "operations": 444,
+        "pair": -3,
+        "payload": 3179381782,
+        "right_ns": 18257395,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 25336643,
+        "operations": 211076,
+        "pair": -3,
+        "payload": 2462865744,
+        "right_ns": 21925917,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22612567,
+        "operations": 2288,
+        "pair": -3,
+        "payload": 2016172540,
+        "right_ns": 17434525,
+        "rounds": 2288
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 14567477,
+        "operations": 72,
+        "pair": -3,
+        "payload": 843055508,
+        "right_ns": 10970235,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3275487,
+        "operations": 9824,
+        "pair": -3,
+        "payload": 1350613606,
+        "right_ns": 4351091,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 24041879,
+        "operations": 2288,
+        "pair": -2,
+        "payload": 4238457851,
+        "right_ns": 18577263,
+        "rounds": 2288
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11262218,
+        "operations": 72,
+        "pair": -2,
+        "payload": 2338336436,
+        "right_ns": 8228161,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 28346403,
+        "operations": 211076,
+        "pair": -2,
+        "payload": 1083662038,
+        "right_ns": 24489825,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 22646978,
+        "operations": 444,
+        "pair": -2,
+        "payload": 495270491,
+        "right_ns": 22009716,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3298174,
+        "operations": 9824,
+        "pair": -2,
+        "payload": 1990009546,
+        "right_ns": 3572540,
+        "rounds": 614
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3690030,
+        "operations": 9824,
+        "pair": -1,
+        "payload": 3238060576,
+        "right_ns": 3498407,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 26922058,
+        "operations": 2288,
+        "pair": -1,
+        "payload": 2675753503,
+        "right_ns": 19690466,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 24812610,
+        "operations": 211076,
+        "pair": -1,
+        "payload": 3438757529,
+        "right_ns": 21205346,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 24150658,
+        "operations": 444,
+        "pair": -1,
+        "payload": 1102425888,
+        "right_ns": 19715132,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12601186,
+        "operations": 72,
+        "pair": -1,
+        "payload": 1455805359,
+        "right_ns": 8890545,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 31185630,
+        "operations": 2288,
+        "pair": 0,
+        "payload": 2028226962,
+        "right_ns": 18549221,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3500080,
+        "operations": 9824,
+        "pair": 0,
+        "payload": 3882074461,
+        "right_ns": 4585948,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 12117238,
+        "operations": 72,
+        "pair": 0,
+        "payload": 2003420651,
+        "right_ns": 9001810,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 24137614,
+        "operations": 444,
+        "pair": 0,
+        "payload": 788011782,
+        "right_ns": 22441316,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 34871244,
+        "operations": 211076,
+        "pair": 0,
+        "payload": 2336386004,
+        "right_ns": 30239665,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 4520676,
+        "operations": 9824,
+        "pair": 1,
+        "payload": 193144606,
+        "right_ns": 5141826,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 28560801,
+        "operations": 211076,
+        "pair": 1,
+        "payload": 1136447224,
+        "right_ns": 22619527,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 21970573,
+        "operations": 2288,
+        "pair": 1,
+        "payload": 2291912317,
+        "right_ns": 17816493,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18054593,
+        "operations": 444,
+        "pair": 1,
+        "payload": 4085490484,
+        "right_ns": 17399745,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 21778262,
+        "operations": 72,
+        "pair": 1,
+        "payload": 987341600,
+        "right_ns": 10776306,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3717370,
+        "operations": 9824,
+        "pair": 2,
+        "payload": 1943884568,
+        "right_ns": 6350772,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 23273238,
+        "operations": 2288,
+        "pair": 2,
+        "payload": 860075774,
+        "right_ns": 20487099,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 23418564,
+        "operations": 444,
+        "pair": 2,
+        "payload": 4110524360,
+        "right_ns": 20836469,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 15593180,
+        "operations": 72,
+        "pair": 2,
+        "payload": 286964840,
+        "right_ns": 17902080,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 23823445,
+        "operations": 211076,
+        "pair": 2,
+        "payload": 2602996992,
+        "right_ns": 30723984,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3481532,
+        "operations": 9824,
+        "pair": 3,
+        "payload": 660229815,
+        "right_ns": 4428899,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 28376310,
+        "operations": 444,
+        "pair": 3,
+        "payload": 3704225114,
+        "right_ns": 37546270,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 31201694,
+        "operations": 211076,
+        "pair": 3,
+        "payload": 886919464,
+        "right_ns": 22631285,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 13947932,
+        "operations": 72,
+        "pair": 3,
+        "payload": 4137610841,
+        "right_ns": 9071264,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 25736212,
+        "operations": 2288,
+        "pair": 3,
+        "payload": 731865464,
+        "right_ns": 17359935,
+        "rounds": 2288
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 22878352,
+        "operations": 2288,
+        "pair": 4,
+        "payload": 1048602028,
+        "right_ns": 18222636,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 19712210,
+        "operations": 444,
+        "pair": 4,
+        "payload": 3364027237,
+        "right_ns": 21515489,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 26156401,
+        "operations": 211076,
+        "pair": 4,
+        "payload": 77221059,
+        "right_ns": 24744713,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12334280,
+        "operations": 72,
+        "pair": 4,
+        "payload": 4208920511,
+        "right_ns": 9985371,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 4474681,
+        "operations": 9824,
+        "pair": 4,
+        "payload": 310136362,
+        "right_ns": 3885629,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 21057801,
+        "operations": 444,
+        "pair": 5,
+        "payload": 1078997500,
+        "right_ns": 44282563,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 23210024,
+        "operations": 2288,
+        "pair": 5,
+        "payload": 3676860426,
+        "right_ns": 17520603,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3496985,
+        "operations": 9824,
+        "pair": 5,
+        "payload": 3968923347,
+        "right_ns": 3334744,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11416527,
+        "operations": 72,
+        "pair": 5,
+        "payload": 166826150,
+        "right_ns": 9676473,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 24311550,
+        "operations": 211076,
+        "pair": 5,
+        "payload": 66249690,
+        "right_ns": 21608446,
+        "rounds": 211076
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 23113160,
+        "operations": 211076,
+        "pair": 6,
+        "payload": 2137998819,
+        "right_ns": 20975636,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11560812,
+        "operations": 72,
+        "pair": 6,
+        "payload": 2784445042,
+        "right_ns": 33299500,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3724422,
+        "operations": 9824,
+        "pair": 6,
+        "payload": 3424542252,
+        "right_ns": 3614263,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 21508178,
+        "operations": 444,
+        "pair": 6,
+        "payload": 2056207699,
+        "right_ns": 19198011,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 23125819,
+        "operations": 2288,
+        "pair": 6,
+        "payload": 1341563065,
+        "right_ns": 17365002,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 20783927,
+        "operations": 444,
+        "pair": 7,
+        "payload": 3421904315,
+        "right_ns": 18474719,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 22452429,
+        "operations": 2288,
+        "pair": 7,
+        "payload": 1638275679,
+        "right_ns": 19658880,
+        "rounds": 2288
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11285742,
+        "operations": 72,
+        "pair": 7,
+        "payload": 1044165607,
+        "right_ns": 8519504,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 24282157,
+        "operations": 211076,
+        "pair": 7,
+        "payload": 106347108,
+        "right_ns": 20766725,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3568419,
+        "operations": 9824,
+        "pair": 7,
+        "payload": 3518188492,
+        "right_ns": 3377845,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 22200334,
+        "operations": 211076,
+        "pair": 8,
+        "payload": 3953225118,
+        "right_ns": 20933833,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18372331,
+        "operations": 444,
+        "pair": 8,
+        "payload": 1289909991,
+        "right_ns": 18783107,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 23004760,
+        "operations": 2288,
+        "pair": 8,
+        "payload": 763861887,
+        "right_ns": 17984783,
+        "rounds": 2288
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11521723,
+        "operations": 72,
+        "pair": 8,
+        "payload": 3350038845,
+        "right_ns": 8470291,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3467695,
+        "operations": 9824,
+        "pair": 8,
+        "payload": 1280299126,
+        "right_ns": 3798054,
+        "rounds": 614
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 5462366,
+        "operations": 9824,
+        "pair": 9,
+        "payload": 1014092187,
+        "right_ns": 3372611,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 10965968,
+        "operations": 72,
+        "pair": 9,
+        "payload": 2289849410,
+        "right_ns": 8269694,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 17295562,
+        "operations": 444,
+        "pair": 9,
+        "payload": 2215175462,
+        "right_ns": 16730516,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 23518432,
+        "operations": 2288,
+        "pair": 9,
+        "payload": 2506634346,
+        "right_ns": 17667832,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 24016672,
+        "operations": 211076,
+        "pair": 9,
+        "payload": 3059272060,
+        "right_ns": 21658620,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18995742,
+        "operations": 444,
+        "pair": 10,
+        "payload": 2773897067,
+        "right_ns": 18026480,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11433012,
+        "operations": 72,
+        "pair": 10,
+        "payload": 2257631086,
+        "right_ns": 9182839,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 24393381,
+        "operations": 2288,
+        "pair": 10,
+        "payload": 1356468240,
+        "right_ns": 18685514,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3666933,
+        "operations": 9824,
+        "pair": 10,
+        "payload": 1737762750,
+        "right_ns": 3622522,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 24568021,
+        "operations": 211076,
+        "pair": 10,
+        "payload": 2182057715,
+        "right_ns": 21288230,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12292598,
+        "operations": 72,
+        "pair": 11,
+        "payload": 2791474453,
+        "right_ns": 9424868,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 24393201,
+        "operations": 2288,
+        "pair": 11,
+        "payload": 486917405,
+        "right_ns": 17947057,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3283802,
+        "operations": 9824,
+        "pair": 11,
+        "payload": 3284458214,
+        "right_ns": 3711823,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18150463,
+        "operations": 444,
+        "pair": 11,
+        "payload": 814204989,
+        "right_ns": 18807067,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 30272274,
+        "operations": 211076,
+        "pair": 11,
+        "payload": 1410001538,
+        "right_ns": 20761166,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18287180,
+        "operations": 444,
+        "pair": 12,
+        "payload": 2958327695,
+        "right_ns": 26201398,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11672417,
+        "operations": 72,
+        "pair": 12,
+        "payload": 2910858643,
+        "right_ns": 8378705,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 24169099,
+        "operations": 211076,
+        "pair": 12,
+        "payload": 1092405295,
+        "right_ns": 20986392,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22504456,
+        "operations": 2288,
+        "pair": 12,
+        "payload": 637877905,
+        "right_ns": 20242065,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 5702758,
+        "operations": 9824,
+        "pair": 12,
+        "payload": 696758447,
+        "right_ns": 3386167,
+        "rounds": 614
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 4107589,
+        "operations": 9824,
+        "pair": 13,
+        "payload": 3643410632,
+        "right_ns": 5106722,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18555151,
+        "operations": 444,
+        "pair": 13,
+        "payload": 1021528348,
+        "right_ns": 20250877,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11898533,
+        "operations": 72,
+        "pair": 13,
+        "payload": 1114861638,
+        "right_ns": 8666713,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 23430421,
+        "operations": 211076,
+        "pair": 13,
+        "payload": 3622020921,
+        "right_ns": 20685414,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22388323,
+        "operations": 2288,
+        "pair": 13,
+        "payload": 3074101975,
+        "right_ns": 17189251,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3570223,
+        "operations": 9824,
+        "pair": 14,
+        "payload": 2353104912,
+        "right_ns": 3334008,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 22922698,
+        "operations": 211076,
+        "pair": 14,
+        "payload": 1527054555,
+        "right_ns": 20928916,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 21909593,
+        "operations": 2288,
+        "pair": 14,
+        "payload": 3376057246,
+        "right_ns": 17316030,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18210058,
+        "operations": 444,
+        "pair": 14,
+        "payload": 42095533,
+        "right_ns": 17494331,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12487478,
+        "operations": 72,
+        "pair": 14,
+        "payload": 2377728982,
+        "right_ns": 9863451,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 22860495,
+        "operations": 211076,
+        "pair": 15,
+        "payload": 3010859182,
+        "right_ns": 21157786,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11430888,
+        "operations": 72,
+        "pair": 15,
+        "payload": 2346603637,
+        "right_ns": 8764448,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22725354,
+        "operations": 2288,
+        "pair": 15,
+        "payload": 16035643,
+        "right_ns": 17392894,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18799779,
+        "operations": 444,
+        "pair": 15,
+        "payload": 4052334995,
+        "right_ns": 17725048,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3376474,
+        "operations": 9824,
+        "pair": 15,
+        "payload": 3102477985,
+        "right_ns": 3416238,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18764680,
+        "operations": 444,
+        "pair": 16,
+        "payload": 3822635521,
+        "right_ns": 17962443,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3942055,
+        "operations": 9824,
+        "pair": 16,
+        "payload": 4195056832,
+        "right_ns": 3977484,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11682221,
+        "operations": 72,
+        "pair": 16,
+        "payload": 481785503,
+        "right_ns": 8848343,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 37632751,
+        "operations": 2288,
+        "pair": 16,
+        "payload": 2608732135,
+        "right_ns": 18025343,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 23385524,
+        "operations": 211076,
+        "pair": 16,
+        "payload": 2174274349,
+        "right_ns": 21724698,
+        "rounds": 211076
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 26295818,
+        "operations": 211076,
+        "pair": 17,
+        "payload": 619519987,
+        "right_ns": 22779134,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11588502,
+        "operations": 72,
+        "pair": 17,
+        "payload": 3791948200,
+        "right_ns": 8674084,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18178150,
+        "operations": 444,
+        "pair": 17,
+        "payload": 2669251045,
+        "right_ns": 17366643,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 23254620,
+        "operations": 2288,
+        "pair": 17,
+        "payload": 3284311468,
+        "right_ns": 17413815,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3793962,
+        "operations": 9824,
+        "pair": 17,
+        "payload": 2570240897,
+        "right_ns": 3500856,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11888268,
+        "operations": 72,
+        "pair": 18,
+        "payload": 3125480135,
+        "right_ns": 8993778,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18167096,
+        "operations": 444,
+        "pair": 18,
+        "payload": 3432617639,
+        "right_ns": 18174191,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 23786550,
+        "operations": 2288,
+        "pair": 18,
+        "payload": 527001468,
+        "right_ns": 17913748,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 4139499,
+        "operations": 9824,
+        "pair": 18,
+        "payload": 1105410689,
+        "right_ns": 4555689,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 25648716,
+        "operations": 211076,
+        "pair": 18,
+        "payload": 4181084242,
+        "right_ns": 22251460,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 24753617,
+        "operations": 2288,
+        "pair": 19,
+        "payload": 3148446281,
+        "right_ns": 19301439,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 25077107,
+        "operations": 211076,
+        "pair": 19,
+        "payload": 3102025972,
+        "right_ns": 20874094,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 4344051,
+        "operations": 9824,
+        "pair": 19,
+        "payload": 1242471935,
+        "right_ns": 3292103,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 19770621,
+        "operations": 444,
+        "pair": 19,
+        "payload": 2581215590,
+        "right_ns": 18908131,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11209579,
+        "operations": 72,
+        "pair": 19,
+        "payload": 344317304,
+        "right_ns": 9006698,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 23423351,
+        "operations": 211076,
+        "pair": 20,
+        "payload": 58003258,
+        "right_ns": 20498356,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 25310735,
+        "operations": 2288,
+        "pair": 20,
+        "payload": 4292002221,
+        "right_ns": 16548439,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 17911360,
+        "operations": 444,
+        "pair": 20,
+        "payload": 1164377118,
+        "right_ns": 17654358,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3462527,
+        "operations": 9824,
+        "pair": 20,
+        "payload": 2891721854,
+        "right_ns": 3554829,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11188348,
+        "operations": 72,
+        "pair": 20,
+        "payload": 383913358,
+        "right_ns": 8873260,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 25023788,
+        "operations": 2288,
+        "pair": 21,
+        "payload": 1986407070,
+        "right_ns": 17287407,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 7904144,
+        "operations": 9824,
+        "pair": 21,
+        "payload": 3805614726,
+        "right_ns": 5906702,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 24403497,
+        "operations": 211076,
+        "pair": 21,
+        "payload": 2790610656,
+        "right_ns": 21823335,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12017700,
+        "operations": 72,
+        "pair": 21,
+        "payload": 429447415,
+        "right_ns": 11501293,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18799967,
+        "operations": 444,
+        "pair": 21,
+        "payload": 1111902248,
+        "right_ns": 18750062,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3377491,
+        "operations": 9824,
+        "pair": 22,
+        "payload": 1246062030,
+        "right_ns": 4921262,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12928262,
+        "operations": 72,
+        "pair": 22,
+        "payload": 741010219,
+        "right_ns": 9194667,
+        "rounds": 72
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22053446,
+        "operations": 2288,
+        "pair": 22,
+        "payload": 869821064,
+        "right_ns": 17375088,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18286948,
+        "operations": 444,
+        "pair": 22,
+        "payload": 2323819340,
+        "right_ns": 18184840,
+        "rounds": 111
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 23222933,
+        "operations": 211076,
+        "pair": 22,
+        "payload": 1825993546,
+        "right_ns": 21900949,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18291443,
+        "operations": 444,
+        "pair": 23,
+        "payload": 3289019540,
+        "right_ns": 17169700,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11194558,
+        "operations": 72,
+        "pair": 23,
+        "payload": 208192092,
+        "right_ns": 8309893,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 23053942,
+        "operations": 211076,
+        "pair": 23,
+        "payload": 3603268277,
+        "right_ns": 21275711,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 22805863,
+        "operations": 2288,
+        "pair": 23,
+        "payload": 4230740719,
+        "right_ns": 17001522,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 4954626,
+        "operations": 9824,
+        "pair": 23,
+        "payload": 3824803243,
+        "right_ns": 3415345,
+        "rounds": 614
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 22438298,
+        "operations": 211076,
+        "pair": 24,
+        "payload": 883477315,
+        "right_ns": 21407957,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 22674078,
+        "operations": 2288,
+        "pair": 24,
+        "payload": 3449267179,
+        "right_ns": 17963962,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18490567,
+        "operations": 444,
+        "pair": 24,
+        "payload": 2512486067,
+        "right_ns": 19361533,
+        "rounds": 111
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11523366,
+        "operations": 72,
+        "pair": 24,
+        "payload": 2600742825,
+        "right_ns": 9430948,
+        "rounds": 72
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3444295,
+        "operations": 9824,
+        "pair": 24,
+        "payload": 1173268375,
+        "right_ns": 3548822,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 21960839,
+        "operations": 2288,
+        "pair": 25,
+        "payload": 1832294810,
+        "right_ns": 22519609,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 22064062,
+        "operations": 211076,
+        "pair": 25,
+        "payload": 3413120525,
+        "right_ns": 21512353,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18835576,
+        "operations": 444,
+        "pair": 25,
+        "payload": 3102416788,
+        "right_ns": 18938763,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3521498,
+        "operations": 9824,
+        "pair": 25,
+        "payload": 2362639021,
+        "right_ns": 3784067,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 11795690,
+        "operations": 72,
+        "pair": 25,
+        "payload": 2270329133,
+        "right_ns": 8616768,
+        "rounds": 72
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 13640531,
+        "operations": 72,
+        "pair": 26,
+        "payload": 4124459967,
+        "right_ns": 8506254,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 19038482,
+        "operations": 444,
+        "pair": 26,
+        "payload": 1528217130,
+        "right_ns": 16706819,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3414508,
+        "operations": 9824,
+        "pair": 26,
+        "payload": 675130130,
+        "right_ns": 3447630,
+        "rounds": 614
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 24198321,
+        "operations": 2288,
+        "pair": 26,
+        "payload": 835372062,
+        "right_ns": 18143459,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 22586859,
+        "operations": 211076,
+        "pair": 26,
+        "payload": 4197487544,
+        "right_ns": 21060321,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "left",
+        "left_ns": 29462110,
+        "operations": 2288,
+        "pair": 27,
+        "payload": 4108683903,
+        "right_ns": 18009580,
+        "rounds": 2288
+      },
+      {
+        "case": "grow_65536",
+        "first": "right",
+        "left_ns": 18924325,
+        "operations": 444,
+        "pair": 27,
+        "payload": 776609531,
+        "right_ns": 17540300,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "right",
+        "left_ns": 3681931,
+        "operations": 9824,
+        "pair": 27,
+        "payload": 2028104606,
+        "right_ns": 3899028,
+        "rounds": 614
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11255888,
+        "operations": 72,
+        "pair": 27,
+        "payload": 4009157106,
+        "right_ns": 8698991,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 23795754,
+        "operations": 211076,
+        "pair": 27,
+        "payload": 3064134891,
+        "right_ns": 20511285,
+        "rounds": 211076
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3769396,
+        "operations": 9824,
+        "pair": 28,
+        "payload": 248150007,
+        "right_ns": 3563943,
+        "rounds": 614
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 19112127,
+        "operations": 444,
+        "pair": 28,
+        "payload": 3729912519,
+        "right_ns": 20825249,
+        "rounds": 111
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 26065460,
+        "operations": 2288,
+        "pair": 28,
+        "payload": 2161150760,
+        "right_ns": 18389874,
+        "rounds": 2288
+      },
+      {
+        "case": "build_32",
+        "first": "left",
+        "left_ns": 22492308,
+        "operations": 211076,
+        "pair": 28,
+        "payload": 3865550850,
+        "right_ns": 21740411,
+        "rounds": 211076
+      },
+      {
+        "case": "build_65536",
+        "first": "right",
+        "left_ns": 11692548,
+        "operations": 72,
+        "pair": 28,
+        "payload": 997145234,
+        "right_ns": 9960094,
+        "rounds": 72
+      },
+      {
+        "case": "build_32",
+        "first": "right",
+        "left_ns": 29005903,
+        "operations": 211076,
+        "pair": 29,
+        "payload": 839760460,
+        "right_ns": 21770005,
+        "rounds": 211076
+      },
+      {
+        "case": "build_4096",
+        "first": "right",
+        "left_ns": 25138088,
+        "operations": 2288,
+        "pair": 29,
+        "payload": 3097936558,
+        "right_ns": 17791586,
+        "rounds": 2288
+      },
+      {
+        "case": "build_65536",
+        "first": "left",
+        "left_ns": 12803848,
+        "operations": 72,
+        "pair": 29,
+        "payload": 2683444390,
+        "right_ns": 9332712,
+        "rounds": 72
+      },
+      {
+        "case": "grow_65536",
+        "first": "left",
+        "left_ns": 18554513,
+        "operations": 444,
+        "pair": 29,
+        "payload": 815614364,
+        "right_ns": 17269439,
+        "rounds": 111
+      },
+      {
+        "case": "grow_4096",
+        "first": "left",
+        "left_ns": 3276753,
+        "operations": 9824,
+        "pair": 29,
+        "payload": 416587661,
+        "right_ns": 3588442,
+        "rounds": 614
+      }
+    ],
+    "sha256": "ba1db02f71298de3e8547d1eeddb2e1096c877640f6591a67462b5b2b043cbcd"
+  },
+  "seed": 5586313682525937901
+}

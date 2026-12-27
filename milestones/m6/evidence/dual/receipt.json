@@ -1,0 +1,83 @@
+{
+  "annotations_erased_object": "f5347c1e2c217e4b04d53315a21f71639e4e2b38026050f151b6ef72851b2dfd",
+  "artifacts": {
+    "Checked.lean": "f6a12a98688b4365345e7f47bc15abb42621db0fa961d60749f16566b5b66f43",
+    "ir.json": "9beb89317fae536a991f47220357b8a0c1913a26b1de6777998900493c2dfdb4",
+    "obligations.json": "0479ecb75ef35989af25bd90d86aa669cb5dad6d5684ef258409bdfdd0199403",
+    "unit.o": "f5347c1e2c217e4b04d53315a21f71639e4e2b38026050f151b6ef72851b2dfd"
+  },
+  "attempts": [
+    {
+      "proof": "5520c4d4037e0c4bf035d2351308688576d6a4b65c9fb2748e3294f35ec752bf",
+      "status": "accepted",
+      "strategy": "supplied"
+    }
+  ],
+  "axioms": {
+    "Project.checked_pop_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_pop_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_push_left": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_push_right": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_pop_left": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_pop_right": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_push_left": [
+      "propext"
+    ],
+    "Project.possible_push_right": [
+      "propext"
+    ]
+  },
+  "contract": "2c84eb86e84545b8e1fa47d69772266a64b453dc2315ea5c2efc1dc6f15cf566",
+  "functions": 4,
+  "inputs": {
+    "Proof.lean": "5520c4d4037e0c4bf035d2351308688576d6a4b65c9fb2748e3294f35ec752bf",
+    "Spec.lean": "79f798ec1ae24b9b8de6e82a4ba95cfc0ff8804ce44a29c561b308f26660e51a",
+    "unit.c": "f1b793efbfa602996f292cd51922e5758e0962f445d474a37c7631041c00f821"
+  },
+  "preprocessed": "b2b09b1665fdb422d8c12769d1781149f6a491cba5704db3e1e04aa88a23e030",
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "46efbc6e6fda0ed20a90460326f2bd5454c64fc7ea2ef2479d8efc1bc8ad4f36"
+}

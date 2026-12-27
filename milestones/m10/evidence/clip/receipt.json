@@ -1,0 +1,206 @@
+{
+  "annotations_erased_object": "e142cafd87185a9ab5a603cce87fd08f0868afadd6262b5dfa3bb772b3badd1a",
+  "artifacts": {
+    "Checked.lean": "df8fcb15c0041f962f58d12af63d331458b9df27847b08fa7cb3acd017d4cc52",
+    "ir.json": "9adae7599e67f7c2fd43777f70c8d62c51ac73d71b023617bf48cc9d856c0870",
+    "launcher.c": "5b37f2aec9f9d73eaae04d02471776088cf64ecb3a7548776b118149ce6895bb",
+    "launcher.o": "a9105ed70f2961688846c8bac9c799b3a4a80871326398a1472e81f20e8fd43e",
+    "obligations.json": "4f6b59ad04fecd69350d0b52a7ac512fd946aa8934cae41e40df2e771dc9b5ef",
+    "unit.o": "e142cafd87185a9ab5a603cce87fd08f0868afadd6262b5dfa3bb772b3badd1a"
+  },
+  "axioms": {
+    "FJ.Kernel.closable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.commute": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.correct": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.diamond": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.event_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.event_cost": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.history_closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.history_progress": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.invariants": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.joined_total": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.Kernel.live_child": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.closed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.coverage": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.cut_arithmetic": [
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.exclusive": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.life_safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.plan_denied": [
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.plan_spec": [
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.plan_success": [
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.reduction": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.released": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "FJ.safe_bytes": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.Clip.proved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.F_clip_chunk.exact_run": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.F_clip_chunk.step_exact": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_clip_chunk": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.parallel_clip_checked": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_clip_chunk": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "base": "d51232d38eb6ae2a0b37987f1ddabbd88cc8c1ffe8620d72b6cb2ee3a55e5b9e",
+  "inputs": {
+    "Goal.lean": "865e3ed289d46f2847482149c52babb0cb996dd46dc10ea3604c03c31d74a3aa",
+    "Parallel.lean": "83e73839ebbb9602f3cdf182dd5abad39ed019695c848a63d85de1397392596e",
+    "Proof.lean": "17f205d6a8109fb8e9eb27a32e91facd7e38fdf89809d89ff5d0532cf66463ae",
+    "Spec.lean": "d3f6765dba146fcdb2c501268ced29e4b8ed3d15c73aecbe8e30436a34ed48f4",
+    "contract.lock": "44626fc1cf26ef800d5f661af5411fdb2028b917a7ccb025e50310e3642c76ae",
+    "fork.json": "20c466c8952b6abfc6c6b213ad94368f515965f9740faa36c1426829446525d8",
+    "fork.lock": "a6782f33f01e84984d4dcb0307eac929f81c2633b2225691f6f3ea6dbb635210",
+    "unit.c": "90535bddd44cc5b87e496850520e6848391fa9e8e9c999650de37fdf93b7f7b2"
+  },
+  "preprocessed": "f092363d36a263cfbf1162024469ebb6c601d24f4342ac5b297ed0d54f737e54",
+  "profile": {
+    "access": [
+      "shared-read",
+      "exclusive-write",
+      "length",
+      "scalar"
+    ],
+    "entry": "parallel_clip",
+    "fallback": "caller-suffix",
+    "partition": "balanced-prefix",
+    "reduce": "sum",
+    "schema": 1,
+    "worker": "clip_chunk"
+  },
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "launcher_flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-pthread",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DmaxHeartbeats=4800000",
+      "-DmaxRecDepth=4096",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "trusted_launch_template": "e589394440822566a9ea325aeeef676b3f6e755c37f715aca16fc0f412cdf2d4",
+  "verifier": "3ea96f9d448c32d86d12b431bcb6eecbccdcd73ce391cb0adb6bc489db51d8e4"
+}

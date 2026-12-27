@@ -1,0 +1,58 @@
+{
+  "annotations_erased_object": "e95316634b7ac6a816d60cc8fe2f0ac8c0dac64ee7a39b15f9e1a7f50c8b36b1",
+  "artifacts": {
+    "Checked.lean": "ca428f4a2cb0d6eb7e03989c2bd873a6159a69d18a7ebfe9bd4a3534acb5c27d",
+    "ir.json": "e74a11e1abc755d31729fec2d1f533f1a77ec56d10d8b6643516f2dc268758fc",
+    "obligations.json": "f68f804f71065daa221a560334a809f5649ed559b2ee5be2e94578f15974edcd",
+    "unit.o": "e95316634b7ac6a816d60cc8fe2f0ac8c0dac64ee7a39b15f9e1a7f50c8b36b1"
+  },
+  "attempts": [
+    {
+      "proof": "0f9bc177b5e9f793efc7f6a6916298a253423d94ef011261808107fceeea09c9",
+      "status": "accepted",
+      "strategy": "supplied"
+    }
+  ],
+  "axioms": {
+    "Project.checked_lower_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_lower_bound": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "contract": "a95c3613804614a35f6a7a38fdf9556b778288cbfa988b53db165c51132c6d27",
+  "functions": 1,
+  "inputs": {
+    "Proof.lean": "0f9bc177b5e9f793efc7f6a6916298a253423d94ef011261808107fceeea09c9",
+    "Spec.lean": "1f79ed86cfc728ef65c3b0ff72cddca5713d9b8af51c48ff189670d997b8778e",
+    "unit.c": "ac0c2c19dd029491c7ae04fafb46bb91f5cc1cad924d49168ea42105868e3c97"
+  },
+  "preprocessed": "801b70b4816fa0e597f41dc2034a73f23258eab5052524032d3f7d9a79e1983a",
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "46efbc6e6fda0ed20a90460326f2bd5454c64fc7ea2ef2479d8efc1bc8ad4f36"
+}

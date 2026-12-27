@@ -1,0 +1,28 @@
+{
+  "before": {
+    "authority.json": "bab43bd2a792c58c13e7b10a63234873b8723714861f116644d215cfa4601269",
+    "clv.py": "d2ec6f817bdabf5078dae2edb1f072db4a3baf628d49abe7b5fc0a45f3fd1680",
+    "core/Heap.lean": "6a7852f09400b4ef61f5195bd21e9cb63a937a7d76692d42841a8cbeeb930399",
+    "core/Semantics.lean": "288fc53f6980999a7f45fe802ecf05ec9fd0f1568f89feda6e700eb57b6e697c",
+    "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core/emit.py": "1c571cfeabb8399cca1857cb6fbf9eb3254af9705ab485e5aaf4a12c99b1130e",
+    "core/frontend.py": "1860d637e643cb47393bb435ce00ce49e05a56b1201fedc211e40afc6a28f4e0",
+    "core/ir.py": "d7e692da9b729c2b9029186b9872dfbfb44cc94f6d28ef28965db85c7ae01d0c",
+    "core/owned.py": "eec6811adc1d701b03ace87b24766f3e339389815b75a40615d4c641a33af167",
+    "lean-toolchain": "42779d67b81608af8a12aa4328d2ab47ca201925b3b2bd68369587b5340bb434",
+    "runtime/allocator.c": "d3446ec4c4b294132f548a2683ee7ff29758d7c95295b964992f40e568a05e54"
+  },
+  "after": {
+    "authority.json": "bab43bd2a792c58c13e7b10a63234873b8723714861f116644d215cfa4601269",
+    "clv.py": "d2ec6f817bdabf5078dae2edb1f072db4a3baf628d49abe7b5fc0a45f3fd1680",
+    "core/Heap.lean": "6a7852f09400b4ef61f5195bd21e9cb63a937a7d76692d42841a8cbeeb930399",
+    "core/Semantics.lean": "288fc53f6980999a7f45fe802ecf05ec9fd0f1568f89feda6e700eb57b6e697c",
+    "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core/emit.py": "1c571cfeabb8399cca1857cb6fbf9eb3254af9705ab485e5aaf4a12c99b1130e",
+    "core/frontend.py": "1860d637e643cb47393bb435ce00ce49e05a56b1201fedc211e40afc6a28f4e0",
+    "core/ir.py": "d7e692da9b729c2b9029186b9872dfbfb44cc94f6d28ef28965db85c7ae01d0c",
+    "core/owned.py": "eec6811adc1d701b03ace87b24766f3e339389815b75a40615d4c641a33af167",
+    "lean-toolchain": "42779d67b81608af8a12aa4328d2ab47ca201925b3b2bd68369587b5340bb434",
+    "runtime/allocator.c": "d3446ec4c4b294132f548a2683ee7ff29758d7c95295b964992f40e568a05e54"
+  }
+}

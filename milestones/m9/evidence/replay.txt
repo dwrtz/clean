@@ -1,0 +1,26 @@
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.563s
+
+OK
+replay OK | fixtures/min | 1 functions | 2 audited declarations | 2 attempt(s) | object a6cd448c221e6746
+replay OK | fixtures/fill | 1 functions | 2 audited declarations | 1 attempt(s) | object cacc5038bc19d3de
+replay OK | fixtures/probe | 2 functions | 5 audited declarations | 1 attempt(s) | object c0ed6643dd56828d
+replay OK | fixtures/pair | 2 functions | 6 audited declarations | 1 attempt(s) | object 84c18049eddb86e3
+replay OK | projects/table | 3 functions | 8 audited declarations | 1 attempt(s) | object 0d68cbf811479333
+Rollback, retry and lookup bound checked
+8 negated claims checked by Lean
+Allocation failure demo reproduced
+stress reproduced
+mutations reproduced
+differential reproduced
+{"identical_runners": true, "m9_receipt": true, "replayed": true, "runs": 80, "status": "pass", "workloads": 40}
+verify OK | ../C-Lean-M8/fixtures/min | 1 functions | 2 audited declarations | 2 attempt(s) | object a6cd448c221e6746
+verify OK | ../C-Lean-M8/fixtures/fill | 1 functions | 2 audited declarations | 1 attempt(s) | object cacc5038bc19d3de
+verify OK | ../C-Lean-M8/fixtures/probe | 2 functions | 5 audited declarations | 1 attempt(s) | object c0ed6643dd56828d
+verify OK | ../C-Lean-M8/fixtures/pair | 2 functions | 6 audited declarations | 1 attempt(s) | object 84c18049eddb86e3
+verify OK | ../C-Lean-M8/projects/table | 3 functions | 8 audited declarations | 1 attempt(s) | object 76c7804109dd561c
+M8 compatibility reproduced
+PASS | 5 units | authority d51232d38eb6
+
+The absolute historical source path above is displayed as ../C-Lean-M8/ for portability.

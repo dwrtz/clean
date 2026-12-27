@@ -1,0 +1,12 @@
+{
+  "diagnostic": "Checked.lean:14:37: error: Type mismatch\n  copy_invariant\nhas type\n  HasCopyInvariant\nbut is expected to have type\n  candidate.release = true",
+  "proof": "dc2443856a99bf6aa436dfd775edeade491a7b65b52b973ac8ee0d2ad1ed5a42",
+  "source": "0a4184b3106f83053404b12e635c45fdec8e63e32cb587d5acefc460865fe98c",
+  "status": "rejected",
+  "term": {
+    "cutoff": 0,
+    "mask": false,
+    "release": false,
+    "split": false
+  }
+}

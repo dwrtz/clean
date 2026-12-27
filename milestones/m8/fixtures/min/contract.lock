@@ -1,0 +1,22 @@
+{
+  "functions": [
+    {
+      "contract": "Demo.minimum",
+      "name": "smaller",
+      "params": [
+        {
+          "name": "a",
+          "type": "u64"
+        },
+        {
+          "name": "b",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1,
+  "spec_sha256": "50b8d79a1e670b111150ba5da0f029615b79868375bbc264eb57b610b25ca028"
+}

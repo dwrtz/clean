@@ -1,0 +1,60 @@
+{
+  "lower_bound": [
+    {
+      "byte": 182,
+      "check": "finite evaluation",
+      "column": 5,
+      "line": 9,
+      "op": "while",
+      "path": "body[2]"
+    },
+    {
+      "byte": 221,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 22,
+      "line": 10,
+      "op": "+",
+      "path": "body[2].body[0].value"
+    },
+    {
+      "byte": 226,
+      "check": "divisor ≠ 0",
+      "column": 27,
+      "line": 10,
+      "op": "/",
+      "path": "body[2].body[0].value.b"
+    },
+    {
+      "byte": 227,
+      "check": "rhs ≤ lhs",
+      "column": 28,
+      "line": 10,
+      "op": "-",
+      "path": "body[2].body[0].value.b.a"
+    },
+    {
+      "byte": 253,
+      "check": "index < length",
+      "column": 13,
+      "line": 11,
+      "op": "load",
+      "path": "body[2].body[1].cond.a"
+    },
+    {
+      "byte": 285,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 18,
+      "line": 12,
+      "op": "+",
+      "path": "body[2].body[1].yes[0].value"
+    },
+    {
+      "byte": 339,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 16,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ]
+}

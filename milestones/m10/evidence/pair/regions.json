@@ -1,0 +1,16 @@
+{
+  "drop": {
+    "permit_order": [],
+    "slots": {}
+  },
+  "replace": {
+    "permit_order": [
+      "p",
+      "q"
+    ],
+    "slots": {
+      "p": "s.a",
+      "q": "s.b"
+    }
+  }
+}

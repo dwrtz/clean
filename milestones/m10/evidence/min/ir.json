@@ -1,0 +1,68 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 114,
+          "cond": {
+            "a": {
+              "at": 118,
+              "name": "a",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 118,
+            "b": {
+              "at": 123,
+              "name": "b",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": "<=",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 126,
+              "op": "return",
+              "value": {
+                "at": 133,
+                "name": "a",
+                "op": "get",
+                "type": "u64"
+              }
+            }
+          ]
+        },
+        {
+          "at": 140,
+          "op": "return",
+          "value": {
+            "at": 147,
+            "name": "b",
+            "op": "get",
+            "type": "u64"
+          }
+        }
+      ],
+      "contract": "Demo.minimum",
+      "locals": [],
+      "name": "smaller",
+      "params": [
+        {
+          "name": "a",
+          "type": "u64"
+        },
+        {
+          "name": "b",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1
+}

@@ -1,0 +1,243 @@
+{
+  "analysis": {
+    "by_case": {
+      "build_32": {
+        "left_ns": 115.65871354820706,
+        "lower": null,
+        "right_ns": 109.90535323938423,
+        "score": 1.0523483173407528,
+        "upper": null
+      },
+      "build_4096": {
+        "left_ns": 10142.309829059828,
+        "lower": null,
+        "right_ns": 7704.668803418804,
+        "score": 1.3163849203432816,
+        "upper": null
+      },
+      "build_65536": {
+        "left_ns": 276551.6666666667,
+        "lower": null,
+        "right_ns": 122460.95238095238,
+        "score": 2.258284467740932,
+        "upper": null
+      },
+      "grow_4096": {
+        "left_ns": 370.6046626984127,
+        "lower": null,
+        "right_ns": 434.20188492063494,
+        "score": 0.8535307550913862,
+        "upper": null
+      },
+      "grow_65536": {
+        "left_ns": 48688.0,
+        "lower": null,
+        "right_ns": 37383.78333333333,
+        "score": 1.30238289597049,
+        "upper": null
+      }
+    },
+    "diagnostics": {
+      "batches_under_10ms": 30,
+      "by_case": {
+        "build_32": {
+          "first_half": 1.000802855207556,
+          "half_shift": 0.0883238599699685,
+          "lag1": null,
+          "last_half": 1.0891976264484529,
+          "left_first": 1.0354057769710021,
+          "order_shift": -0.04938667526558049,
+          "right_first": 1.0891976264484529
+        },
+        "build_4096": {
+          "first_half": 1.4931913391325562,
+          "half_shift": -0.19029089517152098,
+          "lag1": null,
+          "last_half": 1.20905062254666,
+          "left_first": 1.3705315475030657,
+          "order_shift": 0.1335601024018942,
+          "right_first": 1.20905062254666
+        },
+        "build_65536": {
+          "first_half": 1.3113047270126028,
+          "half_shift": -0.07009180100784451,
+          "lag1": null,
+          "last_half": 1.2193930170261895,
+          "left_first": 1.2637163489227223,
+          "order_shift": -0.6972644244280621,
+          "right_first": 4.174323901428726
+        },
+        "grow_4096": {
+          "first_half": 0.986572205650114,
+          "half_shift": -0.061252442121210504,
+          "lag1": null,
+          "last_half": 0.9261422487251355,
+          "left_first": 0.8152476961138387,
+          "order_shift": -0.11973814256281545,
+          "right_first": 0.9261422487251355
+        },
+        "grow_65536": {
+          "first_half": 1.008377723679539,
+          "half_shift": 0.2957603221351157,
+          "lag1": null,
+          "last_half": 1.3066158440688742,
+          "left_first": 1.3066158440688742,
+          "order_shift": 0.004855425408566427,
+          "right_first": 1.3003023231303292
+        }
+      },
+      "half_drift": 0.2957603221351157,
+      "lag1_abs": 0.0,
+      "order_drift": 0.6972644244280621,
+      "weighted": {
+        "first_half": 1.1596634716560823,
+        "half_shift": 0.007592126949050204,
+        "lag1": null,
+        "last_half": 1.1684677839510715
+      }
+    },
+    "left_ns": 680.3992840747313,
+    "lower": null,
+    "pairs": 3,
+    "resamples": 0,
+    "right_ns": 473.85889296826093,
+    "score": 1.4358689773926105,
+    "upper": null,
+    "weights": [
+      0.82,
+      0.01,
+      0.001,
+      0.166,
+      0.003
+    ],
+    "worst_slowdown": 1.171603945182891,
+    "worst_upper": null
+  },
+  "attempts": [
+    {
+      "binding": "42453ba7ae52ebcd32b28f11b3d1d693a01c9a30c0563a76ab0a19376f053e6d",
+      "code_key": "ba2b8b37c7653670449150ef6eae8f479c0f19fa68d7ed583475fb9fb5d2f6ba",
+      "invariant": "fun i k cap => i \u2264 k \u2227 k \u2264 cap \u2227 cap \u2264 maxCap",
+      "proof": "a4f5baee79a99e7289ddab2be48bee78e229ff61c33e667f719a1da831c6cad8",
+      "status": "checked"
+    }
+  ],
+  "audit": {
+    "candidate_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "failed_command": [
+      "Quot.sound",
+      "propext"
+    ],
+    "incumbent_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "no_memory": [
+      "Quot.sound",
+      "propext"
+    ],
+    "oversized_push": [
+      "Quot.sound",
+      "propext"
+    ],
+    "peak_payload": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_history": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_reply": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "teardown": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "build": {
+    "annotation_erasure_identical": true,
+    "asan_ubsan": true,
+    "externals": [
+      "alloc32",
+      "memcpy",
+      "release32"
+    ],
+    "leak_sanitizer": false,
+    "libc": {
+      "max_length": 220000,
+      "passed_reuse": true,
+      "status": "pass"
+    },
+    "libc_binary": "5b69d3ca5e81e4bd367e43ef2b663dc4769a586cbf8b070c5c3429cd15d930d8",
+    "native": {
+      "allocations": 7283,
+      "empty_pops": 2871,
+      "failure_counts": {
+        "push": 1687,
+        "reserve": 949,
+        "resize": 989
+      },
+      "injected_failures": 3625,
+      "live_blocks": 0,
+      "operation_counts": {
+        "destroy": 2996,
+        "init": 4,
+        "pop": 13600,
+        "push": 19162,
+        "reserve": 11551,
+        "resize": 10983
+      },
+      "operations": 58296,
+      "oversize_rejections": 16,
+      "owners": 4,
+      "peak_blocks": 5,
+      "random_steps": 50000,
+      "releases": 7283,
+      "seed": 1295187969,
+      "status": "pass"
+    },
+    "native_binary": "03a93b2eb8bc9e4032ffa49758a076bf3db40e62dfa06ef97b4eff0292c7f3e6",
+    "object": "ce5a894ff6c4d0304e4bc151041d40a46b922e5485bb653f06cc0f424b29d61a",
+    "preprocessed": "fcc25bd45208699cffdd9d4ad500170a6b49b0c85e604e2de0099d50b985e255",
+    "runner": "743ff5379834ac1f7c31d6e25208727a96c178b6f1ab59d0ad24101b79f5b6ce",
+    "source": "39a55432aed92cd896e2acfe82c9e82211b45f35dceda49769b6d8faf5f42c4e",
+    "text_bytes": 705
+  },
+  "gene": [
+    1024,
+    true,
+    true
+  ],
+  "index": 8,
+  "samples": "960bea8e7effd881f40e794497f5119a67b8b36b5f8acbf9934197b3a064f525",
+  "source": "39a55432aed92cd896e2acfe82c9e82211b45f35dceda49769b6d8faf5f42c4e",
+  "status": "screened",
+  "term": {
+    "copy_step": 1,
+    "cutoff": 1024,
+    "destroy_frees": 1,
+    "early": false,
+    "factor": 2,
+    "fill_step": 1,
+    "init_cap": 0,
+    "init_len": 0,
+    "initial": 4,
+    "oom_success": false,
+    "pop_empty": false,
+    "refuse": false,
+    "reserve_frees": 1,
+    "tail": false
+  }
+}

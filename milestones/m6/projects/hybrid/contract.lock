@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "contract": "Sorted.lower_bound",
+      "name": "lower_bound",
+      "params": [
+        {
+          "name": "keys",
+          "type": "ro"
+        },
+        {
+          "name": "n",
+          "type": "u64"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1,
+  "spec_sha256": "1f79ed86cfc728ef65c3b0ff72cddca5713d9b8af51c48ff189670d997b8778e"
+}

@@ -1,0 +1,16 @@
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.035s
+
+OK
+replay OK 26 M13 checks a0466f740db8e0335aecde785eaaff99553e8f29822b7f220385d5ac20bf47c7
+Reproduced compare
+Example passed from source and bound objects
+Reproduced stress
+Reproduced mutations
+run {"dispatch_sha256": "6a450fc5e9cf1fc4c91c8fe05f1493e009b6e71ead32ebc3a633a256bf0121c7", "identical_runner": true, "recorded_cases": 270, "replayed": true, "requests": 214990848, "rounds": 9, "runs": 27, "status": "pass"}
+repeat {"identical_runner": true, "recorded_cases": 270, "replayed": true, "requests": 429981696, "rounds": 9, "runs": 2, "status": "pass"}
+confirm {"recorded_cases": 3, "replayed": true, "requests": 21233664, "rounds": 27, "runs": 2, "status": "pass"}
+clock {"replayed": true, "requests": 3538944, "rounds": 27, "status": "pass"}
+Viewer reproduced all 4,860 measured trials
+PASS | M9 + M11 + M12 + M13 | 2f20acfe4d2f9c321189d1b184406432748e2631af8547fe5d43dbe1b390dfd4

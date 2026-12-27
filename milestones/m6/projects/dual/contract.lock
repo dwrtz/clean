@@ -1,0 +1,87 @@
+{
+  "functions": [
+    {
+      "contract": "Dual.push_left",
+      "name": "push_left",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Dual.push_right",
+      "name": "push_right",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Dual.pop_left",
+      "name": "pop_left",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Dual.pop_right",
+      "name": "pop_right",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "data",
+        "type": "rw"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      },
+      {
+        "name": "left",
+        "type": "u64"
+      },
+      {
+        "name": "right",
+        "type": "u64"
+      }
+    ],
+    "name": "Dual"
+  },
+  "schema": 1,
+  "spec_sha256": "79f798ec1ae24b9b8de6e82a4ba95cfc0ff8804ce44a29c561b308f26660e51a"
+}

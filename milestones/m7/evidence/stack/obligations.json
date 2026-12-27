@@ -1,0 +1,160 @@
+{
+  "destroy": [
+    {
+      "byte": 972,
+      "check": "release live generation exactly once or accept null",
+      "column": 5,
+      "line": 48,
+      "op": "free",
+      "path": "body[0]"
+    },
+    {
+      "byte": 994,
+      "check": "no live block may be discarded",
+      "column": 5,
+      "line": 49,
+      "op": "clear",
+      "path": "body[1]"
+    },
+    {
+      "byte": 1043,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 5,
+      "line": 52,
+      "op": "return",
+      "path": "body[4]"
+    }
+  ],
+  "pop": [
+    {
+      "byte": 822,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 9,
+      "line": 39,
+      "op": "return",
+      "path": "body[0].yes[0]"
+    },
+    {
+      "byte": 849,
+      "check": "rhs ≤ lhs",
+      "column": 14,
+      "line": 40,
+      "op": "-",
+      "path": "body[1].value"
+    },
+    {
+      "byte": 865,
+      "check": "live writable region and index < length",
+      "column": 5,
+      "line": 41,
+      "op": "store",
+      "path": "body[2]"
+    },
+    {
+      "byte": 874,
+      "check": "valid generation and index < length",
+      "column": 14,
+      "line": 41,
+      "op": "load",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 895,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 5,
+      "line": 42,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ],
+  "push": [
+    {
+      "byte": 383,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 13,
+      "line": 18,
+      "op": "return",
+      "path": "body[0].yes[0].yes[0]"
+    },
+    {
+      "byte": 460,
+      "check": "product ≤ UINT64_MAX",
+      "column": 17,
+      "line": 21,
+      "op": "*",
+      "path": "body[0].yes[2].yes[0].value"
+    },
+    {
+      "byte": 480,
+      "check": "positive representable word count, success and denial",
+      "column": 9,
+      "line": 22,
+      "op": "alloc",
+      "path": "body[0].yes[3]"
+    },
+    {
+      "byte": 517,
+      "check": "unconsumed allocation result",
+      "column": 13,
+      "line": 23,
+      "op": "null",
+      "path": "body[0].yes[4].cond"
+    },
+    {
+      "byte": 537,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 13,
+      "line": 24,
+      "op": "return",
+      "path": "body[0].yes[4].yes[0]"
+    },
+    {
+      "byte": 559,
+      "check": "live distinct source/destination, both extents cover count",
+      "column": 9,
+      "line": 25,
+      "op": "copy",
+      "path": "body[0].yes[5]"
+    },
+    {
+      "byte": 596,
+      "check": "release live generation exactly once or accept null",
+      "column": 9,
+      "line": 26,
+      "op": "free",
+      "path": "body[0].yes[6]"
+    },
+    {
+      "byte": 622,
+      "check": "install fresh live block only in vacant slot, consume temporary",
+      "column": 9,
+      "line": 27,
+      "op": "move",
+      "path": "body[0].yes[7]"
+    },
+    {
+      "byte": 665,
+      "check": "live writable region and index < length",
+      "column": 5,
+      "line": 30,
+      "op": "store",
+      "path": "body[1]"
+    },
+    {
+      "byte": 699,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 14,
+      "line": 31,
+      "op": "+",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 715,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 5,
+      "line": 32,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ]
+}

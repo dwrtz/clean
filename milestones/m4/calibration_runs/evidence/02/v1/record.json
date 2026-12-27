@@ -1,0 +1,253 @@
+{
+  "analysis": {
+    "by_case": {
+      "build_32": {
+        "left_ns": 107.311589518145,
+        "lower": null,
+        "right_ns": 104.25211188690632,
+        "score": 1.0293469127470303,
+        "upper": null
+      },
+      "build_4096": {
+        "left_ns": 10331.518518518518,
+        "lower": null,
+        "right_ns": 10586.567901234568,
+        "score": 0.9759082088647155,
+        "upper": null
+      },
+      "build_65536": {
+        "left_ns": 162097.0,
+        "lower": null,
+        "right_ns": 152348.61904761905,
+        "score": 1.0639873273110139,
+        "upper": null
+      },
+      "grow_4096": {
+        "left_ns": 361.3253205128205,
+        "lower": null,
+        "right_ns": 399.84455128205127,
+        "score": 0.9036644849961724,
+        "upper": null
+      },
+      "grow_65536": {
+        "left_ns": 40479.39166666667,
+        "lower": null,
+        "right_ns": 44181.85,
+        "score": 0.9161995630935932,
+        "upper": null
+      }
+    },
+    "diagnostics": {
+      "batches_under_10ms": 30,
+      "by_case": {
+        "build_32": {
+          "first_half": 1.0801891498234202,
+          "half_shift": -0.05587704206297972,
+          "lag1": null,
+          "last_half": 1.0198313752627626,
+          "left_first": 0.9872400959431368,
+          "order_shift": -0.06080280869529009,
+          "right_first": 1.051153160468556
+        },
+        "build_4096": {
+          "first_half": 0.8516239441327961,
+          "half_shift": 0.2842764251194656,
+          "lag1": null,
+          "last_half": 1.0937205545170068,
+          "left_first": 0.8516239441327961,
+          "order_shift": -0.1834911679425324,
+          "right_first": 1.0430064081325907
+        },
+        "build_65536": {
+          "first_half": 1.0333437553484537,
+          "half_shift": 0.09584348171947266,
+          "lag1": null,
+          "last_half": 1.1323830186741244,
+          "left_first": 1.0843338786987862,
+          "order_shift": 0.06103658260850886,
+          "right_first": 1.021957109181855
+        },
+        "grow_4096": {
+          "first_half": 0.9458562499745182,
+          "half_shift": 0.04056927164628665,
+          "lag1": null,
+          "last_half": 0.9842289491180726,
+          "left_first": 0.9633057300061134,
+          "order_shift": 0.18364999737185794,
+          "right_first": 0.8138433930173695
+        },
+        "grow_65536": {
+          "first_half": 0.9259253455732394,
+          "half_shift": -0.062154764784122074,
+          "lag1": null,
+          "last_half": 0.8683746735114777,
+          "left_first": 0.8683746735114777,
+          "order_shift": -0.07991362253563461,
+          "right_first": 0.9437969029653518
+        }
+      },
+      "half_drift": 0.2842764251194656,
+      "lag1_abs": 0.0,
+      "order_drift": 0.18364999737185794,
+      "weighted": {
+        "first_half": 0.96792643406431,
+        "half_shift": 0.05518963257165055,
+        "lag1": null,
+        "last_half": 1.0213459383167072
+      }
+    },
+    "left_ns": 534.8258667951923,
+    "lower": null,
+    "pairs": 3,
+    "resamples": 0,
+    "right_ns": 542.6207753200484,
+    "score": 0.9856347031308218,
+    "upper": null,
+    "weights": [
+      0.82,
+      0.01,
+      0.001,
+      0.166,
+      0.003
+    ],
+    "worst_slowdown": 1.1066054012338835,
+    "worst_upper": null
+  },
+  "attempts": [
+    {
+      "binding": "0971dbb08ecabefdc7b7e1f698e6889876256cb3f1efed516b83d8e8e7e29c75",
+      "code_key": "51be1e286d383b85aed84fe37ac7595e3bddec8a94d71f33fdde7cb05d668976",
+      "diagnostic": "Checked.lean:10:29: error: omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  c \u2265 0\n  b \u2265 0\n  b - c \u2265 0\n  a \u2265 0\n  a - b \u2265 1\nwhere\n a := \u2191k\u271d\n b := \u2191i\u271d\n c := \u2191cap\u271d",
+      "goal": "destination capacity or index bound",
+      "invariant": "fun i k _ => i \u2264 k",
+      "object": "bed2d4e463029c00fca62ffd0909156bf64ae6c5a23fb3996c901c0dabe792b5",
+      "proof": "4dc572442ada2eca13701bad43caad759b9f374cf278f1aa77eba4b3f61abcee",
+      "status": "open"
+    },
+    {
+      "binding": "5358b0eff8e45bb84a8170bb03def69bc62cf35d804abc64768a018479364daa",
+      "code_key": "51be1e286d383b85aed84fe37ac7595e3bddec8a94d71f33fdde7cb05d668976",
+      "invariant": "fun i k cap => i \u2264 k \u2227 k \u2264 cap \u2227 cap \u2264 maxCap",
+      "proof": "7aba1e24197837d923d02b973e6df33a93839479d78dfb223d7603c86c07fc26",
+      "status": "checked"
+    }
+  ],
+  "audit": {
+    "candidate_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "failed_command": [
+      "Quot.sound",
+      "propext"
+    ],
+    "incumbent_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "no_memory": [
+      "Quot.sound",
+      "propext"
+    ],
+    "oversized_push": [
+      "Quot.sound",
+      "propext"
+    ],
+    "peak_payload": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_history": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_reply": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "teardown": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "build": {
+    "annotation_erasure_identical": true,
+    "asan_ubsan": true,
+    "externals": [
+      "alloc32",
+      "memcpy",
+      "release32"
+    ],
+    "leak_sanitizer": false,
+    "libc": {
+      "max_length": 220000,
+      "passed_reuse": true,
+      "status": "pass"
+    },
+    "libc_binary": "7dc6cb6d3bf74ce530f48956a320862d14937e28eb816ca3a18ea83ce26bf579",
+    "native": {
+      "allocations": 7283,
+      "empty_pops": 2871,
+      "failure_counts": {
+        "push": 1687,
+        "reserve": 949,
+        "resize": 989
+      },
+      "injected_failures": 3625,
+      "live_blocks": 0,
+      "operation_counts": {
+        "destroy": 2996,
+        "init": 4,
+        "pop": 13600,
+        "push": 19162,
+        "reserve": 11551,
+        "resize": 10983
+      },
+      "operations": 58296,
+      "oversize_rejections": 16,
+      "owners": 4,
+      "peak_blocks": 5,
+      "random_steps": 50000,
+      "releases": 7283,
+      "seed": 1295187969,
+      "status": "pass"
+    },
+    "native_binary": "9382a644b176e7816eab94ae442e895beee8de5b9bb8b0d19742f3120ad316ff",
+    "object": "bed2d4e463029c00fca62ffd0909156bf64ae6c5a23fb3996c901c0dabe792b5",
+    "preprocessed": "b6270efd579eedffab6c8040e5a5cac5cf48d50a85bbf5e1501edde5fadd4cb7",
+    "runner": "78b0ea4f6717913fc29d972631f7c233aa35d95f6b8501cb9371f5f25b3d0b82",
+    "source": "706d4d5ee83e2c556b9c37a6932b0384fd4e29e15759eb7f782d671e4afecd55",
+    "text_bytes": 945
+  },
+  "gene": [
+    8,
+    false,
+    false
+  ],
+  "index": 1,
+  "samples": "977bd9b6eaecc22c64da4b722e9976050c1d2c10346eafcd904956d63838328b",
+  "source": "706d4d5ee83e2c556b9c37a6932b0384fd4e29e15759eb7f782d671e4afecd55",
+  "status": "screened",
+  "term": {
+    "copy_step": 1,
+    "cutoff": 8,
+    "destroy_frees": 1,
+    "early": false,
+    "factor": 2,
+    "fill_step": 1,
+    "init_cap": 0,
+    "init_len": 0,
+    "initial": 4,
+    "oom_success": false,
+    "pop_empty": false,
+    "refuse": false,
+    "reserve_frees": 1,
+    "tail": false
+  }
+}

@@ -1,0 +1,613 @@
+{
+  "binary_sha256": {
+    "left": "e80c43d2c0d5cd0e0163c20e644f1da1bb24c720e6e5c1f940990cefbc8a6485",
+    "right": "032a54db0f8da36c42ddfa8d689945fb8463e1d9d07af5e1e62555e7efc703cc"
+  },
+  "calibration": [
+    [
+      "build_32",
+      8,
+      4071429094,
+      1252
+    ],
+    [
+      "build_4096",
+      8,
+      2971694186,
+      74902
+    ],
+    [
+      "build_65536",
+      8,
+      396476141,
+      1832212
+    ],
+    [
+      "grow_4096",
+      8,
+      673385196,
+      295538
+    ],
+    [
+      "grow_65536",
+      8,
+      1511835923,
+      1412287
+    ],
+    [
+      "build_32",
+      8,
+      658559953,
+      971
+    ],
+    [
+      "build_4096",
+      8,
+      524632520,
+      74671
+    ],
+    [
+      "build_65536",
+      8,
+      1155624588,
+      1214714
+    ],
+    [
+      "grow_4096",
+      8,
+      579869156,
+      46049
+    ],
+    [
+      "grow_65536",
+      8,
+      2362119000,
+      1273400
+    ],
+    [
+      "build_32",
+      1,
+      3539498540,
+      210
+    ],
+    [
+      "build_32",
+      2,
+      2388061144,
+      281
+    ],
+    [
+      "build_32",
+      4,
+      1876704495,
+      441
+    ],
+    [
+      "build_32",
+      8,
+      2404497634,
+      801
+    ],
+    [
+      "build_32",
+      16,
+      2878774003,
+      1632
+    ],
+    [
+      "build_32",
+      32,
+      4073017413,
+      3144
+    ],
+    [
+      "build_32",
+      64,
+      3663115689,
+      6149
+    ],
+    [
+      "build_32",
+      128,
+      1698558230,
+      12228
+    ],
+    [
+      "build_32",
+      256,
+      1489222928,
+      24426
+    ],
+    [
+      "build_32",
+      512,
+      946349792,
+      49013
+    ],
+    [
+      "build_32",
+      1024,
+      3502794523,
+      98276
+    ],
+    [
+      "build_32",
+      2048,
+      328234389,
+      196331
+    ],
+    [
+      "build_32",
+      4096,
+      3133457657,
+      392242
+    ],
+    [
+      "build_32",
+      4096,
+      609528340,
+      498571
+    ],
+    [
+      "build_32",
+      4096,
+      91858275,
+      393675
+    ],
+    [
+      "build_32",
+      4096,
+      715062027,
+      424700
+    ],
+    [
+      "build_4096",
+      1,
+      1205861393,
+      9524
+    ],
+    [
+      "build_4096",
+      2,
+      1073612188,
+      18708
+    ],
+    [
+      "build_4096",
+      4,
+      748808538,
+      37295
+    ],
+    [
+      "build_4096",
+      8,
+      3471651778,
+      74611
+    ],
+    [
+      "build_4096",
+      16,
+      1196497780,
+      148931
+    ],
+    [
+      "build_4096",
+      32,
+      1227357807,
+      297822
+    ],
+    [
+      "build_4096",
+      32,
+      25746619,
+      298012
+    ],
+    [
+      "build_4096",
+      32,
+      3766046184,
+      297903
+    ],
+    [
+      "build_4096",
+      32,
+      1890467491,
+      494435
+    ],
+    [
+      "build_65536",
+      1,
+      2651819094,
+      148190
+    ],
+    [
+      "build_65536",
+      2,
+      1742488773,
+      346544
+    ],
+    [
+      "build_65536",
+      2,
+      3639663181,
+      295759
+    ],
+    [
+      "build_65536",
+      2,
+      2639100941,
+      294808
+    ],
+    [
+      "build_65536",
+      2,
+      1081610285,
+      329509
+    ],
+    [
+      "grow_4096",
+      1,
+      1749355390,
+      12529
+    ],
+    [
+      "grow_4096",
+      2,
+      910480471,
+      10396
+    ],
+    [
+      "grow_4096",
+      4,
+      2415007998,
+      20531
+    ],
+    [
+      "grow_4096",
+      8,
+      961264304,
+      40790
+    ],
+    [
+      "grow_4096",
+      16,
+      1582744349,
+      81410
+    ],
+    [
+      "grow_4096",
+      32,
+      1375858694,
+      214596
+    ],
+    [
+      "grow_4096",
+      64,
+      4185722226,
+      326924
+    ],
+    [
+      "grow_4096",
+      64,
+      3872055075,
+      327414
+    ],
+    [
+      "grow_4096",
+      64,
+      638420102,
+      543430
+    ],
+    [
+      "grow_4096",
+      64,
+      2304143479,
+      329663
+    ],
+    [
+      "grow_65536",
+      1,
+      922883360,
+      192947
+    ],
+    [
+      "grow_65536",
+      2,
+      47206911,
+      312405
+    ],
+    [
+      "grow_65536",
+      2,
+      1851485959,
+      328477
+    ],
+    [
+      "grow_65536",
+      2,
+      710582322,
+      323862
+    ],
+    [
+      "grow_65536",
+      2,
+      159264732,
+      419944
+    ]
+  ],
+  "config": {
+    "confirm": false,
+    "flags": [
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "group": {
+      "build_32": 1,
+      "build_4096": 1,
+      "build_65536": 1,
+      "grow_4096": 16,
+      "grow_65536": 4
+    },
+    "pairs": 3,
+    "schema": 1,
+    "seed": 19661301,
+    "sources": {
+      "allocator.c": "6f23d49988e179d1f5e29efa136ed3eab55fc3253172c9d598fe78992055da73",
+      "measure.py": "f003ffd173f6a99489ce5b6e218c312b99300cd810757a73b5e99b811ae76d44",
+      "timing.c": "8dec961b0fa75d55398b0643507d81226b768847bb2d490a382966508b326940",
+      "vec.h": "087f9cf7fc9a85b001752f445f1442f4e3dc72906e6fe1ae8f5bceb3a1a48ccc"
+    },
+    "target_ns": 1500000,
+    "warmups": 1
+  },
+  "cpu": {
+    "affinity": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "arch": "x86_64",
+    "exclusive": false,
+    "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+    "governor": null,
+    "kernel": "6.18.64",
+    "libc": [
+      "glibc",
+      "2.41"
+    ],
+    "os": "Linux",
+    "pin": 8,
+    "placement": "first touch on pinned process, physical placement unknown",
+    "properties": {
+      "cpu family": "25",
+      "flags": "fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl xtopology nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext cpuid_fault vmmcall fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm arch_capabilities",
+      "microcode": "0x1000065",
+      "model": "17",
+      "model name": "AMD EPYC 9V74 80-Core Processor",
+      "stepping": "1",
+      "vendor_id": "AuthenticAMD"
+    },
+    "python": "3.12.16",
+    "smt_siblings": null
+  },
+  "rounds": {
+    "build_32": 14467,
+    "build_4096": 162,
+    "build_65536": 11,
+    "grow_4096": 292,
+    "grow_65536": 10
+  },
+  "rows": [
+    {
+      "case": "build_32",
+      "first": "left",
+      "left_ns": 1416154,
+      "operations": 14467,
+      "pair": -1,
+      "payload": 2703151459,
+      "right_ns": 1362564,
+      "rounds": 14467
+    },
+    {
+      "case": "build_4096",
+      "first": "right",
+      "left_ns": 1539607,
+      "operations": 162,
+      "pair": -1,
+      "payload": 2066131350,
+      "right_ns": 1173273,
+      "rounds": 162
+    },
+    {
+      "case": "grow_65536",
+      "first": "left",
+      "left_ns": 1604253,
+      "operations": 40,
+      "pair": -1,
+      "payload": 2062204241,
+      "right_ns": 1626536,
+      "rounds": 10
+    },
+    {
+      "case": "grow_4096",
+      "first": "left",
+      "left_ns": 1536971,
+      "operations": 4672,
+      "pair": -1,
+      "payload": 3143328708,
+      "right_ns": 1651994,
+      "rounds": 292
+    },
+    {
+      "case": "build_65536",
+      "first": "left",
+      "left_ns": 1857779,
+      "operations": 11,
+      "pair": -1,
+      "payload": 124468459,
+      "right_ns": 1322434,
+      "rounds": 11
+    },
+    {
+      "case": "grow_4096",
+      "first": "left",
+      "left_ns": 1786692,
+      "operations": 4672,
+      "pair": 0,
+      "payload": 1924144525,
+      "right_ns": 1542498,
+      "rounds": 292
+    },
+    {
+      "case": "build_4096",
+      "first": "right",
+      "left_ns": 1666605,
+      "operations": 162,
+      "pair": 0,
+      "payload": 1304939699,
+      "right_ns": 1265170,
+      "rounds": 162
+    },
+    {
+      "case": "build_65536",
+      "first": "left",
+      "left_ns": 1636450,
+      "operations": 11,
+      "pair": 0,
+      "payload": 1167107328,
+      "right_ns": 1352980,
+      "rounds": 11
+    },
+    {
+      "case": "grow_65536",
+      "first": "left",
+      "left_ns": 2181860,
+      "operations": 40,
+      "pair": 0,
+      "payload": 2111563512,
+      "right_ns": 1601530,
+      "rounds": 10
+    },
+    {
+      "case": "build_32",
+      "first": "left",
+      "left_ns": 1597653,
+      "operations": 14467,
+      "pair": 0,
+      "payload": 4263057425,
+      "right_ns": 1502371,
+      "rounds": 14467
+    },
+    {
+      "case": "grow_65536",
+      "first": "right",
+      "left_ns": 1606628,
+      "operations": 40,
+      "pair": 1,
+      "payload": 4099510168,
+      "right_ns": 1687095,
+      "rounds": 10
+    },
+    {
+      "case": "build_4096",
+      "first": "right",
+      "left_ns": 1625344,
+      "operations": 162,
+      "pair": 1,
+      "payload": 1700718011,
+      "right_ns": 1256756,
+      "rounds": 162
+    },
+    {
+      "case": "build_32",
+      "first": "right",
+      "left_ns": 1727276,
+      "operations": 14467,
+      "pair": 1,
+      "payload": 3067618490,
+      "right_ns": 1519908,
+      "rounds": 14467
+    },
+    {
+      "case": "build_65536",
+      "first": "right",
+      "left_ns": 1639595,
+      "operations": 11,
+      "pair": 1,
+      "payload": 267699176,
+      "right_ns": 1385477,
+      "rounds": 11
+    },
+    {
+      "case": "grow_4096",
+      "first": "left",
+      "left_ns": 1595593,
+      "operations": 4672,
+      "pair": 1,
+      "payload": 4268700498,
+      "right_ns": 1516695,
+      "rounds": 292
+    },
+    {
+      "case": "grow_65536",
+      "first": "left",
+      "left_ns": 1665977,
+      "operations": 40,
+      "pair": 2,
+      "payload": 2742439163,
+      "right_ns": 1587787,
+      "rounds": 10
+    },
+    {
+      "case": "build_4096",
+      "first": "left",
+      "left_ns": 1571334,
+      "operations": 162,
+      "pair": 2,
+      "payload": 2690269728,
+      "right_ns": 1162326,
+      "rounds": 162
+    },
+    {
+      "case": "grow_4096",
+      "first": "right",
+      "left_ns": 1619127,
+      "operations": 4672,
+      "pair": 2,
+      "payload": 390387021,
+      "right_ns": 1636694,
+      "rounds": 292
+    },
+    {
+      "case": "build_65536",
+      "first": "left",
+      "left_ns": 1652004,
+      "operations": 11,
+      "pair": 2,
+      "payload": 1133994604,
+      "right_ns": 1307993,
+      "rounds": 11
+    },
+    {
+      "case": "build_32",
+      "first": "right",
+      "left_ns": 1417525,
+      "operations": 14467,
+      "pair": 2,
+      "payload": 2172919472,
+      "right_ns": 1353350,
+      "rounds": 14467
+    }
+  ],
+  "sha256": "a077c04457d7f5ee64b8fd9ddb3e3b446345a3d18a4b788f06a02f39862fc830"
+}

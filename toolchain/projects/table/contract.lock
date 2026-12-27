@@ -1,0 +1,76 @@
+{
+  "functions": [
+    {
+      "contract": "Table.put",
+      "name": "table_put",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        },
+        {
+          "name": "v",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Table.get",
+      "name": "table_get",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Table.destroy",
+      "name": "table_destroy",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        }
+      ],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "keys",
+        "type": "owner"
+      },
+      {
+        "name": "values",
+        "type": "owner"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      },
+      {
+        "name": "used",
+        "type": "u64"
+      }
+    ],
+    "name": "Table"
+  },
+  "schema": 3,
+  "spec_sha256": "2d6bc995fc9f0d5e7749bc5a5229c315a90a687842920207fc74e06ba3161247"
+}

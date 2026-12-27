@@ -1,0 +1,71 @@
+{
+  "annotations_erased_object": "c0ed6643dd56828d41560ba709dd9fd6adea7267d93d48df9733fabdc7ac73cd",
+  "artifacts": {
+    "Checked.lean": "4c113e94cad3b35e2c20eb42957ff9927143668265710b04e0773d60299d5949",
+    "allocator.o": "b77b170ebfc5c29635feec8562b2ad47d00354c48c59fc4672d034ee3c844b15",
+    "ir.json": "9ba4869bb60ef831aabaaf68f52fc8097f436afbbc24ea2572c8b30e4ac74be9",
+    "obligations.json": "41a338d86ea551dca66f47ada6a677b64b483aea3071274f13ba60d0a41eaa58",
+    "unit.o": "c0ed6643dd56828d41560ba709dd9fd6adea7267d93d48df9733fabdc7ac73cd"
+  },
+  "attempts": [
+    {
+      "proof": "1d48453cb41ab74938019b9e6edeb0aa597faea29fb791c9d2c65a11b0969b79",
+      "status": "accepted",
+      "strategy": "supplied"
+    }
+  ],
+  "axioms": {
+    "Project.checked_drop": [
+      "propext"
+    ],
+    "Project.checked_replace": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.lifetime": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_drop": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_replace": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "contract": "9bdf8a344d685740e0989393f8235e64bfdfa92b62f4bb6922b556aaad142e29",
+  "functions": 2,
+  "inputs": {
+    "Proof.lean": "1d48453cb41ab74938019b9e6edeb0aa597faea29fb791c9d2c65a11b0969b79",
+    "Spec.lean": "c4960f63fc14ec88a412e2405aaa43932ee1a71ba599165c73815fd0949f4d1a",
+    "unit.c": "52c3d41f3027aa25cca60a722aa48f184cae7fc260d5b345cccc3fbf0342e59c"
+  },
+  "preprocessed": "4179b9211bbebb1d741f482ead73b07a167f38da879a3b21f554e38380cfd679",
+  "schema": 2,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DmaxHeartbeats=4800000",
+      "-DmaxRecDepth=4096",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "d51232d38eb6ae2a0b37987f1ddabbd88cc8c1ffe8620d72b6cb2ee3a55e5b9e"
+}

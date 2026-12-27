@@ -1,0 +1,51 @@
+{
+  "audit": {
+    "Batch.Negative.duplicate_slot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.Negative.early_reply": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.Negative.execution_order": [],
+    "Batch.Negative.refused_overwrite": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.Negative.self_cycle": [
+      "propext"
+    ],
+    "Batch.Negative.sentinel_and_bounds": [],
+    "Batch.Negative.wrong_lock": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.Negative.wrong_order": [
+      "propext"
+    ],
+    "Batch.Negative.wrong_scatter": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.BatchWitness.certified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.BatchWitness.non_atomic": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.Witness.serial": [
+      "propext"
+    ],
+    "CM.Witness.sound": []
+  },
+  "sha256": "98b41b5ce16be692811eabc8ac6c82411132cfae38b86592a29d9023756ec0be"
+}

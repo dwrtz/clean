@@ -1,0 +1,17 @@
+capture_hz=48010.560 playback_hz=44096.472 expected_ppm=+300.024 frames=32 target=96 capacity=256 kernel=avx2 startup=empty
+s=1 pre=110 post=75 filtered=101.36 ppm=+123.44 capture_misses=1 playback_misses=1 concealed=64 rejected=0 underruns=0 overruns=0
+s=2 pre=104 post=69 filtered=106.71 ppm=+278.74 capture_misses=2 playback_misses=1 concealed=64 rejected=0 underruns=0 overruns=0
+s=3 pre=93 post=58 filtered=106.74 ppm=+322.01 capture_misses=2 playback_misses=1 concealed=64 rejected=0 underruns=0 overruns=0
+s=4 pre=113 post=79 filtered=105.65 ppm=+334.70 capture_misses=4 playback_misses=4 concealed=64 rejected=0 underruns=0 overruns=0
+s=5 pre=102 post=67 filtered=103.78 ppm=+324.98 capture_misses=7 playback_misses=5 concealed=64 rejected=0 underruns=0 overruns=0
+s=6 pre=91 post=56 filtered=102.64 ppm=+327.94 capture_misses=7 playback_misses=6 concealed=64 rejected=0 underruns=0 overruns=0
+s=7 pre=91 post=56 filtered=94.27 ppm=-12.94 capture_misses=18 playback_misses=7 concealed=352 rejected=32 underruns=3 overruns=1
+s=8 pre=101 post=66 filtered=97.29 ppm=+12.03 capture_misses=20 playback_misses=10 concealed=352 rejected=32 underruns=3 overruns=1
+s=9 pre=131 post=97 filtered=120.77 ppm=+82.00 capture_misses=25 playback_misses=12 concealed=384 rejected=32 underruns=4 overruns=1
+s=10 pre=152 post=117 filtered=141.42 ppm=+581.95 capture_misses=25 playback_misses=12 concealed=384 rejected=32 underruns=4 overruns=1
+s=11 pre=120 post=85 filtered=122.34 ppm=+721.18 capture_misses=27 playback_misses=12 concealed=384 rejected=32 underruns=4 overruns=1
+s=12 pre=97 post=62 filtered=106.69 ppm=+457.45 capture_misses=28 playback_misses=12 concealed=384 rejected=32 underruns=4 overruns=1
+s=13 pre=114 post=79 filtered=100.90 ppm=+352.89 capture_misses=28 playback_misses=13 concealed=384 rejected=32 underruns=4 overruns=1
+s=14 pre=102 post=68 filtered=98.90 ppm=+320.87 capture_misses=29 playback_misses=14 concealed=384 rejected=32 underruns=4 overruns=1
+s=15 pre=92 post=57 filtered=98.12 ppm=+312.45 capture_misses=29 playback_misses=14 concealed=384 rejected=32 underruns=4 overruns=1
+final wall_s=15.0002 first_audio_ms=2.263 preroll_frames=64 capture_calls=22504 playback_calls=20670 capture_misses=29 playback_misses=14 queued=57 rendered=661056 concealed=384 rejected=32 discarded=313 underruns=4 overruns=1 ppm=+312.45 checksum=-17.1878619

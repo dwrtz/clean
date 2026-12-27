@@ -1,0 +1,539 @@
+{
+  "cpu": 8,
+  "model": "AMD EPYC 9V74 80-Core Processor",
+  "seed": 260612,
+  "iterations": {
+    "8": 1048576,
+    "128": 524288,
+    "4096": 262144
+  },
+  "warmup_pairs": 4,
+  "measured_pairs": 30,
+  "harness": "541dc386303a57b7482a7623a5510751171481b671fa61efcf8074e7d27ed94d",
+  "timings_ns": {
+    "8": [
+      {
+        "first": "binary",
+        "binary": 10118509,
+        "linear": 8335447
+      },
+      {
+        "first": "binary",
+        "binary": 10484877,
+        "linear": 8675267
+      },
+      {
+        "first": "binary",
+        "binary": 12263853,
+        "linear": 8303010
+      },
+      {
+        "first": "binary",
+        "binary": 9549081,
+        "linear": 8307937
+      },
+      {
+        "first": "binary",
+        "binary": 10078491,
+        "linear": 8605424
+      },
+      {
+        "first": "linear",
+        "linear": 8531064,
+        "binary": 10719392
+      },
+      {
+        "first": "linear",
+        "linear": 8499028,
+        "binary": 10034996
+      },
+      {
+        "first": "linear",
+        "linear": 8843234,
+        "binary": 9836474
+      },
+      {
+        "first": "linear",
+        "linear": 8188571,
+        "binary": 10144437
+      },
+      {
+        "first": "binary",
+        "binary": 10004522,
+        "linear": 8617562
+      },
+      {
+        "first": "linear",
+        "linear": 8524364,
+        "binary": 10443817
+      },
+      {
+        "first": "binary",
+        "binary": 10776607,
+        "linear": 9052892
+      },
+      {
+        "first": "linear",
+        "linear": 8744519,
+        "binary": 9814491
+      },
+      {
+        "first": "linear",
+        "linear": 8532536,
+        "binary": 9802604
+      },
+      {
+        "first": "binary",
+        "binary": 10151097,
+        "linear": 8883393
+      },
+      {
+        "first": "linear",
+        "linear": 9306454,
+        "binary": 10820210
+      },
+      {
+        "first": "linear",
+        "linear": 8212797,
+        "binary": 11543275
+      },
+      {
+        "first": "binary",
+        "binary": 9678682,
+        "linear": 8287236
+      },
+      {
+        "first": "linear",
+        "linear": 7967386,
+        "binary": 9828983
+      },
+      {
+        "first": "binary",
+        "binary": 9908290,
+        "linear": 8225195
+      },
+      {
+        "first": "binary",
+        "binary": 10611003,
+        "linear": 8938013
+      },
+      {
+        "first": "linear",
+        "linear": 8931534,
+        "binary": 11706805
+      },
+      {
+        "first": "binary",
+        "binary": 9753602,
+        "linear": 8458999
+      },
+      {
+        "first": "linear",
+        "linear": 8796666,
+        "binary": 10979505
+      },
+      {
+        "first": "linear",
+        "linear": 8731530,
+        "binary": 9723348
+      },
+      {
+        "first": "binary",
+        "binary": 9753152,
+        "linear": 10822185
+      },
+      {
+        "first": "linear",
+        "linear": 9139219,
+        "binary": 10029509
+      },
+      {
+        "first": "binary",
+        "binary": 10262100,
+        "linear": 8238696
+      },
+      {
+        "first": "linear",
+        "linear": 8135133,
+        "binary": 9702007
+      },
+      {
+        "first": "binary",
+        "binary": 9565987,
+        "linear": 8305674
+      }
+    ],
+    "128": [
+      {
+        "first": "linear",
+        "linear": 15443109,
+        "binary": 14004614
+      },
+      {
+        "first": "binary",
+        "binary": 13859199,
+        "linear": 14898118
+      },
+      {
+        "first": "linear",
+        "linear": 16514194,
+        "binary": 14697772
+      },
+      {
+        "first": "linear",
+        "linear": 16419765,
+        "binary": 14310863
+      },
+      {
+        "first": "linear",
+        "linear": 15032044,
+        "binary": 13779522
+      },
+      {
+        "first": "linear",
+        "linear": 14340127,
+        "binary": 14224697
+      },
+      {
+        "first": "binary",
+        "binary": 13724101,
+        "linear": 15479252
+      },
+      {
+        "first": "binary",
+        "binary": 14804620,
+        "linear": 15743460
+      },
+      {
+        "first": "binary",
+        "binary": 13826462,
+        "linear": 15141795
+      },
+      {
+        "first": "binary",
+        "binary": 13716920,
+        "linear": 15151270
+      },
+      {
+        "first": "linear",
+        "linear": 14824068,
+        "binary": 13763799
+      },
+      {
+        "first": "binary",
+        "binary": 14089888,
+        "linear": 15555414
+      },
+      {
+        "first": "linear",
+        "linear": 15381388,
+        "binary": 14295822
+      },
+      {
+        "first": "binary",
+        "binary": 14676762,
+        "linear": 15959518
+      },
+      {
+        "first": "linear",
+        "linear": 15272047,
+        "binary": 14197597
+      },
+      {
+        "first": "binary",
+        "binary": 14772973,
+        "linear": 16849948
+      },
+      {
+        "first": "linear",
+        "linear": 19092055,
+        "binary": 14155885
+      },
+      {
+        "first": "linear",
+        "linear": 15336772,
+        "binary": 14383109
+      },
+      {
+        "first": "linear",
+        "linear": 15033107,
+        "binary": 13811300
+      },
+      {
+        "first": "linear",
+        "linear": 15506923,
+        "binary": 15892269
+      },
+      {
+        "first": "binary",
+        "binary": 14044343,
+        "linear": 16401558
+      },
+      {
+        "first": "binary",
+        "binary": 16452143,
+        "linear": 17210778
+      },
+      {
+        "first": "binary",
+        "binary": 14344794,
+        "linear": 15192461
+      },
+      {
+        "first": "binary",
+        "binary": 14019766,
+        "linear": 14887963
+      },
+      {
+        "first": "linear",
+        "linear": 16581823,
+        "binary": 14660038
+      },
+      {
+        "first": "linear",
+        "linear": 15243496,
+        "binary": 14305166
+      },
+      {
+        "first": "linear",
+        "linear": 14636052,
+        "binary": 14857197
+      },
+      {
+        "first": "binary",
+        "binary": 13606349,
+        "linear": 14850567
+      },
+      {
+        "first": "binary",
+        "binary": 13611996,
+        "linear": 14855014
+      },
+      {
+        "first": "binary",
+        "binary": 13690582,
+        "linear": 17071915
+      }
+    ],
+    "4096": [
+      {
+        "first": "linear",
+        "linear": 156188770,
+        "binary": 13212098
+      },
+      {
+        "first": "binary",
+        "binary": 13633868,
+        "linear": 157188661
+      },
+      {
+        "first": "binary",
+        "binary": 13374367,
+        "linear": 159457237
+      },
+      {
+        "first": "binary",
+        "binary": 13159841,
+        "linear": 155237221
+      },
+      {
+        "first": "binary",
+        "binary": 13419732,
+        "linear": 153227836
+      },
+      {
+        "first": "linear",
+        "linear": 158680725,
+        "binary": 14278866
+      },
+      {
+        "first": "binary",
+        "binary": 13320328,
+        "linear": 157139188
+      },
+      {
+        "first": "linear",
+        "linear": 156262279,
+        "binary": 13040936
+      },
+      {
+        "first": "binary",
+        "binary": 12911676,
+        "linear": 162802976
+      },
+      {
+        "first": "linear",
+        "linear": 155273515,
+        "binary": 13666336
+      },
+      {
+        "first": "linear",
+        "linear": 157791467,
+        "binary": 13652596
+      },
+      {
+        "first": "linear",
+        "linear": 155943189,
+        "binary": 13466151
+      },
+      {
+        "first": "linear",
+        "linear": 157709686,
+        "binary": 13117349
+      },
+      {
+        "first": "linear",
+        "linear": 179863704,
+        "binary": 13623022
+      },
+      {
+        "first": "binary",
+        "binary": 16858360,
+        "linear": 158056076
+      },
+      {
+        "first": "binary",
+        "binary": 13862885,
+        "linear": 172365517
+      },
+      {
+        "first": "linear",
+        "linear": 157683839,
+        "binary": 14716430
+      },
+      {
+        "first": "binary",
+        "binary": 13628400,
+        "linear": 157913737
+      },
+      {
+        "first": "linear",
+        "linear": 155395153,
+        "binary": 13512580
+      },
+      {
+        "first": "linear",
+        "linear": 158483299,
+        "binary": 13829155
+      },
+      {
+        "first": "binary",
+        "binary": 12984934,
+        "linear": 162794299
+      },
+      {
+        "first": "linear",
+        "linear": 177635172,
+        "binary": 13466653
+      },
+      {
+        "first": "binary",
+        "binary": 13471900,
+        "linear": 154752784
+      },
+      {
+        "first": "linear",
+        "linear": 158201365,
+        "binary": 13207902
+      },
+      {
+        "first": "linear",
+        "linear": 156219130,
+        "binary": 12915452
+      },
+      {
+        "first": "linear",
+        "linear": 173430659,
+        "binary": 14574552
+      },
+      {
+        "first": "binary",
+        "binary": 14392715,
+        "linear": 166764857
+      },
+      {
+        "first": "binary",
+        "binary": 12970062,
+        "linear": 161893413
+      },
+      {
+        "first": "binary",
+        "binary": 13360807,
+        "linear": 153833272
+      },
+      {
+        "first": "binary",
+        "binary": 13682089,
+        "linear": 164490082
+      }
+    ]
+  },
+  "objects": {
+    "linear": {
+      "sha256": "da64b12ee60c18d6828ad3549460fcf0ff824315b788a720ed5689c113331a0a",
+      "division_sites": 0,
+      "text_bytes": 34
+    },
+    "binary": {
+      "sha256": "5f9ea8692fdffbc9173b11c72d1bb6d75251541eb9ad12d86826b45da31e551d",
+      "division_sites": 0,
+      "text_bytes": 55
+    }
+  },
+  "summary": {
+    "8": {
+      "median_ns": {
+        "linear": 8.136558532714844,
+        "binary": 9.590857982635498
+      },
+      "paired_median_ratio": 0.8446366336801269,
+      "interval": [
+        0.8255948741770343,
+        0.8643179653090991
+      ],
+      "first_half": 0.8469388527907734,
+      "second_half": 0.8423344145694803,
+      "ratios_by_first": {
+        "linear": 0.8385000134508251,
+        "binary": 0.8538405203715517
+      },
+      "shortest_ms": 7.967386
+    },
+    "128": {
+      "median_ns": {
+        "linear": 29.295120239257812,
+        "binary": 27.039987564086914
+      },
+      "paired_median_ratio": 1.089680824249337,
+      "interval": [
+        1.0753203563480418,
+        1.1033641994291707
+      ],
+      "first_half": 1.09089734752773,
+      "second_half": 1.088464300970944,
+      "ratios_by_first": {
+        "linear": 1.0770331650440406,
+        "binary": 1.0914439281250246
+      },
+      "shortest_ms": 13.606349
+    },
+    "4096": {
+      "median_ns": {
+        "linear": 602.1598892211914,
+        "binary": 51.38121223449707
+      },
+      "paired_median_ratio": 11.79661488891924,
+      "interval": [
+        11.543447426682349,
+        11.980112536566766
+      ],
+      "first_half": 11.796283936865194,
+      "second_half": 11.899553344761472,
+      "ratios_by_first": {
+        "linear": 11.821647856381325,
+        "binary": 11.796283936865194
+      },
+      "shortest_ms": 12.911676
+    }
+  }
+}

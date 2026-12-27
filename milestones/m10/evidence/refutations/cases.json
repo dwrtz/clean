@@ -1,0 +1,250 @@
+{
+  "count_equal": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "expected count 1, returned 2",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "648c4dfaf48f66293d2de9012725b2a02634bb452f6fc8fbf91b28096b7d7a8b",
+    "theorem": "Case_count_equal.Project.F_clip_chunk.refuted"
+  },
+  "lost_increment": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "expected count 1, returned 0",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "5e3faccf0e1df180445f5585ba517b7c424afa017846915f99ad933c2309d4ba",
+    "theorem": "Case_lost_increment.Project.F_clip_chunk.refuted"
+  },
+  "missed_last": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "expected dst[2] = 2, got 9",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "c79f283585fb6b53310186ade3d6f42537f37bbca8bfb9ff5f0e502ae5ff8aad",
+    "theorem": "Case_missed_last.Project.F_clip_chunk.refuted"
+  },
+  "missing_clip": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "expected dst[1] = 4, got 7",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "5e4fde15104cf57b5de3d0ed7566059044136dbfd5d0c7b6beca98128edeb522",
+    "theorem": "Case_missing_clip.Project.F_clip_chunk.refuted"
+  },
+  "neighbor_read": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "out of bounds src[3] at 221",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "91fab704c628e8239f4425036825ace5e17e531e1e6366e907c12b8b779bc432",
+    "theorem": "Case_neighbor_read.Project.F_clip_chunk.refuted"
+  },
+  "neighbor_store": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "out of bounds dst[3] at 331",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "ea68a4e280aab1d388416ed4ad801e2e7472bdbfb3e6cd51dfb92ede606cfd23",
+    "theorem": "Case_neighbor_store.Project.F_clip_chunk.refuted"
+  },
+  "no_progress": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "out of fuel at 193",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "44940bb117ff71553d973a26de5f00e6330ebcc91b12a32bd5097b0b9929932b",
+    "theorem": "Case_no_progress.Project.F_clip_chunk.refuted"
+  },
+  "wrong_return": {
+    "axioms": [
+      "propext",
+      "Quot.sound"
+    ],
+    "correct_count": 1,
+    "correct_output": [
+      4,
+      4,
+      2
+    ],
+    "diagnostic": "expected count 1, returned 3",
+    "function": "clip_chunk",
+    "inputs": {
+      "ceiling": 4,
+      "dst": [
+        9,
+        9,
+        9
+      ],
+      "n": 3,
+      "src": [
+        4,
+        7,
+        2
+      ]
+    },
+    "project": "clip",
+    "source": "dcf3b3c0bf33d8d29a0e5b6264badc94a0c291623e8b27c70e6e5bf8f698d387",
+    "theorem": "Case_wrong_return.Project.F_clip_chunk.refuted"
+  }
+}

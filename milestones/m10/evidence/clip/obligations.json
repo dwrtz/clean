@@ -1,0 +1,68 @@
+{
+  "clip_chunk": [
+    {
+      "byte": 193,
+      "check": "finite evaluation",
+      "column": 5,
+      "line": 9,
+      "op": "while",
+      "path": "body[2]"
+    },
+    {
+      "byte": 221,
+      "check": "index < length",
+      "column": 13,
+      "line": 10,
+      "op": "load",
+      "path": "body[2].body[0].cond.a"
+    },
+    {
+      "byte": 253,
+      "check": "index < length",
+      "column": 13,
+      "line": 11,
+      "op": "store",
+      "path": "body[2].body[0].yes[0]"
+    },
+    {
+      "byte": 291,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 21,
+      "line": 12,
+      "op": "+",
+      "path": "body[2].body[0].yes[1].value"
+    },
+    {
+      "byte": 331,
+      "check": "index < length",
+      "column": 13,
+      "line": 14,
+      "op": "store",
+      "path": "body[2].body[0].no[0]"
+    },
+    {
+      "byte": 340,
+      "check": "index < length",
+      "column": 22,
+      "line": 14,
+      "op": "load",
+      "path": "body[2].body[0].no[0].value"
+    },
+    {
+      "byte": 370,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 13,
+      "line": 16,
+      "op": "+",
+      "path": "body[2].body[1].value"
+    },
+    {
+      "byte": 387,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 18,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ]
+}

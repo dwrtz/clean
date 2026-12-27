@@ -1,0 +1,36 @@
+{
+  "fill": [
+    {
+      "byte": 139,
+      "check": "finite evaluation",
+      "column": 5,
+      "line": 8,
+      "op": "while",
+      "path": "body[1]"
+    },
+    {
+      "byte": 163,
+      "check": "index < length",
+      "column": 9,
+      "line": 9,
+      "op": "store",
+      "path": "body[1].body[0]"
+    },
+    {
+      "byte": 187,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 13,
+      "line": 10,
+      "op": "+",
+      "path": "body[1].body[1].value"
+    },
+    {
+      "byte": 204,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 12,
+      "op": "return",
+      "path": "body[2]"
+    }
+  ]
+}

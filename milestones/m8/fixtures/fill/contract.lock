@@ -1,0 +1,26 @@
+{
+  "functions": [
+    {
+      "contract": "Demo.fill",
+      "name": "fill",
+      "params": [
+        {
+          "name": "dst",
+          "type": "rw"
+        },
+        {
+          "name": "n",
+          "type": "u64"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1,
+  "spec_sha256": "59fec22b59219a40e59e18bc4c6e58142f40af4344e5c3a7a2b0ad9975bfc1e7"
+}

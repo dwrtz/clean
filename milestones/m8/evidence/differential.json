@@ -1,0 +1,77 @@
+{
+  "pair": {
+    "by_function": {
+      "drop": 16,
+      "replace": 640
+    },
+    "cases": 656,
+    "cleaned_up": 1040,
+    "denials": {
+      "1": 320,
+      "2": 160
+    },
+    "fuel": 10000,
+    "issued": 1464,
+    "permits": {
+      "-": 16,
+      "00": 160,
+      "01": 160,
+      "10": 160,
+      "11": 160
+    },
+    "released": 424,
+    "sha256": {
+      "O0": "2b733611249ba96980218c81f9d8b46f5dee0f93d58c1d5f540c5f497d6f36f0",
+      "O0_object": "19aafbbb730d0c753e2e5ac6ad24b00ed6b8ca146b01979846967543dd621854",
+      "O3": "2b733611249ba96980218c81f9d8b46f5dee0f93d58c1d5f540c5f497d6f36f0",
+      "O3_object": "84c18049eddb86e31da84280fbe839189b9658affc37a6e28b7b591b3498173a",
+      "cases": "86a5ec0b6b84ce1586eea77f27505757c5f29f16154f46394458aafdd35ac09c",
+      "harness": "8c35a479aa08b814b268c6b6ed3b3f1a2da6d9370d20d848467afab76a88e7ab",
+      "ir": "35fcff841f8c9ef2f2d447cb5bd66f1ccfde8feb9eeaf6201bffc32b39030b9f",
+      "ir_visible": "2b733611249ba96980218c81f9d8b46f5dee0f93d58c1d5f540c5f497d6f36f0",
+      "lean": "35fcff841f8c9ef2f2d447cb5bd66f1ccfde8feb9eeaf6201bffc32b39030b9f",
+      "lean_driver": "7117ce747809f13dc1ac861153899cef3dccdc64ea3239cc7314623d1e38067f",
+      "source": "b2fdd022fc54eceea53a2b4038c03f7359c83a7165fcc0399ec0155532dc76ba",
+      "tracking": "c3964363f2c2a012a83d48efdfcf76ba9d0b90dc6131e33d86ebc65b7a070b61"
+    },
+    "status": "pass"
+  },
+  "table": {
+    "by_function": {
+      "table_destroy": 31,
+      "table_get": 445,
+      "table_put": 1780
+    },
+    "cases": 2256,
+    "cleaned_up": 4352,
+    "denials": {
+      "1": 254,
+      "2": 127
+    },
+    "fuel": 10000,
+    "issued": 4771,
+    "permits": {
+      "-": 476,
+      "00": 445,
+      "01": 445,
+      "10": 445,
+      "11": 445
+    },
+    "released": 419,
+    "sha256": {
+      "O0": "12d9264f0997019b05bb43f2fc4eb635d8d0be76438c36a2db185ac049724c9d",
+      "O0_object": "2aa5168054e50a01cf18ba5880ffdd80fe36f9765ac2590ab47bd128b63aeed7",
+      "O3": "12d9264f0997019b05bb43f2fc4eb635d8d0be76438c36a2db185ac049724c9d",
+      "O3_object": "76c7804109dd561cc53dfab1b57a9cca546e651a0126e1e792f5b5db52949c34",
+      "cases": "d3054d8eacaf59f74c5d7b6f402922481647edabdf92c67d2ac71e861fa74cce",
+      "harness": "8c35a479aa08b814b268c6b6ed3b3f1a2da6d9370d20d848467afab76a88e7ab",
+      "ir": "1c63b93fb3c82998f4e60fd9a797e50d4e69b9052c6ee8176f793db99102c40d",
+      "ir_visible": "12d9264f0997019b05bb43f2fc4eb635d8d0be76438c36a2db185ac049724c9d",
+      "lean": "1c63b93fb3c82998f4e60fd9a797e50d4e69b9052c6ee8176f793db99102c40d",
+      "lean_driver": "8af4cdd16632bac733aea3a9147d81aeed3aead6647973fd6e6d7853a51c32e3",
+      "source": "3da2ca8468cd8887247bdc644e2a5c8d54e64dcdc25428b6d785fa35ab2c3b08",
+      "tracking": "c3964363f2c2a012a83d48efdfcf76ba9d0b90dc6131e33d86ebc65b7a070b61"
+    },
+    "status": "pass"
+  }
+}

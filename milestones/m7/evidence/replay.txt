@@ -1,0 +1,17 @@
+...............................
+----------------------------------------------------------------------
+Ran 31 tests in 3.578s
+
+OK
+replay OK | fixtures/min | 1 functions | 2 audited declarations | 2 attempt(s) | object a6cd448c221e6746
+replay OK | fixtures/fill | 1 functions | 2 audited declarations | 1 attempt(s) | object cacc5038bc19d3de
+replay OK | fixtures/probe | 2 functions | 5 audited declarations | 1 attempt(s) | object c0ed6643dd56828d
+replay OK | projects/stack | 3 functions | 7 audited declarations | 1 attempt(s) | object 53b0a4c16cd47cb6
+replay OK | projects/counters | 3 functions | 7 audited declarations | 1 attempt(s) | object 5e3796c61ca6612d
+replay OK | projects/loop | 3 functions | 7 audited declarations | 1 attempt(s) | object e690f71b24ed71c7
+9 negated claims checked by Lean
+stress reproduced
+mutations reproduced
+differential reproduced
+Timing schedule, binaries and statistics reproduced.
+PASS | 6 units | authority bab43bd2a792

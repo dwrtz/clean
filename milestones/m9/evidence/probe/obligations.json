@@ -1,0 +1,86 @@
+{
+  "drop": [
+    {
+      "byte": 451,
+      "check": "release live generation exactly once or accept null",
+      "column": 5,
+      "line": 23,
+      "op": "free",
+      "path": "body[0]"
+    },
+    {
+      "byte": 472,
+      "check": "no live block may be discarded",
+      "column": 5,
+      "line": 24,
+      "op": "clear",
+      "path": "body[1]"
+    },
+    {
+      "byte": 488,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 5,
+      "line": 25,
+      "op": "return",
+      "path": "body[2]"
+    }
+  ],
+  "replace": [
+    {
+      "byte": 269,
+      "check": "positive representable word count, success and denial",
+      "column": 5,
+      "line": 12,
+      "op": "alloc",
+      "path": "body[0]"
+    },
+    {
+      "byte": 302,
+      "check": "unconsumed allocation result",
+      "column": 9,
+      "line": 13,
+      "op": "null",
+      "path": "body[1].cond"
+    },
+    {
+      "byte": 310,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 17,
+      "line": 13,
+      "op": "return",
+      "path": "body[1].yes[0]"
+    },
+    {
+      "byte": 328,
+      "check": "live writable region and index < length",
+      "column": 5,
+      "line": 14,
+      "op": "store",
+      "path": "body[2]"
+    },
+    {
+      "byte": 342,
+      "check": "release live generation exactly once or accept null",
+      "column": 5,
+      "line": 15,
+      "op": "free",
+      "path": "body[3]"
+    },
+    {
+      "byte": 363,
+      "check": "install fresh live block only in vacant slot, consume temporary",
+      "column": 5,
+      "line": 16,
+      "op": "move",
+      "path": "body[4]"
+    },
+    {
+      "byte": 379,
+      "check": "heap closed, invariant and post hold, destruction balanced",
+      "column": 5,
+      "line": 17,
+      "op": "return",
+      "path": "body[5]"
+    }
+  ]
+}

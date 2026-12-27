@@ -1,0 +1,27 @@
+Mask-only v2 vs finalist v8 (secondary only, seed 14822111587434075661)
+Times in ns per job, speedup and paired bootstrap 95% interval
+    tiny_wrap       13.71       20.48   0.669x [0.636, 0.705]
+  linear_1024      832.52      111.38   7.475x [7.120, 7.889]
+    wrap_1024      826.32      114.03   7.247x [6.938, 7.601]
+    grow_4096     4313.03     2993.01   1.441x [1.361, 1.529]
+   append_512      277.99      285.73   0.973x [0.901, 1.049]
+     weighted       87.88       51.89   1.694x [1.645, 1.745]
+Worst slowdown upper bound 1.573x
+Mask-only v1 vs finalist v5 (secondary only, seed 14787736566204282069)
+Times in ns per job, speedup and paired bootstrap 95% interval
+    tiny_wrap       11.47       12.99   0.882x [0.841, 0.926]
+  linear_1024      713.36      121.69   5.862x [5.623, 6.160]
+    wrap_1024      712.42       99.96   7.127x [6.800, 7.451]
+    grow_4096     3915.90     2769.33   1.414x [1.358, 1.471]
+   append_512      237.98      245.63   0.969x [0.909, 1.021]
+     weighted       76.25       42.14   1.810x [1.759, 1.856]
+Worst slowdown upper bound 1.189x
+Mask-only v2 vs finalist v6 (secondary only, seed 16071791482935263246)
+Times in ns per job, speedup and paired bootstrap 95% interval
+    tiny_wrap       11.14       13.52   0.824x [0.774, 0.878]
+  linear_1024      718.24      118.53   6.060x [5.860, 6.284]
+    wrap_1024      728.91       99.51   7.325x [7.019, 7.686]
+    grow_4096     3895.60     2669.61   1.459x [1.362, 1.600]
+   append_512      238.45      234.28   1.018x [0.988, 1.052]
+     weighted       76.41       41.51   1.841x [1.784, 1.900]
+Worst slowdown upper bound 1.292x

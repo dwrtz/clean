@@ -1,0 +1,127 @@
+{
+  "attempts": [
+    {
+      "binding": "30577634645c33ac81812fb4b37c225e06537ba3e5282f7672b981db2361b85b",
+      "code_key": "fe108c12e829f3590d807a6c9ade2f465bb36f04ba64bf246f51ac896785ac95",
+      "invariant": "fun i k cap => i \u2264 k \u2227 k \u2264 cap \u2227 cap \u2264 maxCap",
+      "proof": "e943332fbd477047fc615b21a7e9c31d706c3829a0cd61e0ed7ef40e8e2c0f76",
+      "status": "checked"
+    }
+  ],
+  "audit": {
+    "candidate_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "failed_command": [
+      "Quot.sound",
+      "propext"
+    ],
+    "incumbent_api": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "no_memory": [
+      "Quot.sound",
+      "propext"
+    ],
+    "oversized_push": [
+      "Quot.sound",
+      "propext"
+    ],
+    "peak_payload": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_history": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "same_reply": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "teardown": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "build": {
+    "annotation_erasure_identical": true,
+    "asan_ubsan": true,
+    "externals": [
+      "alloc32",
+      "release32"
+    ],
+    "leak_sanitizer": false,
+    "libc": {
+      "max_length": 220000,
+      "passed_reuse": true,
+      "status": "pass"
+    },
+    "libc_binary": "1f63e7c1cc327c0a9c66c14896ecaa61d35638a599657ee03ba2e5134ed31f3b",
+    "native": {
+      "allocations": 7283,
+      "empty_pops": 2871,
+      "failure_counts": {
+        "push": 1687,
+        "reserve": 949,
+        "resize": 989
+      },
+      "injected_failures": 3625,
+      "live_blocks": 0,
+      "operation_counts": {
+        "destroy": 2996,
+        "init": 4,
+        "pop": 13600,
+        "push": 19162,
+        "reserve": 11551,
+        "resize": 10983
+      },
+      "operations": 58296,
+      "oversize_rejections": 16,
+      "owners": 4,
+      "peak_blocks": 5,
+      "random_steps": 50000,
+      "releases": 7283,
+      "seed": 1295187969,
+      "status": "pass"
+    },
+    "native_binary": "7f697b4824dd66fabd606a2c3cbd9c53bbd670087c181951ab7bd7ac658585d0",
+    "object": "6e01445ca7c865056c6fc641f29b57612d05e02a60dc1dc74881bd953c9733c1",
+    "preprocessed": "7491b98853fcae0c52f396ecc0830c0f61dba9616617dadf622d1d72a1e71020",
+    "runner": "e80c43d2c0d5cd0e0163c20e644f1da1bb24c720e6e5c1f940990cefbc8a6485",
+    "source": "05ddf2959c83b8ced1dc5f7d416976602f79768d4da402cf7e4a30a109084880",
+    "text_bytes": 1153
+  },
+  "gene": [
+    18446744073709551615,
+    false,
+    false
+  ],
+  "index": 0,
+  "source": "05ddf2959c83b8ced1dc5f7d416976602f79768d4da402cf7e4a30a109084880",
+  "status": "incumbent",
+  "term": {
+    "copy_step": 1,
+    "cutoff": 18446744073709551615,
+    "destroy_frees": 1,
+    "early": false,
+    "factor": 2,
+    "fill_step": 1,
+    "init_cap": 0,
+    "init_len": 0,
+    "initial": 4,
+    "oom_success": false,
+    "pop_empty": false,
+    "refuse": false,
+    "reserve_frees": 1,
+    "tail": false
+  }
+}

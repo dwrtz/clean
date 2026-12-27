@@ -1,0 +1,13 @@
+full  4 completed
+  put 7  ok  11
+  put 0  denied  90
+  get 7  ok  11
+  put 8  ok  22
+age  1 completed
+  get 8  ok  22
+age  2 completed
+  put 7  ok  33
+  get 7  ok  33
+drain  2 completed
+  get 9  miss  55
+  get 7  ok  33

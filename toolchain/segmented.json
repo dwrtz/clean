@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "runtime/segmented_map.c",
+  "base": "M16 incremental resize with M15 guards, collector and M13 dispatcher",
+  "domain": "64-bit nonzero keys, no deletion or shrink, power-of-two shard counts 1 through 256",
+  "layout": {"map":16512,"shard":128,"guards":256,"guard":64,"first":15,"header":32,"pointer":8,"segment_cells":1024,"cell":16},
+  "schedule": "c = 8q-1, r = ceil(q/4). Start initializing at used 4q-2r with 64 cells per fresh key. Scan up to 32 slots starting at 4q-r. Publish on fresh key 4q.",
+  "mirror": "before cutover, also update the private table for any write to an already scanned slot",
+  "failure": "acquire directory and first segment together. At subsequent segment boundaries allocate before committing a new key. Preserve the published root, cursor and private prefix on refusal.",
+  "teardown": "free the attached prefix then directory of each generation, including any unfinished successor at exclusive shutdown",
+  "claims": ["Inc.budget","Inc.put_refines","Inc.verified","Inc.address","Inc.store_refines","Inc.attach_refines","Inc.failure_balanced","Inc.denial","Inc.acquired","Inc.pending_release","Inc.total_charge","Inc.physical"]
+}

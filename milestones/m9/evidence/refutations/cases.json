@@ -1,0 +1,568 @@
+{
+  "abandoned_fresh": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "unclaimed allocation",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 0,
+      "t.keys": [],
+      "t.used": 0,
+      "t.values": [],
+      "v": 9
+    },
+    "original_setup": [],
+    "permit": [
+      true,
+      false
+    ],
+    "project": "table",
+    "source": "153cf5fff51b78ef6c8c1530d68c5fedfba6dda4129fcc1277b36cc4dd18e2d0",
+    "theorem": "Case_abandoned_fresh.Project.F_table_put.refuted"
+  },
+  "damaged_rollback": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "second allocation denied, existing value changed from 7 to 0",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      false
+    ],
+    "project": "table",
+    "source": "878041bf64dda6fbc53df93f9d3aecaa2942b4a272ef03e7104065ab2a065334",
+    "theorem": "Case_damaged_rollback.Project.F_table_put.refuted"
+  },
+  "double_discard": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "dead pointer p",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 0,
+      "t.keys": [],
+      "t.used": 0,
+      "t.values": [],
+      "v": 9
+    },
+    "original_setup": [],
+    "permit": [
+      true,
+      false
+    ],
+    "project": "table",
+    "source": "afcd033c831fbb9b04e32373a100c50225b5b268bae2e0d8297a5b1ebcede4df",
+    "theorem": "Case_double_discard.Project.F_table_put.refuted"
+  },
+  "lost_owner": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "invalid ownership transfer",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      true
+    ],
+    "project": "table",
+    "source": "e666835fdbc9816199191c68ea10d26004865647b7e98a58dee4be65f3afd599",
+    "theorem": "Case_lost_owner.Project.F_table_put.refuted"
+  },
+  "missing_increment": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "counter stayed at 7 after inserting an eighth key",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      true
+    ],
+    "project": "table",
+    "source": "fcce70b3611b05255258f02cce9af947dd023d58d77b30f5d40bd68b202840cc",
+    "theorem": "Case_missing_increment.Project.F_table_put.refuted"
+  },
+  "missing_value": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "successful growth changed the mapping for 15 from 7 to 0",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      true
+    ],
+    "project": "table",
+    "source": "29b510e40a929c029d1d3b04b2916ae972c6f8dad641833d244dcd3cc5a2e6b1",
+    "theorem": "Case_missing_value.Project.F_table_put.refuted"
+  },
+  "old_modulus": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "key 15 at index 0 is unreachable from its vacant home slot 15",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      true
+    ],
+    "project": "table",
+    "source": "c71a46ad8d77a66afe4cdb558969a5704a0af1cf79ecdb5cd3e3548345959e91",
+    "theorem": "Case_old_modulus.Project.F_table_put.refuted"
+  },
+  "unchecked_second": {
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "diagnostic": "null pointer q",
+    "function": "table_put",
+    "inputs": {
+      "k": 30,
+      "t.cap": 15,
+      "t.keys": [
+        15,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "t.used": 7,
+      "t.values": [
+        7,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "v": 9
+    },
+    "original_setup": [
+      [
+        15,
+        7
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        0
+      ],
+      [
+        3,
+        0
+      ],
+      [
+        4,
+        0
+      ],
+      [
+        5,
+        0
+      ],
+      [
+        6,
+        0
+      ]
+    ],
+    "permit": [
+      true,
+      false
+    ],
+    "project": "table",
+    "source": "24514815c412eed8eeba493127940b50deb8c639143f4078c64511964a71230f",
+    "theorem": "Case_unchecked_second.Project.F_table_put.refuted"
+  }
+}

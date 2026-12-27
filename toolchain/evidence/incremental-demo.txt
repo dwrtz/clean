@@ -1,0 +1,3 @@
+Before publication, key 15 holds 1500.
+After publication, key 15 holds 1500.
+All 16 mappings checked. The old table was reclaimed.

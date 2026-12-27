@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "model": "Ring.v1",
+  "cases": ["tiny_wrap", "linear_1024", "wrap_1024", "grow_4096", "append_512"],
+  "weights": [0.90, 0.025, 0.025, 0.005, 0.045],
+  "promotion": {
+    "lower_must_exceed": 1.02,
+    "critical_upper_limit": 1.05,
+    "max_drift": 0.10,
+    "max_abs_lag1": 0.60, "max_short_batches": 15,
+    "max_text_bytes": 4096,
+    "required_holdouts": 1
+  },
+  "search": {
+    "cutoffs": [1, 4, 8, 16, 32, 64, 128, 512, 1024, 4096],
+    "explore": 5, "exploit": 3,
+    "max_variants": 8, "max_proof_attempts": 12, "max_repairs": 1,
+    "max_seconds": 300, "selection_fraction": 0.75
+  }
+}

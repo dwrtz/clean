@@ -1,0 +1,28 @@
+{
+  "advance": [
+    {
+      "byte": 120,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 7,
+      "op": "return",
+      "path": "body[0]"
+    },
+    {
+      "byte": 127,
+      "check": "divisor ≠ 0",
+      "column": 12,
+      "line": 7,
+      "op": "%",
+      "path": "body[0].value"
+    },
+    {
+      "byte": 128,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 13,
+      "line": 7,
+      "op": "+",
+      "path": "body[0].value.a"
+    }
+  ]
+}

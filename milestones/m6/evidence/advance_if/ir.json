@@ -1,0 +1,92 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 120,
+          "name": "next",
+          "op": "set",
+          "value": {
+            "a": {
+              "at": 134,
+              "name": "pos",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 134,
+            "b": {
+              "at": 140,
+              "op": "lit",
+              "type": "u64",
+              "value": 1
+            },
+            "op": "+",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 147,
+          "cond": {
+            "a": {
+              "at": 151,
+              "name": "next",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 151,
+            "b": {
+              "at": 159,
+              "name": "cap",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": "==",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 164,
+              "op": "return",
+              "value": {
+                "at": 171,
+                "op": "lit",
+                "type": "u64",
+                "value": 0
+              }
+            }
+          ]
+        },
+        {
+          "at": 178,
+          "op": "return",
+          "value": {
+            "at": 185,
+            "name": "next",
+            "op": "get",
+            "type": "u64"
+          }
+        }
+      ],
+      "contract": "Cursor.advance",
+      "locals": [
+        "next"
+      ],
+      "name": "advance",
+      "params": [
+        {
+          "name": "pos",
+          "type": "u64"
+        },
+        {
+          "name": "cap",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1
+}

@@ -1,0 +1,5 @@
+# Keep pinned source, generated proofs and measurements byte-identical on checkout.
+toolchain/** -text
+milestones/** -text
+audio/** -text
+*.o binary

@@ -1,0 +1,30 @@
+{
+  "functions": [
+    {
+      "contract": "Clip.chunk",
+      "name": "clip_chunk",
+      "params": [
+        {
+          "name": "src",
+          "type": "ro"
+        },
+        {
+          "name": "dst",
+          "type": "rw"
+        },
+        {
+          "name": "n",
+          "type": "u64"
+        },
+        {
+          "name": "ceiling",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1,
+  "spec_sha256": "d3f6765dba146fcdb2c501268ced29e4b8ed3d15c73aecbe8e30436a34ed48f4"
+}

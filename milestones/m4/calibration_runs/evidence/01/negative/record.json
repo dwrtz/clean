@@ -1,0 +1,22 @@
+{
+  "diagnostic": "Checked.lean:13:37: error: Type mismatch\n  copy_invariant\nhas type\n  HasCopyInvariant\nbut is expected to have type\n  candidate.reserveFrees = 1",
+  "proof": "95539d7c07b8b8c477acf9921a967945269e07c69903cc4a3d3844b4f0d2cba4",
+  "source": "f746d5494c7efdfb95e5be477862f2a9711f0ec55d044fcbc8395f5d17ca564a",
+  "status": "rejected",
+  "term": {
+    "copy_step": 1,
+    "cutoff": 18446744073709551615,
+    "destroy_frees": 1,
+    "early": false,
+    "factor": 2,
+    "fill_step": 1,
+    "init_cap": 0,
+    "init_len": 0,
+    "initial": 4,
+    "oom_success": false,
+    "pop_empty": false,
+    "refuse": false,
+    "reserve_frees": 0,
+    "tail": false
+  }
+}

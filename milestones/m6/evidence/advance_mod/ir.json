@@ -1,0 +1,56 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 120,
+          "op": "return",
+          "value": {
+            "a": {
+              "a": {
+                "at": 128,
+                "name": "pos",
+                "op": "get",
+                "type": "u64"
+              },
+              "at": 128,
+              "b": {
+                "at": 134,
+                "op": "lit",
+                "type": "u64",
+                "value": 1
+              },
+              "op": "+",
+              "type": "u64"
+            },
+            "at": 127,
+            "b": {
+              "at": 139,
+              "name": "cap",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": "%",
+            "type": "u64"
+          }
+        }
+      ],
+      "contract": "Cursor.advance",
+      "locals": [],
+      "name": "advance",
+      "params": [
+        {
+          "name": "pos",
+          "type": "u64"
+        },
+        {
+          "name": "cap",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1
+}

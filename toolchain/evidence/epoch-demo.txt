@@ -1,0 +1,3 @@
+A is still protected by the early guard.
+A reclaimed while the newer guard is still active.
+B reclaimed. All 16 entries remain accessible.

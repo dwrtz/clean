@@ -1,0 +1,535 @@
+{
+  "cpu": 8,
+  "model": "AMD EPYC 9V74 80-Core Processor",
+  "seed": 260612,
+  "iterations": 12000000,
+  "warmup_pairs": 4,
+  "measured_pairs": 30,
+  "harness": "f9eb0f42a3f0d1d6cfe66934274e6b56edef2edb3bdfd292c972d59546dbe447",
+  "timings_ns": {
+    "3": [
+      {
+        "first": "advance_if",
+        "advance_if": 21140164,
+        "advance_mod": 39695458
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21065195,
+        "advance_mod": 38620178
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 17296062,
+        "advance_mod": 39140442
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 23899141,
+        "advance_mod": 38527381
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 25710365,
+        "advance_mod": 37942561
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40060224,
+        "advance_if": 23322174
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40964455,
+        "advance_if": 22749602
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38621129,
+        "advance_if": 28579123
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37466601,
+        "advance_if": 27461150
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18173593,
+        "advance_mod": 38402823
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37683209,
+        "advance_if": 20129779
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 17774616,
+        "advance_mod": 40718763
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 36972385,
+        "advance_if": 21067557
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37508653,
+        "advance_if": 16791921
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 17818511,
+        "advance_mod": 38352744
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40380105,
+        "advance_if": 17743991
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38993486,
+        "advance_if": 25758426
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 20966940,
+        "advance_mod": 36845788
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38223474,
+        "advance_if": 20909545
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21903917,
+        "advance_mod": 41137379
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21097102,
+        "advance_mod": 38676890
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38880390,
+        "advance_if": 20818942
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 20137751,
+        "advance_mod": 41209615
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38876484,
+        "advance_if": 20779935
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 43121696,
+        "advance_if": 20171050
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 22587683,
+        "advance_mod": 38150086
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38785099,
+        "advance_if": 21827655
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21075319,
+        "advance_mod": 44823317
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40254700,
+        "advance_if": 22404694
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21168216,
+        "advance_mod": 40126221
+      }
+    ],
+    "4096": [
+      {
+        "first": "advance_mod",
+        "advance_mod": 75829405,
+        "advance_if": 21958779
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 17836697,
+        "advance_mod": 39249473
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38595752,
+        "advance_if": 24941103
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37659205,
+        "advance_if": 21448648
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 46704275,
+        "advance_if": 25575225
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 41403259,
+        "advance_if": 22606210
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 20078784,
+        "advance_mod": 41561652
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18538689,
+        "advance_mod": 37742577
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 27031207,
+        "advance_mod": 37494572
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 27314633,
+        "advance_mod": 37706404
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 36800893,
+        "advance_if": 17909153
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 19768528,
+        "advance_mod": 38583113
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39852950,
+        "advance_if": 18188204
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 20357705,
+        "advance_mod": 43391738
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39769832,
+        "advance_if": 17960980
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18579589,
+        "advance_mod": 43308441
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 41080274,
+        "advance_if": 18544238
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 36651573,
+        "advance_if": 17437340
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39536946,
+        "advance_if": 19504659
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39487022,
+        "advance_if": 20673639
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18580270,
+        "advance_mod": 39732343
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18453003,
+        "advance_mod": 38050278
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 19264327,
+        "advance_mod": 41028989
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 20350984,
+        "advance_mod": 38195874
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39408696,
+        "advance_if": 16840282
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38797458,
+        "advance_if": 17181664
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38353925,
+        "advance_if": 17754597
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18750671,
+        "advance_mod": 40839100
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18118742,
+        "advance_mod": 38631002
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18484630,
+        "advance_mod": 39778906
+      }
+    ],
+    "4294967311": [
+      {
+        "first": "advance_mod",
+        "advance_mod": 40880091,
+        "advance_if": 17974410
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18140364,
+        "advance_mod": 39066825
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18469748,
+        "advance_mod": 37545487
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 25305038,
+        "advance_mod": 38067665
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 24620392,
+        "advance_mod": 37934239
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 42551728,
+        "advance_if": 18578638
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21171681,
+        "advance_mod": 42377392
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40662971,
+        "advance_if": 21700919
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 26922817,
+        "advance_mod": 37466381
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37378401,
+        "advance_if": 19949514
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38601961,
+        "advance_if": 21833935
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40768686,
+        "advance_if": 17970694
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 39203695,
+        "advance_if": 17943074
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38329541,
+        "advance_if": 20861625
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18184939,
+        "advance_mod": 39045653
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 19639608,
+        "advance_mod": 41214392
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 41852074,
+        "advance_if": 17478400
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 17663112,
+        "advance_mod": 37706713
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38032653,
+        "advance_if": 17484570
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38328979,
+        "advance_if": 17044462
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 21155872,
+        "advance_mod": 39356821
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 38989530,
+        "advance_if": 18514663
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 19116760,
+        "advance_mod": 37288329
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 37753041,
+        "advance_if": 18054077
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 36880370,
+        "advance_if": 20864208
+      },
+      {
+        "first": "advance_mod",
+        "advance_mod": 40848163,
+        "advance_if": 17296333
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18301591,
+        "advance_mod": 39675789
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18136388,
+        "advance_mod": 39619707
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 18281811,
+        "advance_mod": 40993276
+      },
+      {
+        "first": "advance_if",
+        "advance_if": 19306959,
+        "advance_mod": 39813081
+      }
+    ]
+  },
+  "objects": {
+    "advance_mod": {
+      "sha256": "bd0c7ed4052c07df7adc55efcbe95ccd9ba367b77c156cf66b50644c9328818e",
+      "division_sites": 2,
+      "text_bytes": 34
+    },
+    "advance_if": {
+      "sha256": "eb0e2f5a6b3731cb26695f38a2e582e8632c54d0721530c44e6c8a734b9edec0",
+      "division_sites": 0,
+      "text_bytes": 14
+    }
+  },
+  "summary": {
+    "3": {
+      "median_ns": {
+        "advance_mod": 3.2358992916666667,
+        "advance_if": 1.7559531666666666
+      },
+      "paired_median_ratio": 1.8504565823596604,
+      "interval": [
+        1.7867935935111934,
+        1.895588225290218
+      ],
+      "first_half": 1.8333643718940176,
+      "second_half": 1.867548792825303,
+      "ratios_by_first": {
+        "advance_mod": 1.8006668863921225,
+        "advance_if": 1.8780832213708625
+      },
+      "shortest_ms": 16.791921
+    },
+    "4096": {
+      "median_ns": {
+        "advance_mod": 3.287321583333333,
+        "advance_if": 1.555455875
+      },
+      "paired_median_ratio": 2.1158462715733926,
+      "interval": [
+        2.0314665232155233,
+        2.1561120391922843
+      ],
+      "first_half": 2.035881663476851,
+      "second_half": 2.1384158034301977,
+      "ratios_by_first": {
+        "advance_mod": 2.1019016088463034,
+        "advance_if": 2.1297909343004817
+      },
+      "shortest_ms": 16.840282
+    },
+    "4294967311": {
+      "median_ns": {
+        "advance_mod": 3.254686583333333,
+        "advance_if": 1.541017125
+      },
+      "paired_median_ratio": 2.1022037040622377,
+      "interval": [
+        1.9760821408018376,
+        2.1715498993550213
+      ],
+      "first_half": 2.001607335761388,
+      "second_half": 2.134771777476132,
+      "ratios_by_first": {
+        "advance_mod": 2.1752123729665644,
+        "advance_if": 2.0621104027827477
+      },
+      "shortest_ms": 17.044462
+    }
+  }
+}

@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLean M15 · When can the old table be freed?</title>
+<style>
+:root{--paper:#f4f6f3;--ink:#142d32;--dim:#50676b;--line:#d5dfdb;--green:#007768;--wash:#dbf3e9;--orange:#98450f;--sand:#ffedd7;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.48 system-ui,sans-serif;letter-spacing:-.01em}
+main{max-width:1180px;margin:auto;padding:26px 22px 35px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.6vw,43px);font-weight:730;letter-spacing:-.045em;line-height:1.12;margin:14px 0 8px}
+h2{font-size:20px;line-height:1.24;letter-spacing:-.03em}
+small,footer,.muted{color:var(--dim)}
+small,footer{font-size:13px}
+.row,.tabs,.controls,.numbers,.legend,.chips,.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.row{justify-content:space-between}
+.tag,.label{font:700 11px/1.36 var(--mono);letter-spacing:.095em;text-transform:uppercase;color:var(--green)}
+.label{color:var(--dim);letter-spacing:.06em}
+button{font:600 13px/1.35 system-ui,sans-serif;cursor:pointer;border:1px solid #bfd0c9;background:white;border-radius:8px;color:var(--ink);padding:9px 13px;touch-action:manipulation}
+button:hover:enabled{border-color:var(--green);background:#e8f8f2;color:#15554e}
+button:focus-visible{outline:3px solid #4286c7;outline-offset:2px}
+button:disabled{cursor:default;opacity:.38}
+button[aria-pressed=true],button[aria-pressed=true]:hover:enabled,.go{background:var(--green);color:#fff;border-color:var(--green)}
+.tabs{margin:19px 0 15px;gap:6px}
+.tabs button{font-size:14px;padding:10px 16px}
+.tabs b,.mono,code,.number{font-family:var(--mono)}
+.tabs b{opacity:.84;font-size:12px;margin-right:7px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;min-width:0;padding:20px}
+.view{display:grid;grid-template-columns:minmax(220px,.36fr) minmax(0,1fr);gap:14px}
+.side{align-self:start;padding:16px 13px}
+.side .row{padding:0 5px 14px}
+#steps{display:grid;gap:4px}
+#steps button{display:flex;gap:9px;text-align:left;align-items:center;line-height:1.34;border-color:transparent;padding:8px}
+#steps button b{background:white;border:1px solid var(--line);border-radius:5px;min-width:25px;text-align:center;font:600 12px/1.55 var(--mono);color:var(--dim)}
+#steps button.selected{background:var(--wash);border:1px solid var(--green);color:#065449}
+#steps button.selected b{color:white;background:var(--green);border-color:var(--green)}
+#steps .past{background:#f0f4f1}
+#steps .future{color:var(--dim)}
+#case{border-top:1px solid var(--line);padding:12px 4px 0;margin-top:16px;font-size:13px;overflow-wrap:anywhere}
+.right{min-width:0}
+.desc .row{margin-bottom:8px}
+.desc h2{font-size:23px}
+#story{min-height:44px;margin-top:6px;font-size:14px;color:var(--dim)}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px;border-top:1px solid var(--line);padding-top:15px}
+.meter>div{border-left:1px solid var(--line);padding-left:16px;min-width:0}
+.meter>div:first-child{border:0;padding-left:0}
+.number{font-size:clamp(22px,2.35vw,31px);font-weight:700;letter-spacing:-.05em;line-height:1.32}
+.detail{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:13px;margin:13px 0}
+.detail .panel{padding:18px}
+.dark{background:#103d3c;border-color:#103d3c;color:#f7fffa}
+.dark .tag{color:#99efd0}
+.dark h2{margin:10px 0 8px;font-size:23px}
+.dark p{font-size:14px;color:#d6ede6}
+#math{border-top:1px solid #41706c;font:700 14px/1.48 var(--mono);margin-top:14px;padding-top:10px;color:#abf1d4}
+#math.wait{color:#ffd29e}
+#guards .row{gap:4px}
+.chips{gap:5px;margin:8px 0}
+.badge{padding:4px 7px;font:600 13px/1.35 var(--mono);border-radius:5px;background:#ecf1ee;color:var(--dim)}
+.badge.pin{background:var(--wash);color:#0d574c}
+#sampling{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}
+#guards small{font-size:12px}
+.chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(41px,1fr));margin:14px 0 10px;gap:5px;align-items:stretch}
+.block{border-radius:7px;padding:9px 0;text-align:center;border:1px solid transparent;min-width:0}
+.block b{font:700 14px/1.48 var(--mono)}
+.block span{display:block;font:600 10px/1.32 var(--mono);letter-spacing:.01em}
+.active{background:var(--green);color:white}
+.held{background:var(--sand);color:var(--orange)}
+.removed{border:1px dashed #a1b7af;color:#52676c;background:#f5f7f5}
+.pending{background:#ece7fa;color:#6940a1}
+.legend{gap:12px;margin:10px 0 4px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--dim)}
+.legend i{border-radius:3px;width:12px;height:12px}
+#bytes{color:var(--dim);font-size:13px;margin-top:10px}
+footer{margin-top:16px;padding:0 3px}
+details{border-top:1px solid #c9d8d1;padding:13px 0}
+summary{font-weight:650;cursor:pointer;color:var(--ink)}
+details p{max-width:88ch;margin-top:10px}
+@media(max-width:960px){
+.view{grid-template-columns:1fr}.side{padding:13px 16px}.side .row{padding:0 0 9px}#case{display:none}
+#steps{display:flex;flex-wrap:wrap;gap:4px}#steps button span{display:none}#steps button{padding:4px;background:white}
+#steps .past b{background:#e5eeea}#steps button b{min-width:27px;line-height:1.7}.tabs button{padding:9px 11px}
+}
+@media(max-width:640px){
+main{padding:18px 12px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tabs button{font-size:13px;padding:10px 4px}.tabs b{font-size:11px;margin-right:4px}
+.detail{grid-template-columns:1fr;gap:10px;margin:10px 0}
+.view{gap:10px}.panel,.detail .panel{padding:15px}.side{padding:12px}
+#steps{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:2px}
+#steps button{justify-content:center;padding:0;min-height:32px}
+#steps button b{border:none;min-width:0;background:none;font-size:11px;line-height:1}
+#steps button.selected b{background:none;color:var(--green)}
+.desc .row{gap:10px}.desc h2{font-size:20px}.controls{gap:5px}.controls button{padding:8px 10px}
+.meter{gap:5px}.meter>div{padding-left:7px}.label{font-size:10px;letter-spacing:.025em}.number{font-size:21px}
+.chain{grid-template-columns:repeat(auto-fit,minmax(38px,1fr))}.legend{gap:7px}.legend span{font-size:11px}
+}
+@media(max-width:370px){
+.meter{grid-template-columns:1fr 1fr;gap:10px}.meter>div:nth-child(3){border:none;padding-left:0}
+.tag{font-size:10px;letter-spacing:.055em}main>.row .tag{font-size:9px;letter-spacing:0}.tabs b{display:none}#reset{padding:7px 9px}#steps button b{font-size:10px}
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="row"><div class="tag">CLean &nbsp; / &nbsp; M15 &nbsp; / &nbsp; Guards</div><button id="reset">Replay</button></div>
+ <h1>When can the old table be freed?</h1>
+ <p class="muted">A reader announces its epoch before loading a table. A collector checks all 256 guard slots before reclaiming retired tables.</p>
+ <div id="tabs" class="tabs" role="group" aria-label="Native test scenario"></div>
+ <div class="view">
+  <aside class="panel side">
+   <div class="row"><span class="tag">Event sequence</span><span class="label" id="position"></span></div>
+   <div id="steps" role="group" aria-label="Select event"></div>
+   <div id="case" class="muted"></div>
+  </aside>
+  <div class="right">
+   <section class="panel desc">
+    <div class="row">
+     <div class="tag" id="who"></div>
+     <div class="controls"><button id="prev" aria-label="Previous event">← Back</button><button class="go" id="next">Next →</button></div>
+    </div>
+    <div aria-live="polite" aria-atomic="true"><h2 id="title"></h2><p id="story"></p></div>
+    <div class="meter">
+     <div><div class="label">Epoch</div><div class="number" id="clock"></div></div>
+     <div><div class="label">Root slots</div><div class="number" id="cap"></div></div>
+     <div><div class="label">Retired</div><div class="number" id="kept"></div></div>
+     <div><div class="label">Freed</div><div class="number" id="free"></div></div>
+    </div>
+   </section>
+   <div class="detail">
+    <section class="panel" id="guards">
+      <div class="row"><h2>Guard slots</h2><span class="label" id="count"></span></div>
+      <div id="now" class="chips"></div><small>Live stamps, with unused slots shown as zeros.</small>
+      <div id="sampling"><div class="row"><span class="tag">Scan observations</span><span id="low" class="label"></span></div>
+       <div class="chips" id="vector"></div><small id="scanInfo"></small></div>
+    </section>
+    <section class="panel dark"><div class="tag" id="status"></div><h2 id="decision"></h2><p id="reason"></p><div id="math"></div></section>
+   </div>
+   <section class="panel">
+    <div class="row"><h2>Table generations</h2><span class="label">Oldest to newest</span></div>
+    <div id="chain" class="chain"></div>
+    <div class="legend"><span><i class="active"></i>Current root</span><span><i class="held"></i>Retired</span><span><i class="removed"></i>Freed</span><span id="pendingKey"><i class="pending"></i>Awaiting tag</span></div>
+    <p id="bytes"></p>
+   </section>
+  </div>
+ </div>
+ <footer>
+  <details><summary>How to read the scan and the memory figures</summary>
+   <p>The collector locks one shard, then samples every slot once. It takes the smallest nonzero stamp, using SIZE_MAX when all slots were empty. It frees only tables whose retirement tag is strictly smaller. Equality keeps a table alive because a reader may still be using it.</p>
+   <p>The scan is a sequence of loads. Its observations can differ from the slots now occupied. The diagram groups zero stamps together and sorts occupied stamps by epoch. This preserves the minimum used by the algorithm. It never treats a scan as an atomic snapshot.</p>
+   <p>These walkthroughs summarize four forced or scripted executions from <code>tests/epoch_stress.c</code>. Some events group many native operations. Selecting an event replays the example locally. For an event without a scan, the preview assumes unchanged guards.</p>
+   <p>Each example uses one shard. Capacity starts at 15 and grows to twice the previous size plus one. A table requests 24 header bytes and 16 bytes per slot. The figures exclude the map itself, unpublished allocations and allocator overhead. The caller must still stop all users before destroying the map.</p>
+  </details>
+  Use the arrow keys to step through events. Home and End jump to the first and last events.
+ </footer>
+</main>
+<script>
+'use strict';
+// A frame describes the C schedule at the end of an event. Guard stamps
+// are a multiset. A scan retains its own observations through unlinking.
+function frame(short,actor,title,story,epoch,pins,freed,options={}) {
+  return {short,actor,title,story,epoch,pins,freed,...options};
+}
+const all=Array.from({length:11},(_,i)=>i+1), odds=all.filter(x=>x%2);
+const cases=[
+ {name:'Held reader',source:'pause_reader(1, true)',steps:[
+  frame('Capture the root','Reader A','A reader pauses on key 7','Seven entries fit in the first table. A claims a slot at epoch 1, loads the 15-slot root and pauses before probing it.',1,[1],0),
+  frame('Overwrite key 7','Writer','The old table changes once more','The writer changes the value of key 7 from 7 to 777. A has captured the table pointer but has yet to load the value.',1,[1],0),
+  frame('Publish a new root','Writer','The eighth key forces a resize','The writer copies the table, inserts key 8, publishes the new root and advances the clock. The old table freezes with retirement tag 1.',2,[1],0),
+  frame('Try to collect','Collector','Why the first collection has to wait','Reader A paused on the 15-slot table before a resize. Its guard stamp equals the table’s retirement tag, so the collector must leave that table in place.',2,[1],0,{sample:[1],run:true}),
+  frame('Grow nine more times','Writer','One guard delays ten releases','The writer grows to 4,096 keys. The next nine scans each leave the chain intact. Only the current table gets the final update of key 7 to 999.',11,[1],0),
+  frame('Read the new value','Reader B','A new lookup returns 999','B pins at epoch 11, loads the current root and returns 999. This frame shows B just before it releases its guard.',11,[1,11],0),
+  frame('Scan with A held','Collector','The old guard still counts','B has left. The collector sees stamp 1 again. Every retired table has a tag of at least 1, so this pass releases none.',11,[1],0,{sample:[1],run:true}),
+  frame('Finish the old lookup','Reader A','The delayed lookup returns 777','A reads the frozen table and leaves. The answer matches the map just before the first resize. All ten tables remain allocated until another pass.',11,[],0),
+  frame('Release ten tables','Collector','The collector catches up','The next pass finds every guard slot empty and frees ten retired tables. A second pass frees zero. The current root still contains 999.',11,[],10,{sample:[],run:true})]},
+ {name:'Late announcement',source:'stale_announcement()',steps:[
+  frame('Load epoch 1','Reader','A pin starts, then pauses','The reader loads the map clock but pauses before claiming a slot. It holds no table pointer and has announced nothing.',1,[],0),
+  frame('Insert key 8','Writer','The new table holds key 8','A writer inserts key 8 with value 88. It publishes the 31-slot root before advancing the clock and tagging the old table with 1.',2,[],0),
+  frame('Sample all slots','Collector','The scanner sees 256 zeros','The collector samples the last slot and pauses. It holds the shard lock. Its scan will use the empty result even if a new guard appears.',2,[],0,{sample:[],frozen:true}),
+  frame('Announce late','Reader','An old stamp appears after the scan','The reader claims a slot with the epoch it loaded earlier. Its stamp is 1, but its first root load is still ahead of it.',2,[1],0,{sample:[],frozen:true}),
+  frame('Capture the new root','Reader','The pointer can only be new','The successful claim precedes the root load. The new root was already published before the collector sampled the slot. This reader cannot hold the old pointer.',2,[1],0,{sample:[],frozen:true}),
+  frame('Free with a live guard','Collector','A live stamp of 1 is safe here','The collector unlinks and frees the old table using its earlier observations. A fresh scan now would see stamp 1 and would delay the same release.',2,[1],1,{sample:[],run:true,frozen:true}),
+  frame('Read key 8','Reader','The lookup returns 88','The reader probes the 31-slot table and releases its guard. Another pass has no retired tables to collect.',2,[],1)]},
+ {name:'Partial sweep',source:'staggered()',steps:[
+  frame('Pin eleven times','Guard owners','Eleven guards span eleven resizes','The first guard pins after four inserts. Another joins at each doubling through 4,096 keys. Inserting key 8,192 leaves eleven retired tables and a current root.',12,all,0),
+  frame('Check the oldest','Collector','An equal stamp blocks release','The collector sees a guard as old as the first retirement. It cannot release any table in the chain.',12,all,0,{sample:all,run:true}),
+  frame('Release even stamps','Guard owners','Dropping five guards frees nothing','The owners of stamps 2, 4, 6, 8 and 10 leave. A sweep still sees stamp 1. The oldest remaining guard controls the decision.',12,odds,0,{sample:odds,run:true}),
+  ...[1,3,5,7,9].map((n,i)=>{
+    const live=odds.filter(x=>x>n);
+    return frame('Drop '+n+' and sweep','Collector','Tags '+n+' and '+(n+1)+' can go',
+      'The guard at epoch '+n+' leaves. The oldest live stamp is now '+(n+2)+'. The pass frees two tables, a repeated pass frees zero, and the guard at epoch 11 can still read key 8,192.',12,live,2*(i+1),{sample:live,run:true});
+  }),
+  frame('Leave the last guard','Guard owner','One retired table remains','Stamp 11 protected the 16,383-slot table. Its owner leaves. The test keeps the last retired table for destruction, with no further collection pass.',12,[],10),
+  frame('Destroy the map','Owner','Exclusive destruction releases both tables','All users have stopped. Destruction frees the last retired table and the current root, then releases the map itself.',12,[],12,{closed:true})]},
+ {name:'Clock boundary',source:'paused_writer()',steps:[
+  frame('Publish before tick','Writer','The new pointer is visible first','The writer publishes a 31-slot table containing key 8 with value 88. It still holds the shard lock, so a collector cannot inspect the unfinished retirement.',1,[],0,{pending:true}),
+  frame('Pin at epoch 1','Reader A','Old stamp, new pointer','A pins before the clock changes. It reads 88 from the new root. Across manual and scalar calls, 2,048 lookups finish while the writer remains paused.',1,[1],0,{pending:true}),
+  frame('Advance the clock','Writer','The old table gets tag 1','The writer advances the epoch from 1 to 2 and assigns the previous value to the old table. It pauses again with the shard lock held.',2,[1],0,{locked:true}),
+  frame('Pin at epoch 2','Reader B','Two guards see the same new root','B pins after the increment. Another 2,048 lookups finish, all returning 88. Neither guard has to wait for the writer to unlock.',2,[1,2],0,{locked:true}),
+  frame('Scan both stamps','Collector','A conservative delay','The writer unlocks. Both readers used the new root, but the collector only knows their stamps. It must retain the old table while stamp 1 appears in this scan.',2,[1,2],0,{sample:[1,2],run:true}),
+  frame('Leave A and sweep','Collector','B can keep reading','A releases its slot. The collector sees only stamp 2 and frees the table tagged 1. B keeps its guard and reads key 8 again.',2,[2],1,{sample:[2],run:true}),
+  frame('Release B','Reader B','The final read still returns 88','B releases the guard. The map has one active generation and no retired storage left.',2,[],1)]}
+];
+const $=id=>document.getElementById(id);
+const write=(id,value)=>{$(id).textContent=value;};
+const fmt=n=>n.toLocaleString('en-US');
+const bytes=id=>256*2**id+8;
+const nn=n=>String(n).padStart(2,'0');
+const low=a=>a.length?Math.min(...a):Infinity;
+const bottom=n=>n===Infinity?'SIZE_MAX':String(n);
+function tags(first,last){return Array.from({length:Math.max(0,last-first+1)},(_,i)=>first+i);}
+let scenario=0,index=0;
+function slots(id,vector){
+  const target=$(id);target.replaceChildren();
+  for(const v of vector.concat('0 × '+(256-vector.length))){
+    const chip=document.createElement('span');
+    chip.className=typeof v==='number'?'badge pin':'badge';
+    chip.textContent=v;
+    target.append(chip);
+  }
+}
+function stateAt(steps,k){
+  const s=steps[k];
+  const newest=s.epoch-1+(s.pending?1:0);
+  const cap=s.closed?0:16*2**newest-1;
+  const min=low(s.sample ?? s.pins);
+  const prev=s.run?steps[k-1].freed:s.freed;
+  const candidates=tags(prev+1,s.epoch-1);
+  const eligible=candidates.filter(t=>t<min);
+  const remaining=s.closed?0:newest-s.freed;
+  if(s.run && prev+eligible.length!==s.freed) throw Error('Schedule disagrees with scan');
+  return {...s,newest,cap,min,prev,candidates,eligible,remaining};
+}
+function verdict(s){
+  const n=s.eligible.length, t=s.candidates[0], x=s.sample?'Scan result':'Preview if sampled now';
+  let title,why,math,tag=x,hold=false;
+  if(s.closed){
+    tag='Owner shutdown'; title='No live tables'; why='All users have finished. The owner can now release the current root as well as any retired tables.'; math='12 tables · 12 released';
+  }else if(s.pending||s.locked){
+    tag='Writer owns shard'; title='Collection waits'; why='The writer holds the mutex through publication and retirement. Guarded reads can continue.'; math=s.pending?'Retirement tag pending':'Tag 1 installed · lock held';hold=true;
+  }else if(!s.candidates.length){
+    tag='No retirement backlog'; title='Keep the root'; why='The collector only considers superseded tables. It skips the scan when the chain has no older entries.'; math='0 retired tables';
+  }else if(!n){
+    title=s.run?'No tables freed':'Keep all tables';
+    why='The oldest retirement tag '+(t===s.min?'equals':'exceeds')+' the smallest observed guard stamp. Only strictly older tags qualify.';
+    math=t+' < '+bottom(s.min)+'  is false';hold=true;
+  }else{
+    title=(s.run?'Freed ':s.sample?'Can free ':'Could free ')+n+(n===1?' table':' tables');
+    if(s.frozen && s.pins.length) why='The slot was sampled before the claim. This reader could only load a root published after the old one.';
+    else if(s.min===Infinity) why='With no occupied slot in the scan, the minimum remains SIZE_MAX. Every retirement tag qualifies.';
+    else why='Tags below '+s.min+' qualify.'+(s.candidates.length>n?' The table tagged '+s.min+' and all newer ones stay allocated.':' The newer guard does not block this release.');
+    math=(n===1?String(t):'Tags '+t+'–'+s.eligible[n-1])+' < '+bottom(s.min);
+  }
+  write('status',tag);write('decision',title);write('reason',why);write('math',math);
+  $('math').classList.toggle('wait',hold);
+}
+function draw(){
+  const {steps,source}=cases[scenario],s=stateAt(steps,index);
+  Array.from($('steps').children).forEach((b,j)=>{
+    b.className=j===index?'selected':j<index?'past':'future';
+    if(j===index)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
+  });
+  write('position',nn(index+1)+' / '+nn(steps.length));
+  write('who',s.actor);write('title',s.title);write('story',s.story);
+  $('prev').disabled=!index;$('next').disabled=index===steps.length-1;
+  write('clock',s.closed?'—':s.epoch);write('cap',s.closed?'—':fmt(s.cap));write('kept',s.remaining);write('free',s.freed);
+  write('count',s.closed?'Closed':s.pins.length+' occupied');
+  slots('now',s.pins);$('now').parentNode.querySelector('small').textContent=s.closed?'The guard registry has been released.':'Live stamps, with unused slots shown as zeros.';
+  if(s.closed)$('now').replaceChildren();
+  write('low',s.sample?'Minimum '+bottom(s.min):'No sample');
+  if(s.sample)slots('vector',s.sample);else $('vector').replaceChildren();
+  write('scanInfo',s.sample?s.frozen?'These observations stay fixed during this pass.':'The scan ignores zeros when finding the minimum.':s.closed?'Destruction proceeds under exclusive ownership.':'No guard observations at this event.');
+  verdict(s);
+  const chain=$('chain');chain.replaceChildren();
+  for(let i=0;i<=s.newest;i++){
+    const isRoot=i===s.newest, awaiting=s.pending&&i===s.newest-1;
+    const box=document.createElement('div'),num=document.createElement('b'),label=document.createElement('span');
+    const kind=i<s.freed?'removed':isRoot?'active':awaiting?'pending':'held';
+    box.className='block '+kind;
+    num.textContent=isRoot?(s.closed?'End':'Root'):awaiting?'…':String(i+1);
+    label.textContent={removed:'Freed',active:'Live',pending:'Tag',held:'Tag'}[kind];
+    box.title='Generation '+(i+1)+' · '+fmt(16*2**i-1)+' slots · '+fmt(bytes(i))+' bytes';
+    box.setAttribute('aria-label',box.title+' · '+num.textContent+' '+label.textContent);
+    box.append(num,label);chain.append(box);
+  }
+  $('pendingKey').style.display=s.pending?'inline-flex':'none';
+  const held=tags(s.freed,s.newest-1).reduce((sum,i)=>sum+bytes(i),0);
+  const released=tags(0,s.freed-1).reduce((sum,i)=>sum+bytes(i),0);
+  write('bytes','Table bytes · '+fmt(held)+' retired, '+fmt(s.closed?0:bytes(s.newest))+' current, '+fmt(released)+' released.');
+}
+function go(k){
+  index=Math.max(0,Math.min(cases[scenario].steps.length-1,k));
+  draw();
+}
+function select(i,start=0){
+  scenario=i;const c=cases[i];
+  Array.from($('tabs').children).forEach((button,j)=>button.setAttribute('aria-pressed',String(i===j)));
+  const steps=$('steps');steps.replaceChildren();steps.style.setProperty('--n',c.steps.length);
+  c.steps.forEach((s,j)=>{
+    const button=document.createElement('button'),num=document.createElement('b'),label=document.createElement('span');
+    num.textContent=nn(j+1);label.textContent=s.short;button.append(num,label);
+    button.setAttribute('aria-label','Event '+(j+1)+', '+s.short);
+    button.onclick=()=>go(j);steps.append(button);
+  });
+  $('case').innerHTML='<div class="label">Native test</div><code>'+c.source+'</code>';
+  go(start);
+}
+cases.forEach((c,i)=>{
+  const button=document.createElement('button');
+  button.innerHTML='<b>'+nn(i+1)+'</b>'+c.name;button.onclick=()=>select(i);$('tabs').append(button);
+});
+$('next').onclick=()=>go(index+1);$('prev').onclick=()=>go(index-1);$('reset').onclick=()=>go(0);
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey)return;
+  const keys={ArrowLeft:index-1,ArrowRight:index+1,Home:0,End:cases[scenario].steps.length-1};
+  if(Object.hasOwn(keys,e.key)){e.preventDefault();go(keys[e.key]);}
+});
+select(0,3);
+</script>
+</body>
+</html>

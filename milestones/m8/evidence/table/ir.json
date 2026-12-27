@@ -1,0 +1,836 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 321,
+          "cond": {
+            "a": {
+              "at": 325,
+              "name": "k",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 325,
+            "b": {
+              "at": 330,
+              "op": "lit",
+              "type": "u64",
+              "value": 0
+            },
+            "op": "==",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 341,
+              "op": "return",
+              "value": {
+                "at": 348,
+                "op": "lit",
+                "type": "bool",
+                "value": false
+              }
+            }
+          ]
+        },
+        {
+          "at": 359,
+          "name": "i",
+          "op": "set",
+          "value": {
+            "a": {
+              "at": 370,
+              "name": "k",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 370,
+            "b": {
+              "at": 374,
+              "op": "lit",
+              "type": "u64",
+              "value": 64
+            },
+            "op": "%",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 382,
+          "body": [
+            {
+              "at": 447,
+              "name": "i",
+              "op": "set",
+              "value": {
+                "a": {
+                  "at": 451,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 451,
+                "b": {
+                  "at": 455,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 64
+                },
+                "op": "+",
+                "type": "u64"
+              }
+            }
+          ],
+          "cond": {
+            "a": {
+              "a": {
+                "a": {
+                  "at": 389,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 389,
+                "b": {
+                  "at": 393,
+                  "name": "t.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "op": "<",
+                "type": "bool"
+              },
+              "at": 389,
+              "b": {
+                "a": {
+                  "at": 403,
+                  "index": {
+                    "at": 411,
+                    "name": "i",
+                    "op": "get",
+                    "type": "u64"
+                  },
+                  "name": "t.keys",
+                  "op": "load",
+                  "type": "u64"
+                },
+                "at": 403,
+                "b": {
+                  "at": 417,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 0
+                },
+                "op": "!=",
+                "type": "bool"
+              },
+              "op": "&&",
+              "type": "bool"
+            },
+            "at": 389,
+            "b": {
+              "a": {
+                "at": 422,
+                "index": {
+                  "at": 430,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "name": "t.keys",
+                "op": "load",
+                "type": "u64"
+              },
+              "at": 422,
+              "b": {
+                "at": 436,
+                "name": "k",
+                "op": "get",
+                "type": "u64"
+              },
+              "op": "!=",
+              "type": "bool"
+            },
+            "op": "&&",
+            "type": "bool"
+          },
+          "op": "while"
+        },
+        {
+          "at": 464,
+          "cond": {
+            "a": {
+              "at": 468,
+              "name": "i",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 468,
+            "b": {
+              "at": 473,
+              "name": "t.cap",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": ">=",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 491,
+              "cond": {
+                "a": {
+                  "at": 495,
+                  "name": "t.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 495,
+                "b": {
+                  "at": 504,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 1152921504606846975
+                },
+                "op": ">",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 539,
+                  "op": "return",
+                  "value": {
+                    "at": 546,
+                    "op": "lit",
+                    "type": "bool",
+                    "value": false
+                  }
+                }
+              ]
+            },
+            {
+              "at": 561,
+              "name": "n",
+              "op": "set",
+              "value": {
+                "at": 572,
+                "op": "lit",
+                "type": "u64",
+                "value": 64
+              }
+            },
+            {
+              "at": 584,
+              "cond": {
+                "a": {
+                  "at": 588,
+                  "name": "t.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 588,
+                "b": {
+                  "at": 598,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 0
+                },
+                "op": "!=",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 613,
+                  "name": "n",
+                  "op": "set",
+                  "value": {
+                    "a": {
+                      "at": 617,
+                      "name": "t.cap",
+                      "op": "get",
+                      "type": "u64"
+                    },
+                    "at": 617,
+                    "b": {
+                      "at": 626,
+                      "op": "lit",
+                      "type": "u64",
+                      "value": 2
+                    },
+                    "op": "*",
+                    "type": "u64"
+                  }
+                }
+              ]
+            },
+            {
+              "at": 637,
+              "name": "p",
+              "op": "alloc",
+              "size": {
+                "at": 658,
+                "name": "n",
+                "op": "get",
+                "type": "u64"
+              }
+            },
+            {
+              "at": 670,
+              "cond": {
+                "at": 674,
+                "name": "p",
+                "op": "null",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 694,
+                  "op": "return",
+                  "value": {
+                    "at": 701,
+                    "op": "lit",
+                    "type": "bool",
+                    "value": false
+                  }
+                }
+              ]
+            },
+            {
+              "at": 716,
+              "name": "q",
+              "op": "alloc",
+              "size": {
+                "at": 737,
+                "name": "n",
+                "op": "get",
+                "type": "u64"
+              }
+            },
+            {
+              "at": 749,
+              "cond": {
+                "at": 753,
+                "name": "q",
+                "op": "null",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 775,
+                  "name": "p",
+                  "op": "discard"
+                },
+                {
+                  "at": 799,
+                  "op": "return",
+                  "value": {
+                    "at": 806,
+                    "op": "lit",
+                    "type": "bool",
+                    "value": false
+                  }
+                }
+              ]
+            },
+            {
+              "at": 831,
+              "name": "p",
+              "op": "copy",
+              "size": {
+                "at": 851,
+                "name": "t.cap",
+                "op": "get",
+                "type": "u64"
+              },
+              "src": "t.keys"
+            },
+            {
+              "at": 868,
+              "name": "q",
+              "op": "copy",
+              "size": {
+                "at": 890,
+                "name": "t.cap",
+                "op": "get",
+                "type": "u64"
+              },
+              "src": "t.values"
+            },
+            {
+              "at": 907,
+              "name": "t.keys",
+              "op": "free"
+            },
+            {
+              "at": 933,
+              "name": "t.values",
+              "op": "free"
+            },
+            {
+              "at": 961,
+              "name": "t.keys",
+              "op": "move",
+              "src": "p"
+            },
+            {
+              "at": 982,
+              "name": "t.values",
+              "op": "move",
+              "src": "q"
+            },
+            {
+              "at": 1005,
+              "name": "t.cap",
+              "op": "set",
+              "value": {
+                "at": 1014,
+                "name": "n",
+                "op": "get",
+                "type": "u64"
+              }
+            }
+          ]
+        },
+        {
+          "at": 1027,
+          "index": {
+            "at": 1035,
+            "name": "i",
+            "op": "get",
+            "type": "u64"
+          },
+          "name": "t.keys",
+          "op": "store",
+          "value": {
+            "at": 1040,
+            "name": "k",
+            "op": "get",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 1047,
+          "index": {
+            "at": 1057,
+            "name": "i",
+            "op": "get",
+            "type": "u64"
+          },
+          "name": "t.values",
+          "op": "store",
+          "value": {
+            "at": 1062,
+            "name": "v",
+            "op": "get",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 1069,
+          "op": "return",
+          "value": {
+            "at": 1076,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Table.put",
+      "locals": [
+        "i",
+        "n"
+      ],
+      "name": "table_put",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        },
+        {
+          "name": "v",
+          "type": "u64"
+        }
+      ],
+      "ptrs": [
+        {
+          "name": "p",
+          "type": "fresh"
+        },
+        {
+          "name": "q",
+          "type": "fresh"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "body": [
+        {
+          "at": 1167,
+          "cond": {
+            "a": {
+              "at": 1171,
+              "name": "k",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 1171,
+            "b": {
+              "at": 1176,
+              "op": "lit",
+              "type": "u64",
+              "value": 0
+            },
+            "op": "==",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 1187,
+              "op": "return",
+              "value": {
+                "at": 1194,
+                "op": "lit",
+                "type": "bool",
+                "value": false
+              }
+            }
+          ]
+        },
+        {
+          "at": 1205,
+          "name": "i",
+          "op": "set",
+          "value": {
+            "a": {
+              "at": 1216,
+              "name": "k",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 1216,
+            "b": {
+              "at": 1220,
+              "op": "lit",
+              "type": "u64",
+              "value": 64
+            },
+            "op": "%",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 1228,
+          "body": [
+            {
+              "at": 1293,
+              "name": "i",
+              "op": "set",
+              "value": {
+                "a": {
+                  "at": 1297,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 1297,
+                "b": {
+                  "at": 1301,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 64
+                },
+                "op": "+",
+                "type": "u64"
+              }
+            }
+          ],
+          "cond": {
+            "a": {
+              "a": {
+                "a": {
+                  "at": 1235,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 1235,
+                "b": {
+                  "at": 1239,
+                  "name": "t.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "op": "<",
+                "type": "bool"
+              },
+              "at": 1235,
+              "b": {
+                "a": {
+                  "at": 1249,
+                  "index": {
+                    "at": 1257,
+                    "name": "i",
+                    "op": "get",
+                    "type": "u64"
+                  },
+                  "name": "t.keys",
+                  "op": "load",
+                  "type": "u64"
+                },
+                "at": 1249,
+                "b": {
+                  "at": 1263,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 0
+                },
+                "op": "!=",
+                "type": "bool"
+              },
+              "op": "&&",
+              "type": "bool"
+            },
+            "at": 1235,
+            "b": {
+              "a": {
+                "at": 1268,
+                "index": {
+                  "at": 1276,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "name": "t.keys",
+                "op": "load",
+                "type": "u64"
+              },
+              "at": 1268,
+              "b": {
+                "at": 1282,
+                "name": "k",
+                "op": "get",
+                "type": "u64"
+              },
+              "op": "!=",
+              "type": "bool"
+            },
+            "op": "&&",
+            "type": "bool"
+          },
+          "op": "while"
+        },
+        {
+          "at": 1310,
+          "cond": {
+            "a": {
+              "a": {
+                "at": 1314,
+                "name": "i",
+                "op": "get",
+                "type": "u64"
+              },
+              "at": 1314,
+              "b": {
+                "at": 1319,
+                "name": "t.cap",
+                "op": "get",
+                "type": "u64"
+              },
+              "op": ">=",
+              "type": "bool"
+            },
+            "at": 1314,
+            "b": {
+              "a": {
+                "at": 1329,
+                "index": {
+                  "at": 1337,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "name": "t.keys",
+                "op": "load",
+                "type": "u64"
+              },
+              "at": 1329,
+              "b": {
+                "at": 1343,
+                "op": "lit",
+                "type": "u64",
+                "value": 0
+              },
+              "op": "==",
+              "type": "bool"
+            },
+            "op": "||",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 1354,
+              "op": "return",
+              "value": {
+                "at": 1361,
+                "op": "lit",
+                "type": "bool",
+                "value": false
+              }
+            }
+          ]
+        },
+        {
+          "at": 1372,
+          "index": {
+            "at": 1376,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          },
+          "name": "out",
+          "op": "store",
+          "value": {
+            "at": 1381,
+            "index": {
+              "at": 1391,
+              "name": "i",
+              "op": "get",
+              "type": "u64"
+            },
+            "name": "t.values",
+            "op": "load",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 1399,
+          "op": "return",
+          "value": {
+            "at": 1406,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Table.get",
+      "locals": [
+        "i"
+      ],
+      "name": "table_get",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        },
+        {
+          "name": "k",
+          "type": "u64"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ptrs": [],
+      "ret": "bool"
+    },
+    {
+      "body": [
+        {
+          "at": 1482,
+          "name": "t.keys",
+          "op": "free"
+        },
+        {
+          "at": 1504,
+          "name": "t.keys",
+          "op": "clear"
+        },
+        {
+          "at": 1521,
+          "name": "t.values",
+          "op": "free"
+        },
+        {
+          "at": 1545,
+          "name": "t.values",
+          "op": "clear"
+        },
+        {
+          "at": 1564,
+          "name": "t.cap",
+          "op": "set",
+          "value": {
+            "at": 1573,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          }
+        },
+        {
+          "at": 1580,
+          "op": "return",
+          "value": {
+            "at": 1587,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Table.destroy",
+      "locals": [],
+      "name": "table_destroy",
+      "params": [
+        {
+          "name": "t",
+          "type": "record"
+        }
+      ],
+      "ptrs": [],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "keys",
+        "type": "owner"
+      },
+      {
+        "name": "values",
+        "type": "owner"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      }
+    ],
+    "name": "Table"
+  },
+  "schema": 3
+}

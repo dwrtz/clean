@@ -1,0 +1,63 @@
+{
+  "annotations_erased_object": "a6cd448c221e67469f3059f37dd5df15fe863dfb1e64d1a251fb530d506691e0",
+  "artifacts": {
+    "Checked.lean": "447ae1fffbd376f8a51aeffb3a50a488f400634164bbe9126c4b8e53b1ef033b",
+    "ir.json": "24a4c3b1bd7710297e861e7266d06b71f1253e189724de5e47696b17691b8e0b",
+    "obligations.json": "d749c82efc2a479b76ac9cb3a51a935999844ccbb69223b2db458b0023170454",
+    "unit.o": "a6cd448c221e67469f3059f37dd5df15fe863dfb1e64d1a251fb530d506691e0"
+  },
+  "attempts": [
+    {
+      "diagnostic": "Checked.lean:256:26: error: unsolved goals\ncase h\ns : Args\nhv : s.p_a ≤ maxWord ∧ s.p_b ≤ maxWord\n⊢ match\n    (if s.p_a ≤ s.p_b then some ({ a := s }, some s.p_a) else some ({ a := s }, none)).bind fun __discr =>\n      match __discr.snd with\n      | none => some (__discr.fst, some __discr.fst.a.p_b)\n      | some v => some (__discr.fst, some v) with\n  | some (s_1, some r) => s_1.a = s ∧ r ≤ s.p_a ∧ r ≤ s.p_b ∧ (r = s.p_a ∨ r = s.p_b)\n  | x => False\n'Project.checked_smaller' depends on axioms: [propext, sorryAx, Quot.sound]\n'Project.possible_smaller' depends on axioms: [propext]\n",
+      "proof": "4163fa1a16c51720f3604ce89d3647d0fdcb33e1574c7b0cb3b59bbc095e32bf",
+      "status": "rejected",
+      "strategy": "simplify"
+    },
+    {
+      "proof": "1e099664de4a84125e00fe7913eb962646b21d17e83a1d9ca3a2002d2e2c1c99",
+      "status": "accepted",
+      "strategy": "split-and-omega"
+    }
+  ],
+  "axioms": {
+    "Project.checked_smaller": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_smaller": [
+      "propext"
+    ]
+  },
+  "contract": "3aac388d93ec35cbc3960b87fca876db43b9f8a73a7b8e8ff082be066bddfcc3",
+  "functions": 1,
+  "inputs": {
+    "Spec.lean": "50b8d79a1e670b111150ba5da0f029615b79868375bbc264eb57b610b25ca028",
+    "unit.c": "754b1b56fcacb209fa3f2bbf0f4f860ab7ae45c0823dfb885facf698fe4727be"
+  },
+  "preprocessed": "ccdf9e70030d5add76614b0bd3b27778e45f1643728dec34ebf8f804b07afeda",
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DmaxHeartbeats=4800000",
+      "-DmaxRecDepth=4096",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "d51232d38eb6ae2a0b37987f1ddabbd88cc8c1ffe8620d72b6cb2ee3a55e5b9e"
+}

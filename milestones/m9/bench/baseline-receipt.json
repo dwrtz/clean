@@ -1,0 +1,88 @@
+{
+  "annotations_erased_object": "76c7804109dd561cc53dfab1b57a9cca546e651a0126e1e792f5b5db52949c34",
+  "artifacts": {
+    "Checked.lean": "0dcfa7421e2d5c43b46578c53b1043bdeb0b52199ce64ab6a0b50576ed8394ba",
+    "allocator.o": "b77b170ebfc5c29635feec8562b2ad47d00354c48c59fc4672d034ee3c844b15",
+    "ir.json": "0dac0588f856b4074ed3793cc8bce4af7f42c094fefc5361fc426ae9434255e1",
+    "obligations.json": "34559beaefcafd069782df4ccbc0f06129fa0202b54ecfdeed62e043422fa86a",
+    "regions.json": "fab45e7df7bceaac68d8e57a2e836e7c8f19ead69fcbbb39602b0374d5d78b6d",
+    "unit.o": "76c7804109dd561cc53dfab1b57a9cca546e651a0126e1e792f5b5db52949c34"
+  },
+  "attempts": [
+    {
+      "proof": "23e735f2b61816bb8d7af08f4bc58f6ae30bc6f921c68299ff10d569309fadb0",
+      "status": "accepted",
+      "strategy": "supplied"
+    }
+  ],
+  "axioms": {
+    "Project.accounted": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_destroy": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_get": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_put": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.lifetime": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_destroy": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_get": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_put": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "contract": "aa8ca3615ce6c950bb8e82f429aceb4ce778398d77342aa6634ebf86a7a5f13b",
+  "functions": 3,
+  "inputs": {
+    "Proof.lean": "23e735f2b61816bb8d7af08f4bc58f6ae30bc6f921c68299ff10d569309fadb0",
+    "Spec.lean": "2058715cfe038e43290e4b9659e8c887f6bcbc2d9c60503edc3d998b7c590341",
+    "unit.c": "3da2ca8468cd8887247bdc644e2a5c8d54e64dcdc25428b6d785fa35ab2c3b08"
+  },
+  "preprocessed": "72507d837b5ac4afd9194a4037298f25a85c3954d71c11978fff868fa031fe67",
+  "schema": 3,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DmaxHeartbeats=4800000",
+      "-DmaxRecDepth=4096",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "verifier": "d51232d38eb6ae2a0b37987f1ddabbd88cc8c1ffe8620d72b6cb2ee3a55e5b9e"
+}

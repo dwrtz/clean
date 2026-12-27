@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CLean M17 · What if a segment allocation fails?</title>
+<style>
+:root{--paper:#f4f6f3;--ink:#142d32;--dim:#50676b;--line:#d5dfdb;--green:#007768;--wash:#dbf3e9;--orange:#98450f;--sand:#ffedd7;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.48 system-ui,sans-serif;letter-spacing:-.01em}
+main{max-width:1180px;margin:auto;padding:26px 22px 35px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3.6vw,43px);font-weight:730;letter-spacing:-.045em;line-height:1.12;margin:14px 0 8px}
+h2{font-size:20px;line-height:1.24;letter-spacing:-.03em}
+small,footer,.muted{color:var(--dim)}
+small,footer{font-size:13px}
+.row,.tabs,.controls,.numbers,.legend,.chips,.chain{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.row{justify-content:space-between}
+.tag,.label{font:700 11px/1.36 var(--mono);letter-spacing:.095em;text-transform:uppercase;color:var(--green)}
+.label{color:var(--dim);letter-spacing:.06em}
+button{font:600 13px/1.35 system-ui,sans-serif;cursor:pointer;border:1px solid #bfd0c9;background:white;border-radius:8px;color:var(--ink);padding:9px 13px;touch-action:manipulation}
+button:hover:enabled{border-color:var(--green);background:#e8f8f2;color:#15554e}
+button:focus-visible{outline:3px solid #4286c7;outline-offset:2px}
+button:disabled{cursor:default;opacity:.38}
+button[aria-pressed=true],button[aria-pressed=true]:hover:enabled,.go{background:var(--green);color:#fff;border-color:var(--green)}
+.tabs{margin:19px 0 15px;gap:6px}
+.tabs button{font-size:14px;padding:10px 16px}
+.tabs b,.mono,code,.number{font-family:var(--mono)}
+.tabs b{opacity:.84;font-size:12px;margin-right:7px}
+.panel{background:white;border:1px solid var(--line);border-radius:16px;min-width:0;padding:20px}
+.view{display:grid;grid-template-columns:minmax(220px,.36fr) minmax(0,1fr);gap:14px}
+.side{align-self:start;padding:16px 13px}
+.side .row{padding:0 5px 14px}
+#steps{display:grid;gap:4px}
+#steps button{display:flex;gap:9px;text-align:left;align-items:center;line-height:1.34;border-color:transparent;padding:8px}
+#steps button b{background:white;border:1px solid var(--line);border-radius:5px;min-width:25px;text-align:center;font:600 12px/1.55 var(--mono);color:var(--dim)}
+#steps button.selected{background:var(--wash);border:1px solid var(--green);color:#065449}
+#steps button.selected b{color:white;background:var(--green);border-color:var(--green)}
+#steps .past{background:#f0f4f1}
+#steps .future{color:var(--dim)}
+#case{border-top:1px solid var(--line);padding:12px 4px 0;margin-top:16px;font-size:13px;overflow-wrap:anywhere}
+.right{min-width:0}
+.desc .row{margin-bottom:8px}
+.desc h2{font-size:23px}
+#story{min-height:44px;margin-top:6px;font-size:14px;color:var(--dim)}
+.meter{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 4px;border-top:1px solid var(--line);padding-top:15px}
+.meter>div{border-left:1px solid var(--line);padding-left:16px;min-width:0}
+.meter>div:first-child{border:0;padding-left:0}
+.number{font-size:clamp(22px,2.35vw,31px);font-weight:700;letter-spacing:-.05em;line-height:1.32}
+
+
+.view{margin-top:20px}
+#steps button{padding:9px 8px}
+#steps button span{display:flex;justify-content:space-between;flex:1;gap:4px;flex-wrap:wrap}
+#steps em{font:500 12px/1.5 var(--mono);color:var(--dim);font-style:normal}
+#steps button.fault b,#phase.fault,.role.fault{background:var(--sand);color:var(--orange);border-color:#dfb284}
+#steps button.selected.fault{background:#fff7ed;color:#833b10;border-color:#b55d27}
+#steps button.selected.fault b{background:var(--orange);color:white;border-color:var(--orange)}
+#phase{padding:4px 8px;border-radius:5px;background:var(--wash)}
+#case{line-height:1.6}
+.meter{margin-top:14px}
+.meter>div{display:flex;flex-direction:column;justify-content:space-between}
+.meter>div:last-child{padding-right:0}
+.meter .number{font-size:clamp(21px,2.15vw,30px)}
+#delta{font:600 12px var(--mono);color:var(--dim);margin-top:5px}
+.dark{margin-top:14px;background:#103d3c;border-color:#103d3c;color:#f7fffa}
+.dark .tag{color:#99efd0}
+.dark .result{font:700 19px/1.35 var(--mono);margin:11px 0}
+#lookup{color:#ffcc8c}
+#reader{font-size:13px;color:#d6ede6;border-top:1px solid #38625e;padding-top:10px;line-height:1.52}
+#pin{font:500 12px var(--mono);color:#bce7d8}
+.board{margin:14px auto}
+.board h2{font-size:18px;letter-spacing:-.025em}
+.role{border-radius:5px;padding:4px 8px;font:700 11px/1.35 var(--mono);letter-spacing:.04em;text-transform:uppercase;background:#eef3f1;color:var(--dim)}
+.role.live{background:var(--wash);color:var(--green)}
+.size{font:600 13px/1.5 var(--mono);color:var(--dim)}
+.hint{font-size:13px;color:var(--dim);margin-top:6px}
+#segments{display:grid;gap:8px;margin-top:16px}
+.seg{display:grid;grid-template-columns:148px 1fr 100px;gap:16px;align-items:center}
+.ident{display:flex;gap:10px;align-items:center;font:500 13px var(--mono);color:var(--dim)}
+.ident strong{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:6px 7px;min-width:32px;text-align:center;color:var(--ink);background:#f6f8f6;font-size:13px}
+.seg.out .ident strong{color:var(--dim);border-style:dashed}
+.seg.fail .ident strong{border-color:#dfb284;color:var(--orange);background:var(--sand)}
+.track{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px;width:100%}
+.tile,.box{min-width:0;height:24px;border:1px solid var(--line);border-radius:4px;display:inline-block}
+.ready{background:var(--green);border-color:var(--green)}
+.raw{background:repeating-linear-gradient(-45deg,#e0f3ec,#e0f3ec 4px,#9fdccb 4px,#9fdccb 6px);border-color:#b8e6db}
+.empty{background:#f4f6f4;border-style:dashed;border-color:#c6d2ce}
+.reject{background:#fff2df;border-color:#d39865;border-style:dashed}
+.count{font:600 13px/1.3 var(--mono);text-align:right;color:var(--green)}
+.seg.out .count{color:var(--dim);font-size:12px}
+.seg.fail .count{color:var(--orange)}
+.legend{gap:13px;margin-top:14px}
+.legend span{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--dim)}
+.box{width:14px;height:14px}
+#old{margin-top:17px;padding-top:17px;border-top:1px solid var(--line)}
+.bar{height:10px;background:#e9efeb;border-radius:12px;margin:12px 0 7px;overflow:hidden}
+.bar div{height:100%;border-radius:inherit;background:var(--green)}
+#scanData{font:600 13px/1.4 var(--mono);color:var(--dim)}
+footer{padding:0 3px;max-width:100ch}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:8px}
+details code{overflow-wrap:anywhere}
+@media(min-width:961px){
+aside{display:flex;flex-direction:column}
+.dark{margin:0 0 14px;order:-1;padding:16px 18px}
+.dark .result{margin:6px 0}
+#steps button{padding:5px 8px}
+#steps{gap:3px}
+#case{line-height:1.48;margin-top:11px;padding-top:10px}
+}
+@media(max-width:960px){
+.view{grid-template-columns:1fr}.side{padding:13px 16px}.side .row{padding:0 0 9px}#case{display:none}
+#steps{grid-template-columns:repeat(11,minmax(0,1fr));gap:4px}
+#steps button{padding:4px;justify-content:center}
+#steps button b{border:none;min-width:0;background:none;line-height:1.9}
+#steps button span{display:none}
+#steps button.selected b,#steps button.selected.fault b{background:none;color:inherit}
+.dark{padding:12px 16px;margin-top:12px;display:grid;grid-template-columns:minmax(150px,.4fr) 1fr;gap:15px}
+.dark .result{font-size:17px;margin:6px 0 0}
+#reader{border-top:0;padding:0 0 0 15px;border-left:1px solid #38625e;align-self:center}
+}
+@media(max-width:640px){
+main{padding:18px 12px}.view{gap:10px;margin-top:14px}
+.panel{padding:15px}.side{padding:11px}.dark{padding:12px;display:block;margin-top:10px}
+.dark>div,.dark .row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px}
+.dark .result{margin:0;font-size:15px}
+#reader{font-size:12px;margin-top:6px;padding:6px 0 0;border:0;border-top:1px solid #38625e}
+#steps{gap:2px}#steps button{padding:0;min-height:32px}#steps button b{font-size:11px}
+.desc .row{gap:8px}.desc h2{font-size:20px}.controls{gap:5px}.controls button{padding:8px 10px}
+.meter{gap:7px}.meter>div{padding-left:8px}.meter .number{font-size:20px}
+.label{font-size:10px;letter-spacing:.025em}
+.seg{grid-template-columns:1fr auto;gap:5px}.track{grid-column:1/-1;grid-row:2;gap:2px}.tile{height:17px}
+.ident{font-size:12px;gap:7px}.ident strong{min-width:26px;padding:4px;font-size:12px}
+.count{font-size:12px}.legend{gap:6px 10px}.legend span{font-size:11px}
+.role{padding:3px 6px;font-size:10px}.size{font-size:12px}.board h2{font-size:16px}
+#scanData,#delta{font-size:11px}.hint{font-size:12px}.board{margin:10px auto}
+}
+@media(max-width:449px){
+.meter{grid-template-columns:1fr 1fr;gap:10px}.meter>div:nth-child(3){border:none;padding-left:0}
+.tag{font-size:10px;letter-spacing:.055em}main>.row .tag{font-size:9px;letter-spacing:0}#reset{padding:7px 9px}
+#steps button b{font-size:10px}.board .row{gap:5px}.controls button{font-size:12px}
+}
+@media(max-width:350px){
+#steps{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}
+}
+</style>
+</head>
+<body>
+<main>
+ <div class="row"><div class="tag">CLean &nbsp; / &nbsp; M17 &nbsp; / &nbsp; Segments</div><button id="reset">Replay</button></div>
+ <h1>What if a segment allocation fails?</h1>
+ <p class="muted">Follow one shard from 2,047 to 4,095 slots. See what readers can find before a failed insert, on retry and after publication.</p>
+ <div class="view">
+  <aside>
+   <div class="panel side">
+    <div class="row"><span class="tag">C trace</span><span class="label" id="position"></span></div>
+    <div id="steps" role="group" aria-label="Select checkpoint"></div>
+    <div id="case" class="muted">Counts show committed keys. Use ← and → to step, Home or End to jump.</div>
+   </div>
+   <section class="panel dark">
+     <div>
+      <div class="row"><div class="tag">Lookup</div><span id="pin"></span></div>
+      <div class="result">929 → <span id="lookup"></span></div>
+     </div>
+     <p id="reader"></p>
+   </section>
+  </aside>
+  <div class="right">
+   <section class="panel desc">
+    <div class="row">
+     <div class="tag" id="phase"></div>
+     <div class="controls"><button id="prev" aria-label="Previous checkpoint">← Back</button><button class="go" id="next">Next →</button></div>
+    </div>
+    <div aria-live="polite" aria-atomic="true"><h2 id="title"></h2><p id="story"></p></div>
+    <div class="meter">
+      <div><div class="label">Keys</div><span class="number" id="keys"></span></div>
+      <div><div class="label">Segments</div><span class="number" id="parts"></span></div>
+      <div><div class="label">Initialized</div><span class="number" id="init"></span></div>
+      <div><div class="label">Table bytes</div><span class="number" id="bytes"></span></div>
+    </div>
+    <p id="delta"></p>
+   </section>
+   <section class="panel board">
+     <div class="row">
+       <div class="row"><h2>4,095 slots</h2><span class="role" id="newRole"></span></div>
+       <span class="size" id="newSize"></span>
+     </div>
+     <p class="hint" id="directory"></p>
+     <div id="segments"></div>
+     <div class="legend">
+       <span><i class="box ready"></i>Initialized</span>
+       <span><i class="box raw"></i>Allocated, uncleared</span>
+       <span><i class="box empty"></i>Unallocated</span>
+       <span><i class="box reject"></i>Denied</span>
+     </div>
+     <div id="old">
+       <div class="row">
+         <div class="row"><h2>2,047 slots</h2><span class="role" id="oldRole"></span></div>
+         <span class="size" id="oldSize"></span>
+       </div>
+       <div class="bar"><div id="progress"></div></div>
+       <div id="scanData"></div>
+       <p class="hint" id="retention"></p>
+     </div>
+   </section>
+   <footer>
+    <details>
+     <summary>How to read and reproduce this trace</summary>
+     <p>The native test inserts sequential keys with matching values. Each numbered row is a separate allocation. Each tile is one initialization slice of up to 64 cells. The final tile covers 63. A filled tile means the cells have been cleared for use. Empty cells and cells holding keys look alike.</p>
+     <p>Table bytes count live directory and cell allocations from both generations. The map, allocator overhead and process memory are excluded. Scans count visited slots, including empty ones. Probe work and allocator latency are outside these counters.</p>
+     <p>From the project root, run <code>python3 tests/segmented_stress.py</code>. It compares the embedded checkpoints to the hooked C test. The trace exercises one execution and makes no general performance or safety guarantee.</p>
+    </details>
+   </footer>
+  </div>
+ </div>
+ <noscript>Enable JavaScript to replay the offline trace.</noscript>
+</main>
+<script>
+'use strict';
+const TRACE=[[896,0,0,0,0,0,32800,0,0],[897,1,64,0,0,0,49248,0,0],[912,1,1024,0,0,0,49248,0,0],[928,2,2048,0,0,0,65632,0,0],[928,2,2048,0,1,0,65632,0,0],[929,3,2112,0,0,929,82016,0,0],[960,4,4095,0,0,929,98384,0,0],[992,4,4095,1024,0,929,98384,0,0],[1023,4,4095,2016,0,929,98384,0,0],[1024,4,4095,2047,0,929,98384,1,0],[1024,4,4095,2047,0,929,65584,1,1]];
+
+// Each row has keys, segments, initialized slots, scanned slots, denial,
+// observed value (0 means absent here), live bytes, publications, sweeps.
+const frames=[
+ ["Base table","Before growth","One published table holds 896 keys","The reader pins a guard. The next new key will trigger allocation of the private directory and its first segment."],
+ ["Start rebuild","Initialize","Allocate one segment and clear 64 slots","The writer requests a 64-byte directory and 16,384 bytes for the first segment. Only the first slice is ready when key 897 becomes visible."],
+ ["First segment","Initialize","The first 1,024 slots are ready","Fifteen more inserts clear the rest of this segment. The writer has yet to request storage for the next three."],
+ ["Two ready","Initialize","Two segments are ready","Key 928 commits in the old table. The private directory points to two segments, each holding 1,024 initialized cells."],
+ ["Failed insert","Denied","Key 929 stays absent","The allocator refuses the third segment. The insert returns false. The key count, initialization cursor and live bytes all stay where they were."],
+ ["Retry 929","Retry","The retry starts at slot 2,048","The allocator now grants the third segment. The writer clears 64 slots and commits key 929 in the published table. The first two segments remain intact."],
+ ["Finish clearing","Initialize","All four segments are ready","Key 960 clears the final 63 slots. The last segment has 1,023 cells, one fewer than each of the others. Copying can now begin."],
+ ["Scan to 1,024","Transfer","The writer scans the first 1,024 old slots","Each new key advances the scan by 32 slots. The scan has reached every key now present, including key 929."],
+ ["Final stretch","Transfer","Only 31 old slots remain to scan","New keys behind the scan cursor must also reach the private table. The writer mirrors these inserts while the old table stays live."],
+ ["Publish","Cutover","Readers switch to the completed table","The writer scans the last 31 slots, inserts key 1,024 in the successor and publishes it. The pinned guard keeps the retired table allocated."],
+ ["Collect","Reclaim","Reclaim one generation and its three blocks","The reader releases its guard. A sweep frees two old segments and their directory. The active generation keeps all 1,024 keys."]
+];
+const $=id=>document.getElementById(id);
+const fmt=n=>n.toLocaleString('en-US');
+const pad=n=>String(n).padStart(2,'0');
+const show=(id,text)=>$(id).textContent=text;
+function badge(id,text,kind){
+  show(id,text);
+  $(id).className='role '+kind;
+}
+const buttons=frames.map(([name,phase,title],i)=>{
+  const b=document.createElement('button');
+  b.innerHTML='<b>'+pad(i+1)+'</b><span>'+name+'<em>'+fmt(TRACE[i][0])+'</em></span>';
+  b.setAttribute('aria-label','Checkpoint '+(i+1)+'. '+title);
+  b.title=title;
+  b.onclick=()=>go(i);
+  $('steps').appendChild(b);
+  return b;
+});
+let active;
+function go(i){
+  if(i<0||i>=frames.length) return;
+  active=i;
+  const [keys,n,init,scan,denied,lookup,bytes,published,freed]=TRACE[i];
+  const [,phase,title,story]=frames[i];
+  const change=bytes-TRACE[Math.max(i-1,0)][6];
+  const oldBytes=freed?0:TRACE[0][6];
+  buttons.forEach((b,j)=>{
+    b.className=(j===i?'selected':j<i?'past':'future')+(TRACE[j][4]?' fault':'');
+    if(j===i) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current');
+  });
+  $('prev').disabled=!i;
+  $('next').disabled=i===frames.length-1;
+  show('position',pad(i+1)+' / '+frames.length);
+  show('phase',phase);
+  $('phase').classList.toggle('fault',Boolean(denied));
+  show('title',title);
+  show('story',story);
+  show('keys',fmt(keys));
+  show('parts',n+' / 4');
+  show('init',fmt(init));
+  show('bytes',fmt(bytes));
+  show('delta',i?(change>0?'+':change<0?'−':'')+fmt(Math.abs(change))+' bytes since the previous checkpoint':'Starting footprint, excluding the map');
+  show('lookup',lookup||'miss');
+  show('pin',freed?'Unpinned':'Pinned');
+  show('reader',freed?'A fresh scalar read still returns 929 after collection.':
+       published?'A guard protects memory. A new lookup can already see the new root.':
+       lookup?'The guard reads the old table. The retry made key 929 visible there.':
+       denied?'The failed insert left the old table unchanged. A lookup still misses.':
+       'The guard reads the old table. Key 929 has yet to be inserted.');
+  badge('newRole',published?'Published':n?'Private':'Pending',published?'live':'');
+  badge('oldRole',freed?'Freed':published?'Retired':'Published',!published?'live':'');
+  show('oldSize',fmt(oldBytes)+' B');
+  show('newSize',fmt(bytes-oldBytes)+' B');
+  show('directory',n?'64-byte directory · '+n+' of 4 segments attached. Each tile covers up to 64 slots.':
+       'The new directory and all four segments are still unallocated.');
+  const container=$('segments');
+  container.replaceChildren();
+  for(let j=0;j<4;++j){
+    const from=j*1024, size=j===3?1023:1024;
+    const done=Math.max(0,Math.min(size,init-from));
+    const blocked=denied&&j===n;
+    const status=blocked?'Denied':j>=n?'Pending':fmt(done)+' / '+fmt(size);
+    const row=document.createElement('div');
+    row.className='seg'+(blocked?' fail':j>=n?' out':'');
+    row.setAttribute('role','img');
+    row.setAttribute('aria-label','Segment '+(j+1)+', slots '+from+' to '+(from+size-1)+'. '+status+(j<n?' initialized':''));
+    const tiles=Array.from({length:16},(_,k)=>{
+       const state=blocked?'reject':j>=n?'empty':k*64<done?'ready':'raw';
+       const first=from+k*64, last=Math.min(first+63,from+size-1);
+       return '<i class="tile '+state+'" title="Slots '+fmt(first)+'–'+fmt(last)+'"></i>';
+    });
+    row.innerHTML='<div class="ident"><strong>'+pad(j+1)+'</strong>'+fmt(from)+'–'+fmt(from+size-1)+'</div>'+
+      '<div class="track">'+tiles.join('')+'</div><div class="count">'+status+'</div>';
+    container.appendChild(row);
+  }
+  $('progress').style.width=(scan*100/2047)+'%';
+  show('scanData',fmt(scan)+' / 2,047 old slots scanned');
+  show('retention',freed?'The collector reclaimed one generation. A second sweep finds nothing left to release.':
+       published?'Zero generations reclaimed. The guard predates retirement.':
+       scan?'The old generation remains active until the scan is complete and key 1,024 is ready.':
+       'Scanning starts after the writer initializes all 4,095 successor slots.');
+}
+$('prev').onclick=()=>go(active-1);
+$('next').onclick=()=>go(active+1);
+$('reset').onclick=()=>go(0);
+document.addEventListener('keydown',e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  const dest={ArrowLeft:active-1,ArrowRight:active+1,Home:0,End:frames.length-1};
+  if(Object.hasOwn(dest,e.key)){
+    e.preventDefault();
+    const moveFocus=buttons.includes(document.activeElement);
+    go(dest[e.key]);
+    if(moveFocus) buttons[active].focus();
+  }
+});
+go(4);
+</script>
+</body>
+</html>

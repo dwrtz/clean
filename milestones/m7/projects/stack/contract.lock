@@ -1,0 +1,64 @@
+{
+  "functions": [
+    {
+      "contract": "Stack.push",
+      "name": "push",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Stack.pop",
+      "name": "pop",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Stack.destroy",
+      "name": "destroy",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        }
+      ],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "data",
+        "type": "owner"
+      },
+      {
+        "name": "len",
+        "type": "u64"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      }
+    ],
+    "name": "Stack"
+  },
+  "schema": 2,
+  "spec_sha256": "94ec4572380eec669e14ec1c759643fada71d3298aec60cdc500375e4875047b"
+}

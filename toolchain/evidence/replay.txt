@@ -1,0 +1,14 @@
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.331s
+
+OK
+replay OK | projects/table | 3 functions | 8 audited declarations | 1 attempt(s) | object 0d68cbf811479333
+replay OK 42 M11 checks 5ec0823cd70cd8190fc9c663c936b9dccda860b0472e92d7dccac2575f251c5b
+9 model checks matched
+witness reproduced
+Native example passed
+stress reproduced
+mutations reproduced
+Recomputed 36 distributions, 36 smoke cases passed
+PASS | M9 + M11 | b8659d63e6b66a97a247b01c50b146c0131bef1596a56f6ca1503b9e3ca7a3ef

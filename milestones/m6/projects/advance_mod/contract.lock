@@ -1,0 +1,22 @@
+{
+  "functions": [
+    {
+      "contract": "Cursor.advance",
+      "name": "advance",
+      "params": [
+        {
+          "name": "pos",
+          "type": "u64"
+        },
+        {
+          "name": "cap",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1,
+  "spec_sha256": "7cecfc33a22831f6797a0c4675c74238b2f707f2f70f9c4afbdd906f5cf1e050"
+}

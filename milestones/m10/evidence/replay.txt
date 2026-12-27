@@ -1,0 +1,18 @@
+..............................................
+----------------------------------------------------------------------
+Ran 46 tests in 4.458s
+
+OK
+replay OK | fixtures/min | 1 functions | 2 audited declarations | 2 attempt(s) | object a6cd448c221e6746
+replay OK | fixtures/probe | 2 functions | 5 audited declarations | 1 attempt(s) | object c0ed6643dd56828d
+replay OK | fixtures/fill | 1 functions | 2 audited declarations | 1 attempt(s) | object cacc5038bc19d3de
+replay OK | fixtures/pair | 2 functions | 6 audited declarations | 1 attempt(s) | object 84c18049eddb86e3
+replay OK | projects/table | 3 functions | 8 audited declarations | 1 attempt(s) | object 0d68cbf811479333
+replay OK parallel_clip e1630571657e6d2e7396c20abf93075693caef876e8f57de4567660f1a880e09
+Lean checked 8 worker refutations and 7 scheduler examples
+Example passed
+stress reproduced
+differential reproduced
+mutations reproduced
+Timing statistics for 33 cases reproduced, 33 smoke cases passed
+PASS | 6 bundles | fork-join verifier 3ea96f9d448c32d86d12b431bcb6eecbccdcd73ce391cb0adb6bc489db51d8e4

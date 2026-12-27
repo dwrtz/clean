@@ -1,0 +1,524 @@
+{
+  "annotations_erased_object": "0d68cbf811479333d4ee9f996a6a5f61882240d268320d58f721feb1960ba732",
+  "artifacts": {
+    "Checked.lean": "885cefeaa80711b22daf548b5b7443fb221fd03e69a0f1bdf612bfffd739b28d",
+    "allocator.o": "b77b170ebfc5c29635feec8562b2ad47d00354c48c59fc4672d034ee3c844b15",
+    "batch.c": "91ff0b5f2dc53e32acb4e17881bb76880d58d0c9aa882021c232cab5743f7ca6",
+    "batch.o": "da1db1448567cb20b3c8fb2bd4011f52da21c774e697bfa52a6f0f75e1612c38",
+    "cmap.c": "3ce617d2c2e428419b725f3842060571ca9a919211d2246e4be629ffcde8c580",
+    "ir.json": "5f735c3d133ab3bfb34621819da93ddc9a79dffb53026ae7a54ec803cd6b685d",
+    "obligations.json": "a980384c33d5b9e3f04de9039bca8a62139b9843e37cb1959a177eb34ebd6746",
+    "regions.json": "fab45e7df7bceaac68d8e57a2e836e7c8f19ead69fcbbb39602b0374d5d78b6d",
+    "unit.o": "0d68cbf811479333d4ee9f996a6a5f61882240d268320d58f721feb1960ba732"
+  },
+  "axioms": {
+    "Batch.Chain.walk_exact": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.addr_batch": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.addr_ok": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.addr_slot": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.all_results": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.block_ok": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.chains": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.complete_slot": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.count_writes": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.executable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.extend": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.fast_lock": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.fast_path": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.focus_prefix": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.full_focus": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.good": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.interleaved": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.legal": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.linear": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.local_events": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.lock_count": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.mask_eq_mod": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.masked_plan": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.mem_bucket": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.mem_touched": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.native_plan": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.once": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.oversize": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.perm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.plan_length": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.plan_member": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.plan_perm": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.plan_sorted": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.plan_stable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.points": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.readback": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.reorder": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.retirement": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.returned": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.script_ok": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.serial": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.slot_run": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.stable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.untouched": [
+      "propext"
+    ],
+    "Batch.verified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Batch.write_denied": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.can_close": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.close_locks": [
+      "propext"
+    ],
+    "CM.close_safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.commute": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.decreases": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.destroyed": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.drain": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.drain_bound": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.drains": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.empty_good": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.empty_view": [],
+    "CM.exists_destroy": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.exists_exec": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.failed_point": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.finite_ids": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.guarantee": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.initialized_prefix": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.linearizable": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.overlap": [],
+    "CM.owner": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.per_call": [
+      "propext"
+    ],
+    "CM.preservation": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.progress": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.protected_table": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.put_failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.refines": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.released_once": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.routed": [],
+    "CM.safe": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.serialized": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.size_safe": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.start_safe": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.startup_denied": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.startup_safe": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.startup_skipped": [
+      "propext"
+    ],
+    "CM.startup_success": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.tear_destroy": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.tear_order": [
+      "propext"
+    ],
+    "CM.unwind_order": [
+      "propext"
+    ],
+    "CM.verified": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.view_maps": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.view_missing": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.accounted": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_destroy": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_get": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.checked_table_put": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.lifetime": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_destroy": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_get": [
+      "Quot.sound",
+      "propext"
+    ],
+    "Project.possible_table_put": [
+      "Quot.sound",
+      "propext"
+    ]
+  },
+  "extension": {
+    "batch.h": "6e446a3e7db5040c2f5706ca1389a28c87929897ba6a3f8fd506dfea18313e4b",
+    "batch.json": "b8f2e4b1ef2aa2c0302903c7f4550a42a53d0a3d24efb6e9fded72068f1f55e8",
+    "batch.py": "4fccced9f118762ce494326fee7a20407fb2b2f3c49664660dd8fb46d29b7235",
+    "core/BatchCertificate.lean": "b94c460a99d72f43e8cc90cc798d01fc1860ad23c68419bc86580d8e8b3dbf7e",
+    "core/BatchExec.lean": "867cd2a21972755cd28b52a305523789292fa19d8eb8fd7945268ac0904f365f",
+    "core/BatchHistory.lean": "4b8af8728f0153b632b164050f807d1437b08ae8bf59fd848736107440dd7a10",
+    "core/BatchSwap.lean": "eac6809101f10f388f8a02ef64d2eba3423af36ffbcb0a9d74cccb24b0143e07",
+    "core/Grouping.lean": "5c33ef8490547b30944738932f8ad13cc9fd605f1f8f4efda5c16adb4b837a83",
+    "runtime/batch.c": "91ff0b5f2dc53e32acb4e17881bb76880d58d0c9aa882021c232cab5743f7ca6"
+  },
+  "inputs": {
+    "Proof.lean": "5a0e234bc65066054ce22d653396ab9f3a503703c8ab3377e31e43325b20aa80",
+    "Spec.lean": "2d6bc995fc9f0d5e7749bc5a5229c315a90a687842920207fc74e06ba3161247",
+    "contract.lock": "7279831d1aa5515bdf1f30341d12a50dfc0029768c24d1b244cfb8634b120dd4",
+    "unit.c": "b0e482167dd9b926ea7024a3d740927dad744b7b1b80eb9d8103e5b00d177cd1"
+  },
+  "m11": "b8659d63e6b66a97a247b01c50b146c0131bef1596a56f6ca1503b9e3ca7a3ef",
+  "map_receipt": "5ec0823cd70cd8190fc9c663c936b9dccda860b0472e92d7dccac2575f251c5b",
+  "profile": {
+    "atomicity": "individual operation",
+    "capacity": 64,
+    "claims": [
+      "Batch.verified",
+      "Batch.interleaved"
+    ],
+    "effect": "one lock per nonempty shard, one reply per slot",
+    "entry": "cm_batch",
+    "failure": "continue after a denied insert",
+    "limits": {
+      "end": 64,
+      "reply_bytes": 16,
+      "request_bytes": 24,
+      "shards": 256
+    },
+    "order": "ascending shard, stable input order within a shard",
+    "route": "key & (width - 1)",
+    "schema": 1
+  },
+  "schema": 1,
+  "toolchain": {
+    "clang": "Debian clang version 19.1.7 (3+b1)",
+    "flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-ffreestanding",
+      "-nostdlibinc",
+      "-pedantic-errors",
+      "-Werror",
+      "-Werror=return-type"
+    ],
+    "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+    "lean_flags": [
+      "-t0",
+      "-DmaxHeartbeats=4800000",
+      "-DmaxRecDepth=4096",
+      "-DwarningAsError=true",
+      "-Dlinter.unusedSimpArgs=false"
+    ],
+    "target": "x86_64-unknown-linux-gnu",
+    "wrapper_flags": [
+      "--target=x86_64-unknown-linux-gnu",
+      "-std=c17",
+      "-O3",
+      "-fno-lto",
+      "-pthread",
+      "-Wall",
+      "-Wextra",
+      "-Werror",
+      "-I."
+    ]
+  },
+  "trusted_native_adapters": [
+    "runtime/cmap.c",
+    "runtime/batch.c"
+  ],
+  "verifier": "c1230ed177920fef946ec5b3b602d50db0d690c44ea74e700c9d56789affd5a2"
+}

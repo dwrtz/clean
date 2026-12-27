@@ -1,0 +1,50 @@
+{
+  "binary_sha256": {
+    "bulk": "75423613d32856605b71de640cdd1099c09f7595aea936047529be72d6322c95",
+    "loop": "2ad78c33f563b511bd8834eef0a7c6cc51f54b4bf75e1f2159cdab53b53c9b1c"
+  },
+  "blocks_sha256": "f76e4576bd56556eedc89f3bedad94f0bd7b4966a27e0f026a03f5c31867d596",
+  "common_object_sha256": {
+    "allocator": "76a552daed51b40aa9e039b706fcdb1ee0a375551cee419cb0f44b6bdb48afd0",
+    "timing": "69025d7263239c1a1283d9a3e813c24ee4e24886d31e96a3e6c915b41d6eb969"
+  },
+  "cpu": 8,
+  "cpu_model": "AMD EPYC 9V74 80-Core Processor",
+  "exploratory": true,
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-fno-lto",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "gcc": "gcc (Debian 14.2.0-19) 14.2.0",
+  "group": {
+    "build_32": 1,
+    "build_4096": 1,
+    "build_65536": 1,
+    "grow_4096": 16,
+    "grow_65536": 4
+  },
+  "kernel": "6.18.64",
+  "libc": [
+    "glibc",
+    "2.41"
+  ],
+  "object_sha256": {
+    "bulk": "33b0e8d40b9aaa4de3d624c341e45307933b6f444254899b7f8b23e99d238d48",
+    "loop": "6e01445ca7c865056c6fc641f29b57612d05e02a60dc1dc74881bd953c9733c1"
+  },
+  "pairs": 16,
+  "python": "3.12.16",
+  "script_sha256": "930f5154b2c700611aca015e17a8e6f11d226c2f5df177d79603f483d6bbdd4b",
+  "seed": 12660761,
+  "source_sha256": {
+    "allocator.c": "6f23d49988e179d1f5e29efa136ed3eab55fc3253172c9d598fe78992055da73",
+    "timing.c": "d820dfc3424a0ae8b7f25c92ee468df25d988356fcbde25144a78027a79c6119",
+    "vec.h": "087f9cf7fc9a85b001752f445f1442f4e3dc72906e6fe1ae8f5bceb3a1a48ccc"
+  },
+  "target_ns": 5000000,
+  "warmups": 2
+}

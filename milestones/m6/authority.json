@@ -1,0 +1,33 @@
+{
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "clang": [
+    "--target=x86_64-unknown-linux-gnu",
+    "-std=c17",
+    "-O3",
+    "-fno-lto",
+    "-ffreestanding",
+    "-nostdlibinc",
+    "-pedantic-errors",
+    "-Werror",
+    "-Werror=return-type"
+  ],
+  "files": {
+    "clv.py": "4c71f8a619571ce3e65c00ea31025dd2d2bd47e8ab5a003fb7b017bcf4abf2ae",
+    "core/Semantics.lean": "288fc53f6980999a7f45fe802ecf05ec9fd0f1568f89feda6e700eb57b6e697c",
+    "core/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "core/emit.py": "efb02a9688ded8f9b5f4275b8cfb2733b6b2afa801edcb8d88041b4ee9678010",
+    "core/frontend.py": "b7697b455f55bd4e268622a6a9247b05116befd3d8ac8016c5454ab6387a4ec3",
+    "core/ir.py": "667da1b243aa360f7d2ce60ceaa01fb49e2257c62f18cc4ebc3852207a453d29",
+    "lean-toolchain": "42779d67b81608af8a12aa4328d2ab47ca201925b3b2bd68369587b5340bb434"
+  },
+  "lean": [
+    "-t0",
+    "-DwarningAsError=true",
+    "-Dlinter.unusedSimpArgs=false"
+  ],
+  "schema": 1
+}

@@ -1,0 +1,113 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 121,
+          "name": "i",
+          "op": "set",
+          "value": {
+            "at": 132,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          }
+        },
+        {
+          "at": 139,
+          "body": [
+            {
+              "at": 163,
+              "index": {
+                "at": 167,
+                "name": "i",
+                "op": "get",
+                "type": "u64"
+              },
+              "name": "dst",
+              "op": "store",
+              "value": {
+                "at": 172,
+                "name": "x",
+                "op": "get",
+                "type": "u64"
+              }
+            },
+            {
+              "at": 183,
+              "name": "i",
+              "op": "set",
+              "value": {
+                "a": {
+                  "at": 187,
+                  "name": "i",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 187,
+                "b": {
+                  "at": 191,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 1
+                },
+                "op": "+",
+                "type": "u64"
+              }
+            }
+          ],
+          "cond": {
+            "a": {
+              "at": 146,
+              "name": "i",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 146,
+            "b": {
+              "at": 150,
+              "name": "n",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": "<",
+            "type": "bool"
+          },
+          "op": "while"
+        },
+        {
+          "at": 204,
+          "op": "return",
+          "value": {
+            "at": 211,
+            "name": "i",
+            "op": "get",
+            "type": "u64"
+          }
+        }
+      ],
+      "contract": "Demo.fill",
+      "locals": [
+        "i"
+      ],
+      "name": "fill",
+      "params": [
+        {
+          "name": "dst",
+          "type": "rw"
+        },
+        {
+          "name": "n",
+          "type": "u64"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "u64"
+    }
+  ],
+  "record": null,
+  "schema": 1
+}

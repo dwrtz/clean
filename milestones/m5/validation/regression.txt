@@ -1,0 +1,95 @@
+PASS single regular C submission
+PASS C19 extra policy.json
+PASS C19 extra authority.json
+PASS C19 extra challenge.lean.in
+PASS C19 extra weights.json
+PASS C19 extra ring.h
+PASS C19 extra Core.olean
+PASS C19 extra generator.py
+PASS C19 extra frontend.py
+PASS C19 symlink
+PASS C19 hard link
+PASS hard limit for variants
+PASS hard limit for proof_attempts
+PASS hard limit for repairs
+PASS elapsed window
+PASS scalar remainder incumbent
+PASS all configured wrap and split strategies
+PASS renamed locals and parameters, unchanged submission after reference comparison
+PASS wrong marker
+PASS extra directive
+PASS hidden parameter bound
+PASS extra code
+PASS wrong growth
+PASS wrong cap guard
+PASS wrong OOM result
+PASS copy past initialized prefix
+PASS bad stride
+PASS missing destroy release
+PASS bad read advance
+PASS append bounds
+PASS append stale offset
+PASS append overwrites source
+PASS wrong mask
+PASS mixed wrap strategy
+PASS wrong branch
+PASS inconsistent cutoff
+PASS wrong split
+PASS first copy extent
+PASS second copy extent
+PASS wrong write source
+PASS second source offset
+PASS second destination offset
+PASS invalid cutoff 0
+PASS invalid cutoff 65537
+PASS forged same-typed parameter identity
+PASS forged same-typed field identity
+PASS forged callee identity
+PASS forged prior prototype identity
+PASS forged type alias identity
+PASS stale lock for policy.json
+PASS stale lock for bench/measure.py
+PASS stale lock for src/ring.h
+PASS stale lock for lean/History.lean
+PASS stale lock for challenge.lean.in
+PASS stale lock for baseline/ring.c
+PASS stale lock for generator.py
+PASS stale lock for frontend.py
+PASS C20 insufficient capacity invariant
+PASS C20 repair changes only the invariant and passes all axiom audits
+PASS C20 rebind proof after repair
+PASS cutoff change invalidates build identity
+PASS C change invalidates proof identity
+PASS missing growth release reaches Lean
+PASS Lean rejects missing growth release
+PASS admitted proof
+PASS extra axiom
+PASS C20 unchanged object, fresh proof in search 01
+PASS missing release rejected in search 01
+PASS replayed screens, holdout and decision for search 01
+PASS receipts for search 01
+PASS C20 unchanged object, fresh proof in search 02
+PASS missing release rejected in search 02
+PASS replayed screens, holdout and decision for search 02
+PASS receipts for search 02
+PASS C20 unchanged object, fresh proof in search 03
+PASS missing release rejected in search 03
+PASS replayed screens, holdout and decision for search 03
+PASS receipts for search 03
+PASS distinct held-out seeds
+PASS wrong timing binary
+PASS altered payload
+PASS altered operations
+PASS altered rounds
+PASS altered first
+PASS altered left_ns
+PASS dropped observation
+PASS altered calibration arm
+PASS altered batch size
+PASS reused screening schedule
+PASS substituted finalist
+PASS aggregate win blocked by 50% critical regression
+PASS clean threshold control
+PASS code size budget
+PASS strict lower bound
+94 checks passed

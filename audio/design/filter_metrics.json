@@ -1,0 +1,119 @@
+{
+  "frequency_step_hz": 2,
+  "stopband_edge_hz": 22050,
+  "header_sha256": "23a79f22804e38e84db4bc450b257878a9fe5c251d0576beb351ec6542002d63",
+  "profiles": {
+    "fast": {
+      "taps_per_phase": 64,
+      "coefficient_bytes": 37632,
+      "passband_edge_hz": 18000,
+      "passband_gain_db": [
+        -2.1e-06,
+        0.0016476
+      ],
+      "transition_gain_db_by_hz": {
+        "19000": -0.889079,
+        "20000": -7.5445005,
+        "21000": -27.0108922,
+        "22000": -87.2439132
+      },
+      "max_passband_image_db": -94.9233133,
+      "max_passband_images_rms_db": -92.4216084,
+      "max_passband_phase_residual_db": -89.299395,
+      "max_stopband_bin_db": -94.9233133,
+      "max_stopband_rms_db": -96.4021347,
+      "max_stopband_phase_db": -91.6399345,
+      "group_delay_us_by_hz": {
+        "0": 63.3726949,
+        "1000": 63.5988,
+        "10000": 80.0875572,
+        "18000": 224.3010215
+      },
+      "passband_group_delay_us": [
+        63.3726949,
+        224.3010215
+      ],
+      "prototype_energy_centroid_us": 108.5398458,
+      "prototype_peak_us": 76.3888889,
+      "output_impulse_peak_us": [
+        64.3424036,
+        86.8764172
+      ],
+      "aligned_output_impulse_peak_us": 68.0272109
+    },
+    "hifi": {
+      "taps_per_phase": 144,
+      "coefficient_bytes": 84672,
+      "passband_edge_hz": 20000,
+      "passband_gain_db": [
+        -0.0013765,
+        9e-07
+      ],
+      "transition_gain_db_by_hz": {
+        "21000": -9.0110581,
+        "22000": -96.0918343
+      },
+      "max_passband_image_db": -121.0738996,
+      "max_passband_images_rms_db": -119.1430241,
+      "max_passband_phase_residual_db": -111.4724419,
+      "max_stopband_bin_db": -120.9420908,
+      "max_stopband_rms_db": -117.186925,
+      "max_stopband_phase_db": -111.3497797,
+      "group_delay_us_by_hz": {
+        "0": 71.9978886,
+        "1000": 71.914679,
+        "10000": 90.4721436,
+        "18000": 226.1874519,
+        "20000": 504.6368518
+      },
+      "passband_group_delay_us": [
+        71.7818359,
+        504.6368518
+      ],
+      "prototype_energy_centroid_us": 143.8212386,
+      "prototype_peak_us": 85.600907,
+      "output_impulse_peak_us": [
+        73.5544218,
+        96.0884354
+      ],
+      "aligned_output_impulse_peak_us": 90.7029478
+    },
+    "linear": {
+      "taps_per_phase": 144,
+      "coefficient_bytes": 84672,
+      "passband_edge_hz": 20000,
+      "passband_gain_db": [
+        -0.0013758,
+        2.7e-06
+      ],
+      "transition_gain_db_by_hz": {
+        "21000": -9.0110545,
+        "22000": -96.0923169
+      },
+      "max_passband_image_db": -120.9525199,
+      "max_passband_images_rms_db": -119.1517704,
+      "max_passband_phase_residual_db": -112.8620724,
+      "max_stopband_bin_db": -120.8751612,
+      "max_stopband_rms_db": -117.1822816,
+      "max_stopband_phase_db": -111.0431336,
+      "group_delay_us_by_hz": {
+        "0": 1499.9291383,
+        "1000": 1499.9291383,
+        "10000": 1499.9291383,
+        "18000": 1499.9291383,
+        "20000": 1499.9291383
+      },
+      "passband_group_delay_us": [
+        1499.9291383,
+        1499.9291383
+      ],
+      "prototype_energy_centroid_us": 1499.9291383,
+      "prototype_peak_us": 1499.8582766,
+      "output_impulse_peak_us": [
+        1488.6621315,
+        1511.1961451
+      ],
+      "aligned_output_impulse_peak_us": 1496.5986395
+    }
+  }
+}

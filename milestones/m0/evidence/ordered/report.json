@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "profile": "byte-distance-v1",
+  "clang": "Debian clang version 19.1.7 (3+b1)",
+  "lean": "Lean (version 4.24.0, x86_64-unknown-linux-gnu, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+  "flags": [
+    "--target=x86_64-unknown-linux-gnu",
+    "-std=c17",
+    "-O3",
+    "-fno-lto",
+    "-nostdinc",
+    "-pedantic-errors",
+    "-Werror"
+  ],
+  "source": "b692442e72b602e063a0087b8376628fec853c73e50fe08d154f11dfc4ae7e17",
+  "model": "192129de434fecfefe925d3614f19bc9f7174bca4205651866847c0a61deecc6",
+  "checked": "0ec826b6c2e3bed7c1ca81f2173521bf0a126f61346712b602cad65ccd4b926c",
+  "driver": "e32675dbd3a55362b8047f7a003a56fa8f54f492b9b6a2aad2d1ac5b035d1393",
+  "oracle": "e07c3c6386906794976689f430beb928a464262b2d007f51c04804a02b555a9e",
+  "body": "\u27e8(.lit 0), (.choose (.ge .a .b) (.sub .a .b) (.sub .b .a))\u27e9",
+  "axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "object": "1cef15352739e2198fed78b54ea3d6c18511b87acb7fbe1445ba43b448c96448",
+  "native_cases": 65536,
+  "status": "checked-model-and-tested-object"
+}

@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "provider": "runtime/incremental_map.c",
+  "base": "M15 epoch guards and reader with a private per-shard successor",
+  "domain": "64-bit nonzero keys, no deletion or shrink, power-of-two shard counts 1 through 256",
+  "layout": {"map":16512,"shard":128,"guards":256,"guard":64,"first":15,"header":24,"cell":16},
+  "schedule": "old cap 8q-1, reserve at used 2q, initialize up to 16 cells per fresh key until used 3q, scan up to 8 slots until used 4q",
+  "mirror": "update both tables when the old destination slot is behind the copy cursor",
+  "cutover": "copy last seven slots, add triggering key to successor, publish root, increment epoch, retire old",
+  "teardown": "free unpublished private successor and published chain at exclusive shutdown",
+  "claims": ["Inc.budget","Inc.maintained","Inc.put_refines","Inc.projects","Inc.teardown","Inc.verified"]
+}

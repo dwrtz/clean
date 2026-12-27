@@ -1,0 +1,57 @@
+{
+  "build_32": {
+    "bootstrap95": [
+      0.8482820830329907,
+      0.9499686458298954
+    ],
+    "bulk_median_ns": 116.24933312099375,
+    "loop_median_ns": 106.95176573635386,
+    "median_paired_speedup": 0.8749465828023194,
+    "operations_per_batch": 50234,
+    "pairs": 16
+  },
+  "build_4096": {
+    "bootstrap95": [
+      0.9665302662505298,
+      1.0172589949588806
+    ],
+    "bulk_median_ns": 9854.448113207549,
+    "loop_median_ns": 9777.456603773586,
+    "median_paired_speedup": 0.9990727205369201,
+    "operations_per_batch": 530,
+    "pairs": 16
+  },
+  "build_65536": {
+    "bootstrap95": [
+      0.9966359134936377,
+      1.0356223708542234
+    ],
+    "bulk_median_ns": 155188.10869565216,
+    "loop_median_ns": 157206.97826086957,
+    "median_paired_speedup": 1.0079533260433124,
+    "operations_per_batch": 23,
+    "pairs": 16
+  },
+  "grow_4096": {
+    "bootstrap95": [
+      0.952799413825246,
+      1.0085093196368409
+    ],
+    "bulk_median_ns": 356.14476102941177,
+    "loop_median_ns": 344.2506893382353,
+    "median_paired_speedup": 0.969739387796885,
+    "operations_per_batch": 2176,
+    "pairs": 16
+  },
+  "grow_65536": {
+    "bootstrap95": [
+      0.9729244170819052,
+      1.0711957219567487
+    ],
+    "bulk_median_ns": 40371.875,
+    "loop_median_ns": 41892.584558823524,
+    "median_paired_speedup": 1.0187031709925805,
+    "operations_per_batch": 136,
+    "pairs": 16
+  }
+}

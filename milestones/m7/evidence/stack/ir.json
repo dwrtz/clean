@@ -1,0 +1,445 @@
+{
+  "functions": [
+    {
+      "body": [
+        {
+          "at": 303,
+          "cond": {
+            "a": {
+              "at": 307,
+              "name": "s.len",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 307,
+            "b": {
+              "at": 317,
+              "name": "s.cap",
+              "op": "get",
+              "type": "u64"
+            },
+            "op": "==",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 335,
+              "cond": {
+                "a": {
+                  "at": 339,
+                  "name": "s.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 339,
+                "b": {
+                  "at": 348,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 1152921504606846975
+                },
+                "op": ">",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 383,
+                  "op": "return",
+                  "value": {
+                    "at": 390,
+                    "op": "lit",
+                    "type": "bool",
+                    "value": false
+                  }
+                }
+              ]
+            },
+            {
+              "at": 405,
+              "name": "k",
+              "op": "set",
+              "value": {
+                "at": 416,
+                "op": "lit",
+                "type": "u64",
+                "value": 4
+              }
+            },
+            {
+              "at": 427,
+              "cond": {
+                "a": {
+                  "at": 431,
+                  "name": "s.cap",
+                  "op": "get",
+                  "type": "u64"
+                },
+                "at": 431,
+                "b": {
+                  "at": 441,
+                  "op": "lit",
+                  "type": "u64",
+                  "value": 0
+                },
+                "op": "!=",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 456,
+                  "name": "k",
+                  "op": "set",
+                  "value": {
+                    "a": {
+                      "at": 460,
+                      "name": "s.cap",
+                      "op": "get",
+                      "type": "u64"
+                    },
+                    "at": 460,
+                    "b": {
+                      "at": 469,
+                      "op": "lit",
+                      "type": "u64",
+                      "value": 2
+                    },
+                    "op": "*",
+                    "type": "u64"
+                  }
+                }
+              ]
+            },
+            {
+              "at": 480,
+              "name": "p",
+              "op": "alloc",
+              "size": {
+                "at": 501,
+                "name": "k",
+                "op": "get",
+                "type": "u64"
+              }
+            },
+            {
+              "at": 513,
+              "cond": {
+                "at": 517,
+                "name": "p",
+                "op": "null",
+                "type": "bool"
+              },
+              "no": [],
+              "op": "if",
+              "yes": [
+                {
+                  "at": 537,
+                  "op": "return",
+                  "value": {
+                    "at": 544,
+                    "op": "lit",
+                    "type": "bool",
+                    "value": false
+                  }
+                }
+              ]
+            },
+            {
+              "at": 559,
+              "name": "p",
+              "op": "copy",
+              "size": {
+                "at": 579,
+                "name": "s.len",
+                "op": "get",
+                "type": "u64"
+              },
+              "src": "s.data"
+            },
+            {
+              "at": 596,
+              "name": "s.data",
+              "op": "free"
+            },
+            {
+              "at": 622,
+              "name": "s.data",
+              "op": "move",
+              "src": "p"
+            },
+            {
+              "at": 643,
+              "name": "s.cap",
+              "op": "set",
+              "value": {
+                "at": 652,
+                "name": "k",
+                "op": "get",
+                "type": "u64"
+              }
+            }
+          ]
+        },
+        {
+          "at": 665,
+          "index": {
+            "at": 673,
+            "name": "s.len",
+            "op": "get",
+            "type": "u64"
+          },
+          "name": "s.data",
+          "op": "store",
+          "value": {
+            "at": 683,
+            "name": "x",
+            "op": "get",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 690,
+          "name": "s.len",
+          "op": "set",
+          "value": {
+            "a": {
+              "at": 699,
+              "name": "s.len",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 699,
+            "b": {
+              "at": 708,
+              "op": "lit",
+              "type": "u64",
+              "value": 1
+            },
+            "op": "+",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 715,
+          "op": "return",
+          "value": {
+            "at": 722,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Stack.push",
+      "locals": [
+        "k"
+      ],
+      "name": "push",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ptrs": [
+        {
+          "name": "p",
+          "type": "fresh"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "body": [
+        {
+          "at": 797,
+          "cond": {
+            "a": {
+              "at": 801,
+              "name": "s.len",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 801,
+            "b": {
+              "at": 811,
+              "op": "lit",
+              "type": "u64",
+              "value": 0
+            },
+            "op": "==",
+            "type": "bool"
+          },
+          "no": [],
+          "op": "if",
+          "yes": [
+            {
+              "at": 822,
+              "op": "return",
+              "value": {
+                "at": 829,
+                "op": "lit",
+                "type": "bool",
+                "value": false
+              }
+            }
+          ]
+        },
+        {
+          "at": 840,
+          "name": "s.len",
+          "op": "set",
+          "value": {
+            "a": {
+              "at": 849,
+              "name": "s.len",
+              "op": "get",
+              "type": "u64"
+            },
+            "at": 849,
+            "b": {
+              "at": 858,
+              "op": "lit",
+              "type": "u64",
+              "value": 1
+            },
+            "op": "-",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 865,
+          "index": {
+            "at": 869,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          },
+          "name": "out",
+          "op": "store",
+          "value": {
+            "at": 874,
+            "index": {
+              "at": 882,
+              "name": "s.len",
+              "op": "get",
+              "type": "u64"
+            },
+            "name": "s.data",
+            "op": "load",
+            "type": "u64"
+          }
+        },
+        {
+          "at": 895,
+          "op": "return",
+          "value": {
+            "at": 902,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Stack.pop",
+      "locals": [],
+      "name": "pop",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ptrs": [],
+      "ret": "bool"
+    },
+    {
+      "body": [
+        {
+          "at": 972,
+          "name": "s.data",
+          "op": "free"
+        },
+        {
+          "at": 994,
+          "name": "s.data",
+          "op": "clear"
+        },
+        {
+          "at": 1011,
+          "name": "s.len",
+          "op": "set",
+          "value": {
+            "at": 1020,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          }
+        },
+        {
+          "at": 1027,
+          "name": "s.cap",
+          "op": "set",
+          "value": {
+            "at": 1036,
+            "op": "lit",
+            "type": "u64",
+            "value": 0
+          }
+        },
+        {
+          "at": 1043,
+          "op": "return",
+          "value": {
+            "at": 1050,
+            "op": "lit",
+            "type": "bool",
+            "value": true
+          }
+        }
+      ],
+      "contract": "Stack.destroy",
+      "locals": [],
+      "name": "destroy",
+      "params": [
+        {
+          "name": "s",
+          "type": "record"
+        }
+      ],
+      "ptrs": [],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "data",
+        "type": "owner"
+      },
+      {
+        "name": "len",
+        "type": "u64"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      }
+    ],
+    "name": "Stack"
+  },
+  "schema": 2
+}

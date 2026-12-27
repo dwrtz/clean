@@ -1,0 +1,39 @@
+{
+  "audit": {
+    "CM.Negative.abandon_reply": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.Negative.abandon_waiter": [
+      "propext"
+    ],
+    "CM.Negative.changed_on_failure": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.Negative.duplicate_reply": [
+      "propext"
+    ],
+    "CM.Negative.partial_init": [
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.Negative.same_shard": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "CM.Negative.separate_shards": [
+      "propext"
+    ],
+    "CM.Negative.stale_read": [
+      "propext"
+    ],
+    "CM.Negative.wrong_release": [
+      "propext"
+    ]
+  },
+  "sha256": "4ac284de74e3de45ec45286e5b6b733f2e0628d777052463c40face41894d22c"
+}

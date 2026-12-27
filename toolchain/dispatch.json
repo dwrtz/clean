@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "entry": "cm_dispatch",
+  "kernel": "decide",
+  "capacity": [1, 64],
+  "clock": "monotonic uint64_t nanoseconds",
+  "deadline": "min(oldest + age_ns, UINT64_MAX)",
+  "priority": ["invalid cap", "idle", "future head", "full", "drain", "age", "wait"],
+  "admission": "single-owner FIFO, contiguous ready prefix",
+  "release": "retire the returned take after synchronous cm_batch completion",
+  "claims": ["Dispatch.extracted_exact", "Dispatch.latency_bound", "Dispatch.verified", "Dispatch.closed_service"]
+}

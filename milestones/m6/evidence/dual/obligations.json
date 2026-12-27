@@ -1,0 +1,202 @@
+{
+  "pop_left": [
+    {
+      "byte": 659,
+      "check": "result and final state satisfy post",
+      "column": 9,
+      "line": 35,
+      "op": "return",
+      "path": "body[0].yes[0]"
+    },
+    {
+      "byte": 677,
+      "check": "index < length",
+      "column": 5,
+      "line": 36,
+      "op": "store",
+      "path": "body[1]"
+    },
+    {
+      "byte": 686,
+      "check": "index < length",
+      "column": 14,
+      "line": 36,
+      "op": "load",
+      "path": "body[1].value"
+    },
+    {
+      "byte": 694,
+      "check": "rhs ≤ lhs",
+      "column": 22,
+      "line": 36,
+      "op": "-",
+      "path": "body[1].value.index"
+    },
+    {
+      "byte": 722,
+      "check": "rhs ≤ lhs",
+      "column": 15,
+      "line": 37,
+      "op": "-",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 739,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 38,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ],
+  "pop_right": [
+    {
+      "byte": 858,
+      "check": "result and final state satisfy post",
+      "column": 9,
+      "line": 45,
+      "op": "return",
+      "path": "body[0].yes[0]"
+    },
+    {
+      "byte": 876,
+      "check": "index < length",
+      "column": 5,
+      "line": 46,
+      "op": "store",
+      "path": "body[1]"
+    },
+    {
+      "byte": 885,
+      "check": "index < length",
+      "column": 14,
+      "line": 46,
+      "op": "load",
+      "path": "body[1].value"
+    },
+    {
+      "byte": 893,
+      "check": "rhs ≤ lhs",
+      "column": 22,
+      "line": 46,
+      "op": "-",
+      "path": "body[1].value.index"
+    },
+    {
+      "byte": 928,
+      "check": "rhs ≤ lhs",
+      "column": 16,
+      "line": 47,
+      "op": "-",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 946,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 48,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ],
+  "push_left": [
+    {
+      "byte": 214,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 9,
+      "line": 14,
+      "op": "+",
+      "path": "body[0].cond.a"
+    },
+    {
+      "byte": 252,
+      "check": "result and final state satisfy post",
+      "column": 9,
+      "line": 15,
+      "op": "return",
+      "path": "body[0].yes[0]"
+    },
+    {
+      "byte": 270,
+      "check": "index < length",
+      "column": 5,
+      "line": 16,
+      "op": "store",
+      "path": "body[1]"
+    },
+    {
+      "byte": 306,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 15,
+      "line": 17,
+      "op": "+",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 323,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 18,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ],
+  "push_right": [
+    {
+      "byte": 418,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 9,
+      "line": 24,
+      "op": "+",
+      "path": "body[0].cond.a"
+    },
+    {
+      "byte": 456,
+      "check": "result and final state satisfy post",
+      "column": 9,
+      "line": 25,
+      "op": "return",
+      "path": "body[0].yes[0]"
+    },
+    {
+      "byte": 474,
+      "check": "index < length",
+      "column": 5,
+      "line": 26,
+      "op": "store",
+      "path": "body[1]"
+    },
+    {
+      "byte": 482,
+      "check": "rhs ≤ lhs",
+      "column": 13,
+      "line": 26,
+      "op": "-",
+      "path": "body[1].index"
+    },
+    {
+      "byte": 482,
+      "check": "rhs ≤ lhs",
+      "column": 13,
+      "line": 26,
+      "op": "-",
+      "path": "body[1].index.a"
+    },
+    {
+      "byte": 525,
+      "check": "sum ≤ UINT64_MAX",
+      "column": 16,
+      "line": 27,
+      "op": "+",
+      "path": "body[2].value"
+    },
+    {
+      "byte": 543,
+      "check": "result and final state satisfy post",
+      "column": 5,
+      "line": 28,
+      "op": "return",
+      "path": "body[3]"
+    }
+  ]
+}

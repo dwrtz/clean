@@ -1,0 +1,49 @@
+PASS  accepted             unmodified theorem
+PASS  accepted             swapped subtraction
+PASS  accepted             permuted reduction
+PASS  accepted             larger tail
+PASS  reject/proof         starts at one
+PASS  reject/proof         reads past end
+PASS  reject/proof         wrong sign
+PASS  reject/proof         zero stride
+PASS  reject/proof         step skips bytes
+PASS  reject/proof         wrong operand
+PASS  reject/proof         intermediate signed overflow
+PASS  reject/proof         tail reads past end
+PASS  reject/proof         tail wrong sign
+PASS  reject/proof         short span for load
+PASS  reject/proof         wrong vector step
+PASS  reject/proof         double-counted lane
+PASS  reject/proof         8-byte cleanup overread
+PASS  reject/proof         8-byte cleanup stride
+PASS  reject/unsupported   cleanup source offset
+PASS  reject/unsupported   wide cleanup copy
+PASS  reject/unsupported   uninitialized upper half
+PASS  reject/unsupported   same operand in cleanup
+PASS  reject/unsupported   skip cleanup contribution
+PASS  reject/unsupported   wrong cleanup reduction
+PASS  reject/unsupported   wrap-prone guard
+PASS  reject/unsupported   skipped lane
+PASS  reject/clang         invalid lane
+PASS  reject/unsupported   wrong lane addition
+PASS  reject/unsupported   wrong SAD argument
+PASS  reject/unsupported   wrong source offset
+PASS  reject/unsupported   mismatched copy length
+PASS  reject/unsupported   32-bit accumulator
+PASS  reject/unsupported   read at wrong offset
+PASS  reject/unsupported   incompatible signed cast
+PASS  reject/unsupported   early return
+PASS  reject/unsupported   extra declaration
+PASS  reject/unsupported   new alias constraint
+PASS  reject/unsupported   conditional source
+PASS  reject/contract      contract mutation
+PASS  reject/clang         invalid C
+PASS  target       AVX2 and OS availability policy (synthetic flags)
+PASS  reject/binding       stale generated proof
+PASS  reject/binding       changed compilation settings
+PASS  reject/binding       unrelated benchmark objects
+PASS  reject/proof         admitted proof rejected
+PASS  reject/audit         custom axiom rejected
+PASS  reject/binding       reuse original plan on optimized body
+PASS  accepted             large win with critical-case regression stays ineligible
+48 checks passed.

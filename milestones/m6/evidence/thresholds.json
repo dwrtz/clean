@@ -1,0 +1,42 @@
+{
+  "verified": {
+    "1": {
+      "source": "de730d0cac8cc78a2c9bb0ca16892fd2470fbb705a49ef69d02b5303ec4b87b3",
+      "object": "e74f0c8591acae9868413c4082ca5f95b7ea7eec2647d6c110e0dce2ab6bf903",
+      "theorem_file": "ff199b881bfca09799dfbf3db3eb92827ff987f232fff798eff21d394b4d91e0"
+    },
+    "4": {
+      "source": "668af2d1f139ede50fdb7d55cc5dd6ef976bc4071ef4dfeee6d9ca27bda4aeda",
+      "object": "3f49057266608877caa45863e84c94c95dcfd190349a3e6e6c65a6ce5db2b7be",
+      "theorem_file": "9e26be85c497aa2a0942b75e716edfaefeb2644f2ff9b8111dd04c368ee00e01"
+    },
+    "8": {
+      "source": "59a72a0ac30a4748828bd6dd5023cea6c364c61151f45fcc78457c5e6fce9518",
+      "object": "89cc22c652de8c3f256457b52d2e96095e9727489345ee3adb39098d0f05cdae",
+      "theorem_file": "3c5a1210332e2e0980bc04199bc7c7ccb56dbb52c943420ae6e9addcbab4d5ad"
+    },
+    "16": {
+      "source": "d3000878151d13741f7607283b53f4e203e7e7c246629c8ca0981b56733ca4fe",
+      "object": "f30e205dc110426d03caaae0996cfe092d945e015d8e6be8f0365b2b4803a71a",
+      "theorem_file": "b967c51021bbea7454b7f82d3c0725fc0d54b0dfd58d02706e99c64d154da6fb"
+    },
+    "32": {
+      "source": "f42c4a0ca545c03794498212da05a0d78fcc220920298293507a68e935a9a4b5",
+      "object": "fc0e972fd5d6e0b8e8eb58f0a149a40f1e840441df4a7e3d26b820c0d4a2fc44",
+      "theorem_file": "16202843a3f311c52887e01f53e43fc1cdc54369aa3d6b5f0aec0607a839c492"
+    },
+    "64": {
+      "source": "ac0c2c19dd029491c7ae04fafb46bb91f5cc1cad924d49168ea42105868e3c97",
+      "object": "e95316634b7ac6a816d60cc8fe2f0ac8c0dac64ee7a39b15f9e1a7f50c8b36b1",
+      "theorem_file": "ca428f4a2cb0d6eb7e03989c2bd873a6159a69d18a7ebfe9bd4a3534acb5c27d"
+    },
+    "128": {
+      "source": "6bfbcc118b8f0805f4eab00345c54cb60f23cd512e6e7a821803999c9f59f754",
+      "object": "4b2affbbed9d2ac1e93f2ca2b2dc14f0404d70896b7ea365a167def5983ad621",
+      "theorem_file": "d2f5369a878626dd60b47d1ce73234678f2351f2610b02c49f59d5bddc9c9a8f"
+    }
+  },
+  "proof": "0f9bc177b5e9f793efc7f6a6916298a253423d94ef011261808107fceeea09c9",
+  "contract": "a95c3613804614a35f6a7a38fdf9556b778288cbfa988b53db165c51132c6d27",
+  "verifier": "46efbc6e6fda0ed20a90460326f2bd5454c64fc7ea2ef2479d8efc1bc8ad4f36"
+}

@@ -1,0 +1,83 @@
+{
+  "functions": [
+    {
+      "contract": "Bag.insert",
+      "name": "bag_insert",
+      "params": [
+        {
+          "name": "b",
+          "type": "record"
+        },
+        {
+          "name": "x",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Bag.erase",
+      "name": "bag_erase",
+      "params": [
+        {
+          "name": "b",
+          "type": "record"
+        },
+        {
+          "name": "i",
+          "type": "u64"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Bag.clear",
+      "name": "bag_clear",
+      "params": [
+        {
+          "name": "b",
+          "type": "record"
+        }
+      ],
+      "ret": "bool"
+    },
+    {
+      "contract": "Bag.peek",
+      "name": "bag_peek",
+      "params": [
+        {
+          "name": "b",
+          "type": "record"
+        },
+        {
+          "name": "i",
+          "type": "u64"
+        },
+        {
+          "name": "out",
+          "type": "rw"
+        }
+      ],
+      "ret": "bool"
+    }
+  ],
+  "record": {
+    "fields": [
+      {
+        "name": "data",
+        "type": "rw"
+      },
+      {
+        "name": "cap",
+        "type": "u64"
+      },
+      {
+        "name": "len",
+        "type": "u64"
+      }
+    ],
+    "name": "Bag"
+  },
+  "schema": 1,
+  "spec_sha256": "85fdb84d546e44dc32c6d40545e4763c92e480e2aefcb611f6fbcc42927d4a08"
+}

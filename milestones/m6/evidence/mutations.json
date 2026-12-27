@@ -1,0 +1,1 @@
+{"status":"pass","accepted":["bag","dual","fill","cursor","binary","linear","format_same_lock","clean_replay"],"rejected":["bag_overfill","dual_wrong_end","fill_overrun","binary_upper_bound","linear_read_past_end","cursor_no_wrap","stale_spec","changed_label","changed_abi","missing_witness","false_witness","forbidden_proof","changed_verifier","tampered_receipt"]}

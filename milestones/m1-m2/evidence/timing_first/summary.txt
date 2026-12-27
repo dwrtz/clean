@@ -1,0 +1,24 @@
+Exploratory shared-worker run. No production release decision.
+
+Mean nanoseconds per call | paired bootstrap interval for scalar / AVX2
+case            scalar          AVX2    speedup      95% interval
+tiny              10.99          7.31     1.503x   [1.440, 1.572]
+short            118.00         24.06     4.904x   [4.291, 5.447]
+block           1340.72        186.18     7.201x   [6.844, 7.616]
+large          93289.98      41446.57     2.251x   [1.735, 2.797]
+stream        209304.51      97977.37     2.136x   [1.824, 2.522]
+n31               13.92          8.88     1.569x   [1.496, 1.643]
+n32                7.25          3.74     1.941x   [1.548, 2.503]
+n33                7.17          4.10     1.749x   [1.628, 1.875]
+n4096            790.92         48.37    16.350x   [15.057, 18.164]
+n65536         11740.21       1387.56     8.461x   [7.632, 9.446]
+n262144        45456.00       5516.38     8.240x   [7.661, 8.860]
+n1048576      183961.93      28791.34     6.389x   [5.676, 7.193]
+weighted       15594.01       6847.20     2.277x   [1.812, 2.747]
+
+Worst critical slowdown, bootstrap upper limit 0.695x
+Weighted lower limit >1.02x     True
+Worst slowdown limit <=1.05x   True
+Both text sections <=4096 B    True
+Batches below 10 ms            10 / 720
+See summary.json for order, drift, autocorrelation and workload shares.
