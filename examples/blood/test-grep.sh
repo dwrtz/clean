@@ -55,12 +55,51 @@ for pattern in "$service" "$error" ERROR 'ms=[89][0-9]{2}' 'X(0[0-9]|1[0-5])' \
 done
 check -j1 -F -- '--literal.*[0-9]' "$t/input"
 
+# Carry a matching line across one or more 64-position count batches.
+# Include full hit masks, adjacent empty lines, tail hits on the same
+# line and the next line, overlapping starts and a missing final LF.
+{
+    printf '%0256d\n\n' 0
+    i=0
+    while test "$i" -lt 130; do
+        printf '%*saaaaaa\n\n' "$i" ''
+        printf 'abc%*sabc\nabc\n' "$i" ''
+        printf '%*sabcd%*s\nabcdabcd\n' "$i" '' "$((130-i))" ''
+        i=$((i+1))
+    done
+    printf 'abcd%*sabcd' 400 ''
+} >"$t/dense"
+for literal in 0 00 000 0000 a aa aaa aaaa abc abcd; do
+    check -j1 -c "$literal" "$t/dense"
+done
+for size in 63 64 65 66 67 128 129 130 131 132 4223 4224 4225; do
+    printf '%0*d' "$size" 0 >"$t/dense"
+    check -j1 -c 0 "$t/dense"
+    check -j1 -c 0000 "$t/dense"
+done
+
 # File sizes spanning the first legal vector load and the page boundary.
 for size in 0 1 5 6 63 64 65 68 69 70 71 127 128 129 4095 4096 4097; do
     printf '%*s' "$size" '' >"$t/edge"
     check -j1 -c ERROR "$t/edge"
     printf 'svc-09ms=987' >>"$t/edge"
     check -j1 "$service" "$t/edge"
+done
+
+# Many suffix candidates favor the left probe. Count each line once even
+# when the prefix repeats, gaps are empty, or only reversed pairs occur.
+{
+    i=0
+    while test "$i" -lt 4200; do
+        printf 'end end end\n'
+        i=$((i+1))
+    done
+    printf 'rare01end\nend rare01\nrare01 rare02 end\nrare02\nend\n'
+    printf 'rare01end end\nrare01%*send' 15000 ''
+} >"$t/forward"
+for pat in 'rare.*end' 'rare[01][0-9].*end' 'rare(01|02).*end' 'rare02.*end' 'rare01.*rare01'; do
+    check -j1 -c "$pat" "$t/forward"
+    check -j1 "$pat" "$t/forward"
 done
 
 # Unsupported regex syntax must not silently turn into a literal.

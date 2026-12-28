@@ -17,7 +17,7 @@
 #include "Search/checked.c"
 #include "tree.h"
 
-enum { MAX_DIGITS = 16 };
+enum { MAX_DIGITS = 16, PREFETCH = 4096 };
 enum form { LITERAL, CLASSES, PAIRS, SERVICE, MS };
 struct piece {
     const char *text;
@@ -132,6 +132,20 @@ static inline int matches(const struct piece *pat, const unsigned char *p) {
 /* A prefix must end at or before stop. Never search a failed starting
    position again, even on very long lines with many suffix candidates. */
 static int contains(const struct piece *pat, const unsigned char *p, const unsigned char *stop) {
+    __m256i first = _mm256_set1_epi8(pat->text[0]);
+    size_t offset = pat->literal - 1;
+    __m256i last = _mm256_set1_epi8(pat->text[offset]);
+    while ((size_t)(stop - p) >= pat->width + 31) {
+        __m256i a = _mm256_loadu_si256((const __m256i_u *)p);
+        __m256i b = _mm256_loadu_si256((const __m256i_u *)(p + offset));
+        uint32_t mask = (uint32_t)_mm256_movemask_epi8(_mm256_and_si256(
+            _mm256_cmpeq_epi8(first, a), _mm256_cmpeq_epi8(last, b)));
+        while (mask) {
+            if (matches(pat, p + __builtin_ctz(mask))) return 1;
+            mask &= mask - 1;
+        }
+        p += 32;
+    }
     while ((size_t)(stop - p) >= pat->width) {
         p = memchr(p, pat->text[0], (size_t)(stop - p) - pat->width + 1);
         if (!p) return 0;
@@ -144,7 +158,7 @@ static int contains(const struct piece *pat, const unsigned char *p, const unsig
 struct search {
     struct piece left, right;
     const unsigned char *end, *line, *seen, *unchecked;
-    int count_only;
+    int count_only, forward;
     size_t found;
 };
 
@@ -154,7 +168,18 @@ static void fail(const char *name) {
 }
 
 static void candidate(struct search *s, const unsigned char *p) {
-    if (p < s->seen || !matches(&s->right, p)) return;
+    if (p < s->seen) return;
+    if (s->forward) {
+        if (!matches(&s->left, p)) return;
+        /* The earliest complete left piece leaves the largest suffix to
+           search. Repeating this for later left matches cannot add a hit. */
+        const unsigned char *after = p + s->left.width;
+        const unsigned char *nl = memchr(after, '\n', (size_t)(s->end - after));
+        s->found += contains(&s->right, after, nl ? nl : s->end);
+        s->seen = nl ? nl + 1 : s->end;
+        return;
+    }
+    if (!matches(&s->right, p)) return;
     if (s->left.width || !s->count_only) {
         const unsigned char *nl = memrchr(s->seen, '\n', (size_t)(p - s->seen));
         if (nl) s->line = s->unchecked = nl + 1;
@@ -209,20 +234,102 @@ static inline uint32_t starts(const struct filter *f, const unsigned char *p) {
     return (uint32_t)_mm256_movemask_epi8(hits);
 }
 
+/* For a short literal, compute every exact match and LF bit before
+   consuming lines. Within a line's bit range, subtracting its match bits
+   from its terminating LF clears that LF iff the line has a match. Any
+   borrow out of the word is precisely an unfinished matching line. */
+static inline unsigned literal_mask(const struct piece *pat, const unsigned char *p,
+                                    unsigned *lf) {
+    __m256i x = _mm256_loadu_si256((const __m256i_u *)p);
+    *lf = (unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x, _mm256_set1_epi8('\n')));
+    __m256i m = _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[0]));
+    for (size_t i = 1; i < pat->width; ++i) {
+        x = _mm256_loadu_si256((const __m256i_u *)(p + i));
+        m = _mm256_and_si256(m, _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[i])));
+    }
+    return (unsigned)_mm256_movemask_epi8(m);
+}
+
+static inline void count_short(struct search *s, const unsigned char *p, size_t left) {
+    unsigned char carry = 0;
+    size_t total = 0;
+    while (left >= 64) {
+        if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
+        unsigned lo, hi;
+        uint64_t hits = literal_mask(&s->right, p, &lo);
+        hits |= (uint64_t)literal_mask(&s->right, p + 32, &hi) << 32;
+        uint64_t nl = lo | ((uint64_t)hi << 32);
+        unsigned long long diff;
+        carry = _subborrow_u64(carry, nl, hits, &diff);
+        total += __builtin_popcountll(nl & ~diff);
+        p += 64;
+        left -= 64;
+    }
+    s->found += total;
+    if (carry) {
+        ++s->found;
+        const unsigned char *nl = memchr(p, '\n', (size_t)(s->end - p));
+        if (!nl) return;
+        s->seen = nl + 1;
+    }
+    for (size_t i = 0; i < left; ++i) candidate(s, p + i);
+}
+
+static inline uint64_t probes(const struct filter *f, const unsigned char *p) {
+    return starts(f, p) | ((uint64_t)starts(f, p + 32) << 32);
+}
+
+static inline void visit(struct search *s, const unsigned char *p, uint64_t hits) {
+    while (hits) {
+        candidate(s, p + __builtin_ctzll(hits));
+        hits &= hits - 1;
+    }
+}
+
+/* On two-piece counts, sample at most 64 KiB of legal starts for both
+   filters. A clear difference in probe density pays for a forward scan.
+   The sample selects a plan only. The scan always starts at byte zero. */
+static int prefer_left(const struct search *s, const unsigned char *p, size_t length) {
+    size_t max = s->left.width > s->right.width ? s->left.width : s->right.width;
+    size_t n = length - max + 1;
+    if (n > 65536) n = 65536;
+    const struct filter a = compile(&s->left), b = compile(&s->right);
+    unsigned first = 0, last = 0;
+    for (size_t i = 0; i + 64 <= n; i += 64) {
+        first += __builtin_popcountll(probes(&a, p+i));
+        last += __builtin_popcountll(probes(&b, p+i));
+    }
+    return last > 2 * first + 4;
+}
+
 static void scan(struct search *s, const unsigned char *p, size_t length) {
-    size_t width = s->right.width;
-    if (length < width) return;
+    if (length < s->right.width || length - s->right.width < s->left.width) return;
+    s->forward = s->count_only && s->left.width && prefer_left(s, p, length);
+    const struct piece *probe = s->forward ? &s->left : &s->right;
+    size_t width = probe->width;
     s->end = p + length;
     s->line = s->seen = s->unchecked = p;
-    const struct filter f = compile(&s->right);
+    const struct filter f = compile(probe);
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
+    if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
+        count_short(s, p, left);
+        return;
+    }
+    /* Two independent masks hide load latency. Issue prefetches only
+       while both addresses are themselves legal starts in the mapping. */
+    while (left >= PREFETCH + 128) {
+        __builtin_prefetch(p + PREFETCH, 0, 3);
+        __builtin_prefetch(p + PREFETCH + 64, 0, 3);
+        uint64_t a = probes(&f, p);
+        uint64_t b = probes(&f, p + 64);
+        visit(s, p, a);
+        visit(s, p + 64, b);
+        p += 128;
+        left -= 128;
+    }
     while (left >= 64) {
-        uint64_t hits = starts(&f, p) | ((uint64_t)starts(&f, p + 32) << 32);
-        while (hits) {
-            candidate(s, p + __builtin_ctzll(hits));
-            hits &= hits - 1;
-        }
+        visit(s, p, probes(&f, p));
         p += 64;
         left -= 64;
     }

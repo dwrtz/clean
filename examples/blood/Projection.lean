@@ -102,4 +102,33 @@ theorem put (size used n source atByte : UInt64) (inv : used ≤ size)
     omega
   exact ⟨guard, fun ok => ⟨within _ _ _ (guard.mp ok), within _ _ _ live⟩⟩
 
+/-- Signed byte comparisons after wrapping lane addition. -/
+theorem digitLane (x : UInt8) :
+    (x + 80).toInt8.toInt < -118 ↔ 48 ≤ x.toNat ∧ x.toNat ≤ 57 := by
+  have all : ∀ i : Fin 256, let b := UInt8.ofFin i
+      (b + 80).toInt8.toInt < -118 ↔ 48 ≤ b.toNat ∧ b.toNat ≤ 57 := by decide +kernel
+  exact all x.toFin
+
+theorem stringLane (x : UInt8) :
+    (x + 1).toInt8.toInt < 33 ↔ x.toNat < 32 ∨ 127 ≤ x.toNat := by
+  have all : ∀ i : Fin 256, let b := UInt8.ofFin i
+      (b + 1).toInt8.toInt < 33 ↔ b.toNat < 32 ∨ 127 ≤ b.toNat := by decide +kernel
+  exact all x.toFin
+
+/-- After a prefix of at most 16 bytes there is space for a 16-byte
+    digit probe. The string scanner checks each 32-byte load separately. -/
+theorem probes (pos width n : Nat) (live : pos + 32 ≤ n) (bounded : width ≤ 16) :
+    pos + 16 ≤ n ∧ pos + width + 16 ≤ n ∧ pos + width + 1 ≤ n := by omega
+
+/-- Resolving columns for four rows in parallel leaves row order intact if
+    they commit in input order. The rest can use the scalar path. -/
+theorem batch {α β : Type} (key : α → List UInt8) (project : α → β)
+    (cutoff : List UInt8) (a b c d : α) (rest : List α) (prior : List β)
+    (hc : Valid cutoff) (ok : ∀ row ∈ a :: b :: c :: d :: rest, Valid (key row)) :
+    let f := collect key project cutoff
+    rest.foldl f ([a,b,c,d].foldl f prior) =
+      prior ++ ((a :: b :: c :: d :: rest).filter
+        (fun r => decide (decimal cutoff ≤ decimal (key r)))).map project := by
+  exact ordered key project cutoff (a :: b :: c :: d :: rest) prior hc ok
+
 end CLean.Projection

@@ -3,10 +3,15 @@ unit Query query.c Query.lean
 
 module Prefilter.lean
 append Prefilter.lean
-require CLean.Prefilter folded service suffix equivalent ordered loads tail
+require CLean.Prefilter folded service suffix equivalent ordered loads tail earliest sample
 audit
 
 module Projection.lean
 append Projection.lean
-require CLean.Projection decimal_exact threshold ordered put
+require CLean.Projection decimal_exact threshold ordered put digitLane stringLane probes batch
+audit
+
+module Count.lean
+append Count.lean
+require CLean.Count block word append pair
 audit

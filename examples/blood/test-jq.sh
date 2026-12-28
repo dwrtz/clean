@@ -65,6 +65,46 @@ check -r 'select(.id>=1009)|.ms' "$doc"
 check -r 'select(.status>=999)|.id' "$doc"
 delegate -r '.missing' "$doc"
 
+# Exercise a full batch, the following batch and its short tail. A literal
+# '},{' in a quoted value must never be taken as an array row boundary.
+records() {
+    i=1
+    while test "$i" -le 13; do
+        if test "$i" -eq "$1"; then
+            printf '%s\n' "$2"
+        else
+            printf '{"name":"entry %d","code":%d,"ok":true}\n' "$i" "$i"
+        fi
+        i=$((i+1))
+    done
+}
+records 7 '{"name":"f},{ake","code":999999999999999,"ok":false}' > "$doc"
+{ printf '['; paste -sd, "$doc"; printf ']'; } > "$tmp/array"
+check -c '.[]|select(.code>=2)|{ok,code,name}' "$tmp/array"
+check -r '.[]|select(.code>=999999999999999)|.name' "$tmp/array"
+check -c 'select(.code>=10)|{name,code}' "$doc"
+
+for lane in 5 6 7 8; do
+    records "$lane" '{"name":"x","code":0,"ok":false}' > "$doc"
+    check -r 'select(.code>=1)|.name' "$doc"
+    records "$lane" '{"name":null,"code":99,"ok":null}' > "$doc"
+    check -r '.name' "$doc"
+    records "$lane" '{"name":"x","code":01,"ok":true}' > "$doc"
+    delegate -r '.name' "$doc"
+    records "$lane" '{"name":"x","code":1000000000000000,"ok":true}' > "$doc"
+    delegate -r '.name' "$doc"
+    records "$lane" '{"name":"x","codE":123,"ok":true}' > "$doc"
+    delegate -r '.name' "$doc"
+done
+records 6 "$(printf '{"name":"raw\177byte","code":2,"ok":true}')" > "$doc"
+delegate -r '.name' "$doc"
+records 6 '{"name":"x","code":99,"ok":null}' > "$doc"
+# Whitespace changes are cached only after a successful key match.
+sed '2,8s/,"code":/,  "code" : /' "$doc" > "$tmp/spaced"
+check -r '.code' "$tmp/spaced"
+sed '5s/"code"/"CoDe"/' "$tmp/spaced" > "$doc"
+delegate -r '.name' "$doc"
+
 # A problematic second record must never cause the first output twice.
 for tail in \
     '{"level":"a\"b","extra":2}' \

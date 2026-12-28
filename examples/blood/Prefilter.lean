@@ -85,4 +85,24 @@ theorem tail (n width pos lane : Nat) (positive : 0 < width)
     (fits : width ≤ n) (live : pos + lane < n - width + 1) :
     pos + lane < n ∧ pos + lane + width ≤ n := by omega
 
+/-- If the left probe is rarer, a count can search forward starting just
+    after the first complete left piece on this line. Every pair reachable
+    after a later left piece is still reachable after the earliest one. -/
+theorem earliest (left right : Nat → Prop) (width first : Nat)
+    (hit : left first) (least : ∀ i, left i → first ≤ i) :
+    (∃ i j, left i ∧ i + width ≤ j ∧ right j) ↔
+    (∃ j, first + width ≤ j ∧ right j) := by
+  constructor
+  · rintro ⟨i, j, h, before, k⟩
+    exact ⟨j, Nat.le_trans (Nat.add_le_add_right (least i h) width) before, k⟩
+  · rintro ⟨j, before, k⟩
+    exact ⟨first, j, hit, before, k⟩
+
+/-- Each probe sampled by the planner, including its shifted load, fits
+    when the sample is bounded by the wider of the two pieces. -/
+theorem sample (n a b pos lane shift : Nat) (fits : max a b ≤ n)
+    (live : pos + 64 ≤ n - max a b + 1) (index : lane < 64)
+    (offset : shift < a ∨ shift < b) :
+    pos + lane + shift < n ∧ pos + lane + a ≤ n ∧ pos + lane + b ≤ n := by omega
+
 end CLean.Prefilter

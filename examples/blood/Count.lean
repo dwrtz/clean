@@ -1,0 +1,101 @@
+import Init
+
+/- Short literals cannot contain LF. Each legal start therefore has just
+   one of three states. At bit i, hit means that a full match starts there.
+   An LF ends the current line. Bits are encoded least significant first. -/
+namespace CLean.Count
+
+inductive Mark | other | hit | lf deriving DecidableEq
+
+def mask (which : Mark) : List Mark → Nat
+  | [] => 0
+  | m :: ms => (if m = which then 1 else 0) + 2 * mask which ms
+
+/-- Scalar reference, returning the number of closed matching lines
+    and whether there is a match on the still-open line. -/
+def scan (pending : Bool) : List Mark → Nat × Bool
+  | [] => (0, pending)
+  | .other :: ms => scan pending ms
+  | .hit :: ms => scan true ms
+  | .lf :: ms => ((scan false ms).1 + pending.toNat, (scan false ms).2)
+
+/-- Count the set bits of LF & ~difference, one bit at a time. -/
+def cleared : List Mark → Nat → Nat
+  | [], _ => 0
+  | m :: ms, d => cleared ms (d / 2) + (if m = .lf ∧ d % 2 = 0 then 1 else 0)
+
+/-- Subtract-with-borrow returns a width-bounded difference d and an
+    outgoing borrow b. Its arithmetic specification is the second premise.
+    For any width, this yields exactly the scalar count and pending flag. -/
+theorem block (xs : List Mark) (p b : Bool) (d : Nat)
+    (small : d < 2^xs.length)
+    (sub : d + mask .hit xs + p.toNat = mask .lf xs + 2^xs.length * b.toNat) :
+    scan p xs = (cleared xs d, b) := by
+  induction xs generalizing p d with
+  | nil =>
+    cases p <;> cases b <;> simp [mask, scan, cleared] at * <;> omega
+  | cons m ms ih =>
+    simp only [List.length_cons, Nat.pow_succ] at small sub
+    rw [Nat.mul_right_comm (2^ms.length) 2 b.toNat] at sub
+    have bound : d/2 < 2^ms.length := by omega
+    cases m with
+    | other =>
+      simp [mask] at sub
+      have h := ih p (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      simp [scan, cleared, h]
+    | hit =>
+      simp [mask] at sub
+      have h := ih true (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      simp [scan, cleared, h]
+    | lf =>
+      simp [mask] at sub
+      have h := ih false (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      have k : p.toNat = (if d % 2 = 0 then 1 else 0) := by
+        cases p <;> simp at sub ⊢ <;> omega
+      simp [scan, cleared, h, k]
+
+private theorem maskBound (m : Mark) (xs : List Mark) : mask m xs < 2^xs.length := by
+  induction xs with
+  | nil => simp [mask]
+  | cons x xs ih =>
+    rw [mask, List.length_cons, Nat.pow_succ]
+    split <;> omega
+
+/-- Instantiation for an entire 64-bit word. The difference is reduced
+    modulo 2^64. The borrow comparison uses the unbounded sum, including
+    the otherwise overflowing case of all hits plus an incoming borrow. -/
+theorem word (xs : List Mark) (len : xs.length = 64) (p : Bool) :
+    let nl := mask .lf xs
+    let subtrahend := mask .hit xs + p.toNat
+    let d := UInt64.ofNat (nl + 2^64 - subtrahend)
+    scan p xs = (cleared xs d.toNat, decide (nl < subtrahend)) := by
+  dsimp
+  have hn := maskBound .lf xs
+  have hh := maskBound .hit xs
+  rw [len] at hn hh
+  apply block
+  · rw [len]; exact UInt64.toNat_lt _
+  · rw [len, UInt64.toNat_ofNat']
+    by_cases h : mask .lf xs < mask .hit xs + p.toNat
+    · simp only [h, decide_true, Bool.toNat_true]
+      cases p <;> simp at * <;> omega
+    · simp only [h, decide_false, Bool.toNat_false]
+      cases p <;> simp at * <;> omega
+
+/-- The outgoing borrow can initialize the next block. -/
+theorem append (xs ys : List Mark) (p : Bool) :
+    scan p (xs ++ ys) = ((scan p xs).1 + (scan (scan p xs).2 ys).1,
+                            (scan (scan p xs).2 ys).2) := by
+  induction xs generalizing p with
+  | nil => simp [scan]
+  | cons m ms ih =>
+    cases m <;> simp [scan, ih, Nat.add_assoc, Nat.add_comm]
+
+/-- The two 64-start groups and both prefetch addresses fit. -/
+theorem pair (n pos width distance shift lane : Nat)
+    (live : pos + distance + 128 ≤ n - width + 1)
+    (offset : shift < width) (index : lane < 128) :
+    pos + distance < n ∧ pos + distance + 64 < n ∧
+    pos + lane + shift < n ∧ pos + lane + width ≤ n := by omega
+
+end CLean.Count

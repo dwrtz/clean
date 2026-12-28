@@ -1,5 +1,5 @@
-/* Plain directory trees, one literal, -n or -c. Collect files first so
-   unsupported input can fall back before anything reaches stdout. */
+/* Plain directory trees, one literal, -n or -c. All output is staged
+   until every worker succeeds so fallback cannot duplicate lines. */
 #ifndef CGREP_TREE_H
 #define CGREP_TREE_H
 #include <dirent.h>
@@ -21,7 +21,7 @@ enum { TREE_THREADS=16, TREE_DIRS=256, TREE_BATCH=8 };
 struct tree_file {
     char *path;
     const char *name;
-    int dir;
+    int dir,directory;
     size_t hits;
 };
 
@@ -31,7 +31,7 @@ struct tree_plan {
     int dirs[TREE_DIRS],ndirs;
     const char *pattern;
     size_t width;
-    int numbers,text;
+    int numbers,text,split;
     atomic_size_t next;
 };
 
@@ -40,16 +40,28 @@ struct tree_worker {
     unsigned char *data;
     size_t capacity;
     char *output;
-    size_t length;
-    FILE *out;
+    size_t length,room;
     int failed;
+    char *scratch;
 };
 
-/* Reuse a directory descriptor for relative opens. If the descriptor
-   budget is spent, the full path remains valid for openat(AT_FDCWD). */
-static int tree_collect(struct tree_plan *p,const char *prefix,size_t len,int fd) {
+static int tree_read(struct tree_worker *w,struct tree_file *file);
+
+/* The main thread collects work. Workers descend assigned subtrees and
+   scan files immediately, using the containing directory for openat. */
+static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *prefix,size_t len,int fd) {
     DIR *dir=fdopendir(fd);
     if (!dir) { close(fd); return -1; }
+    /* For wide, unsorted roots, assign whole subtrees to workers. A flat
+       or narrow root still uses the shared file list for load balancing. */
+    if (!w && p->split) {
+        int count=0;
+        struct dirent *probe;
+        while (count<TREE_THREADS && (probe=readdir(dir)))
+            if (probe->d_type==DT_DIR && probe->d_name[0]!='.') ++count;
+        p->split=count>=TREE_THREADS;
+        rewinddir(dir);
+    }
     int base=AT_FDCWD,ok=0;
     for (;;) {
         errno=0;
@@ -70,16 +82,23 @@ static int tree_collect(struct tree_plan *p,const char *prefix,size_t len,int fd
         if (type!=DT_DIR && type!=DT_REG) continue;
         size_t start=len+(prefix[len-1]!='/'),n=strlen(name);
         if (start+n>=PATH_MAX) break;
-        char *path=malloc(start+n+1);
+        /* Each worker reuses a single path while descending. Children
+           overwrite only bytes beyond the parent prefix and never retain it. */
+        char *path=w ? w->scratch : malloc(start+n+1);
         if (!path) break;
-        memcpy(path,prefix,len);
+        if (path!=prefix) memcpy(path,prefix,len);
         if (start>len) path[len]='/';
         memcpy(path+start,name,n+1);
-        if (type==DT_DIR) {
+        if (type==DT_DIR && (!p->split || w)) {
             int sub=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-            int rc=sub<0 ? -1 : tree_collect(p,path,start+n,sub);
-            free(path);
+            int rc=sub<0 ? -1 : tree_collect(p,w,path,start+n,sub);
+            if (!w) free(path);
             if (rc) break;
+            continue;
+        }
+        if (w) {
+            struct tree_file f={path,path+start,fd,0,0};
+            if (tree_read(w,&f)) break;
             continue;
         }
         if (p->count==p->capacity) {
@@ -94,7 +113,8 @@ static int tree_collect(struct tree_plan *p,const char *prefix,size_t len,int fd
             int d=fcntl(fd,F_DUPFD_CLOEXEC,0);
             if (d>=0) p->dirs[p->ndirs++]=base=d;
         }
-        p->files[p->count++]=(struct tree_file){path,base==AT_FDCWD ? path : path+start,base,0};
+        const char *leaf=base==AT_FDCWD ? path : path+start;
+        p->files[p->count++]=(struct tree_file){path,leaf,base,type==DT_DIR,0};
     }
     if (closedir(dir)) ok=0;
     return ok ? 0 : -1;
@@ -122,6 +142,39 @@ static size_t tree_newlines(const unsigned char *s,size_t n) {
     }
     while (n--) count+=*s++=='\n';
     return count;
+}
+
+/* Output remains private to the worker until every file is validated.
+   Grow once per full buffer and append each complete row without stdio. */
+static int tree_emit(struct tree_worker *w,const char *path,size_t line,
+                     const unsigned char *begin,size_t bytes) {
+    char field[3*sizeof line+2],*digits=field+sizeof field;
+    if (begin) *--digits=':';
+    do {
+        *--digits=(char)('0'+line%10);
+        line/=10;
+    } while (line);
+    *--digits=':';
+    size_t len=strlen(path),n=(size_t)(field+sizeof field-digits);
+    size_t row=len+n+bytes+1;  /* path < PATH_MAX, bytes <= PTRDIFF_MAX */
+    if (row>w->room-w->length) {
+        if (row>PTRDIFF_MAX-w->length) return -1;
+        size_t needed=w->length+row,cap=w->room;
+        if (!cap) cap=32768;
+        else if (cap<=PTRDIFF_MAX/2) cap*=2;
+        if (cap<needed) cap=needed;
+        char *next=realloc(w->output,cap);
+        if (!next) return -1;
+        w->output=next;
+        w->room=cap;
+    }
+    char *dst=w->output+w->length;
+    memcpy(dst,path,len);
+    memcpy(dst+len,digits,n);
+    if (bytes) memcpy(dst+len+n,begin,bytes);
+    dst[row-1]='\n';
+    w->length+=row;
+    return 0;
 }
 
 static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n) {
@@ -160,9 +213,7 @@ static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n) {
                 const unsigned char *prev=memrchr(seen,'\n',gap);
                 const unsigned char *begin=prev ? prev+1 : seen;
                 size_t bytes=(size_t)((nl ? nl : end)-begin);
-                if (fprintf(w->out,"%s:%zu:",file->path,line++)<0 ||
-                    fwrite_unlocked(begin,1,bytes,w->out)!=bytes ||
-                    putc_unlocked('\n',w->out)==EOF) return -1;
+                if (tree_emit(w,file->path,line++,begin,bytes)) return -1;
             }
             if (!nl) return 0;
             seen=nl+1;
@@ -179,7 +230,7 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
     for (;;) {
         if (used==w->capacity) {
             if (used>PTRDIFF_MAX/2) { close(fd); return -1; }
-            size_t cap=used ? 2*used : 256*1024;
+            size_t cap=used ? 2*used : 1024*1024;
             unsigned char *next=realloc(w->data,cap);
             if (!next) { close(fd); return -1; }
             w->capacity=cap;
@@ -195,26 +246,34 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
         used+=(size_t)got;
     }
     if (close(fd)) return -1;
-    return tree_scan(w,file,used);
+    if (tree_scan(w,file,used)) return -1;
+    if (w->plan->split && !w->plan->numbers && file->hits)
+        return tree_emit(w,file->path,file->hits,NULL,0);
+    return 0;
 }
 
 static void *tree_run(void *arg) {
     struct tree_worker *w=arg;
     struct tree_plan *p=w->plan;
-    if (p->numbers) {
-        w->out=open_memstream(&w->output,&w->length);
-        if (!w->out) { w->failed=1; return NULL; }
-    }
+    char scratch[PATH_MAX];
+    w->scratch=scratch;
+    size_t batch=p->split ? 1 : TREE_BATCH;
     while (!w->failed) {
-        size_t i=atomic_fetch_add_explicit(&p->next,TREE_BATCH,memory_order_relaxed);
+        size_t i=atomic_fetch_add_explicit(&p->next,batch,memory_order_relaxed);
         if (i>=p->count) break;
-        size_t limit=p->count-i<TREE_BATCH ? p->count : i+TREE_BATCH;
+        size_t limit=p->count-i<batch ? p->count : i+batch;
         for (;i<limit;++i) {
-            if (tree_read(w,p->files+i)) { w->failed=1; break; }
+            struct tree_file *f=&p->files[i];
+            if (!f->directory) {
+                if (tree_read(w,f)) { w->failed=1; break; }
+            } else {
+                int sub=openat(f->dir,f->name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+                if (sub<0 || tree_collect(p,w,f->path,strlen(f->path),sub)) { w->failed=1; break; }
+            }
         }
     }
+    w->scratch=NULL;
     free(w->data);
-    if (w->out && fclose(w->out)) w->failed=1;
     return NULL;
 }
 
@@ -225,7 +284,8 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     cpu_set_t cpus;
     if (!single && !sched_getaffinity(0,sizeof cpus,&cpus)) jobs=CPU_COUNT(&cpus);
     int active=1;
-    while (active<jobs && active<TREE_THREADS && (size_t)active*TREE_BATCH<p->count) {
+    size_t batch=p->split ? 1 : TREE_BATCH;
+    while (active<jobs && active<TREE_THREADS && (size_t)active*batch<p->count) {
         worker[active].plan=p;
         if (pthread_create(&threads[active],NULL,tree_run,&worker[active])) break;
         ++active;
@@ -236,7 +296,7 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     int status=1;
     for (int i=0;i<active;++i) if (worker[i].failed) status=-1;
     if (status==1) {
-        if (p->numbers) {
+        if (p->numbers || p->split) {
             for (int i=0;i<active;++i) if (worker[i].length) {
                 size_t n=worker[i].length;
                 status=0;
@@ -289,7 +349,8 @@ static int tree_search(int argc,char **argv) {
     if (!len || len>=PATH_MAX || root[0]=='-') return -1;
     int fd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return -1;
-    int rc=tree_collect(&p,root,len,fd);
+    p.split=!single && !sort;
+    int rc=tree_collect(&p,NULL,root,len,fd);
     if (!rc) {
         if (sort && p.numbers && p.count) qsort(p.files,p.count,sizeof *p.files,tree_order);
         rc=tree_process(&p,single || (sort && p.numbers),sort);

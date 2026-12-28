@@ -73,6 +73,30 @@ printf 'pub fn\000pub fn\n' >"$d/z/binary"
 reject
 check -a -n 'pub fn' "$d"
 
+# A wide root enables parallel subtree jobs. Check nested path reuse,
+# mixed top-level files, output growth and fallback after late rejection.
+d=$t/wide
+mkdir "$d"
+printf 'pub fn root\n' > "$d/file"
+i=0
+while test "$i" -lt 20; do
+    mkdir -p "$d/$i/inner/leaf"
+    printf 'pub fn nested %s\npub fn nested\n' "$i" > "$d/$i/inner/leaf/data"
+    printf 'other\n\npub fn sibling' > "$d/$i/inner/more"
+    printf 'pub fn after\n' > "$d/$i/after"
+    i=$((i+1))
+done
+printf '%*spub fn\n\npub fn' 1048574 '' > "$d/1/inner/large"
+check -n 'pub fn' "$d"
+check -c 'pub fn' "$d/"
+check --sort path -n 'pub fn' "$d"
+check -c 'absent' "$d"
+printf 'pub fn\000tail' > "$d/19/inner/leaf/reject"
+reject
+rm "$d/19/inner/leaf/reject"
+printf '*\n' > "$d/18/inner/.ignore"
+reject
+
 if test -d build/corpus/tree; then
     check -c NEEDLE_A build/corpus/tree
     check -j1 -c NEEDLE_A build/corpus/tree
