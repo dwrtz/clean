@@ -11,14 +11,15 @@ for case_name in install streams audit; do
 done
 export LEAN_PATH="$PWD/build/verify:$out"
 lean_check() { "${LEAN:-lean}" -j2 -s65536 -DwarningAsError=true "$@"; }
-grep -qx '10 checked units and modules' "$out/verified"
+grep -qx '14 checked units and modules' "$out/verified"
 grep -q "^'Release.verified' " "$out/release.log"
-for name in Scalar Bytes Policy ParseProof EmitProof SelfProof AuditProof StreamProof InstallProof PolicyMachine; do
+for name in Scalar Bytes Policy ParseProof EmitProof SelfProof AuditProof StreamProof InstallProof PolicyMachine ProjectProof FrontProof DriverProof HostProof; do
     test -s "$out/$name.olean"
 done
 if test -e "$out/Scalar/MachineProof.lean"; then
     grep -q "^'Translation.machine_c17' " "$out/Scalar/machine.log"
     grep -q "^'Translation.machine' " "$out/Bytes/machine.log"
+    grep -q "^'Release.elf' " "$out/Policy/machine.log"
     grep -q "^'Release.policy' " "$out/Policy/machine.log"
     # Change the allowed index from two to three in the real CMP.
     sed 's/0x48, 0x83, 0xfa, 0x02/0x48, 0x83, 0xfa, 0x03/' \
@@ -30,12 +31,22 @@ if test -e "$out/Scalar/MachineProof.lean"; then
     grep -q 'decode' "$t/log" || { head "$t/log"; exit 1; }
 fi
 cmp toolchain/checked.c "$out/Scalar/input.c"
-cmp toolchain/frontend.c "$out/native/frontend.c"
+for host in frontend driver loops proc machine bind project bootstrap; do
+    cmp "toolchain/$host.c" "$out/native/$host.c"
+done
 cmp "$out/Bytes/checked.h" "$out/native/bytes.h"
 cmp "$out/Policy/checked.h" "$out/native/policy.h"
-for header in arena cursor parser streams install audit; do
+for header in arena cursor parser streams install audit flow process internal checked; do
     cmp "toolchain/$header.h" "$out/native/$header.h"
 done
+
+# Exercise the installed control policies without relying on the context hashes.
+lean_check toolchain/tests/HostCases.lean
+sed '/^def actualDriver :=/s/:= "/:= " /' "$out/Release.lean" >"$t/WrongHost.lean"
+if lean_check "$t/WrongHost.lean" >"$t/log" 2>&1; then
+    echo "Unverified staged driver accepted" >&2; exit 1
+fi
+grep -Fq 'actualDriver =' "$t/log" || { head "$t/log"; exit 1; }
 
 # Keep the theorem name, arity and mention of the right C function, but
 # replace the useful fact by reflexivity. The independent consumer must fail.

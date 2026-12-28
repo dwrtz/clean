@@ -56,7 +56,10 @@ Omit the hosts to check just the scalar object.
 3. For a linked build it locates the same named functions in the executable,
    checks their sizes and relative offsets, checks the file mapping of
    `.text` in an executable `PT_LOAD` segment, and compares each byte.
-4. Lean checks `Translation.machine` in `MachineProof.lean`. The theorem
+4. Lean rereads the binary files and checks the proposed ELF layout and
+   bytes independently. This check also runs for scalar, copy, policy and
+   SIMD proofs. See [the ELF replay](#elf-replay) below.
+5. Lean checks `Translation.machine` in `MachineProof.lean`. The theorem
    requires the complete source list to correspond in order to the named
    symbols. Their concatenated bytes must equal the recorded section.
    For every possible input assignment and initial RAX, executing each
@@ -77,6 +80,40 @@ within the instruction count cause rejection. The proof explores both
 outcomes of a conditional branch. The tactic's reduction is checked by
 the Lean kernel. Equivalent compiler rewrites can fall outside the decoder
 or the proof automation.
+
+## ELF replay
+
+[Elf.lean](verify/Elf.lean) interprets the complete object and, for linked
+checks, the complete candidate executable. The C driver supplies section
+indices, a displacement and a tree of little-endian 512-byte pages.
+While processing `Candidate.lean`, Lean reads each file again and compares
+its size and every page with the literal in the certificate.
+
+The kernel checks `Translation.elf` (or `Release.elf` for the bootstrap
+policy) by reduction. It recomputes the header and table ranges, text and
+symbol table selection, section names and relocation restrictions. It
+checks the symbol names, sizes, bindings, section references, addresses
+and all instruction bytes against the same definitions used by the
+instruction proof. Linked checks also require a unique executable
+`PT_LOAD` mapping of the section. Array arithmetic in this checker uses
+natural numbers with explicit field and address limits.
+
+Three reusable theorems in `CLean.Elf.Image` explain what follows from
+successful checks.
+
+* `contents` establishes the file bounds and the exact sequence of bytes
+  starting at the computed file offset.
+* `recorded` gives a unique matching symbol record, its section-relative
+  range and the exact bytes at its recorded address for each function.
+* `linked_bytes` establishes equality of the slices in the two files.
+
+Even in a bootstrap without `--machine`, the release proof checks the
+staged C definition of `slice` against the source profile in
+`CLean.Elf.Reader`. The actual guard calls the checked scalar `cl_room`.
+For all 64-bit inputs, acceptance implies a nonwrapping endpoint at or
+before the end of the span. A second accepted slice of that slice stays
+inside the original span. This assumes the C span points to live storage
+of its stated size, rejection does not return and `size_t` fits in 64 bits.
 
 ## A byte-copy loop with a variable count
 
@@ -159,14 +196,17 @@ computes `x * scale + offset` modulo 2^64 in nine bytes with GCC 14.2.
 LEAN_PATH=build/verify lean -j2 -s65536 -DwarningAsError=true build/native-core/MachineProof.lean
 ```
 
-Replay checks the embedded bytes. Rebuild to bind a new binary.
+Replay of `MachineProof.lean` checks the embedded files. Only generation
+under the name `Candidate.lean` also checks the files on disk. Rebuild to
+bind a new binary.
 The reader limits ELF files to 4 MiB, 4096 sections and 4096 symbols.
 The checked relocatable object may contain up to 4096 code bytes,
 128 functions and 1024 bytes per function.
 
-The C ELF reader, file handling, System V calling convention, valid return
-stack and correspondence between the Lean instruction models and hardware
-remain assumptions. The checker does not model instruction fetch, dynamic
+The proof covers accepted ELF evidence. Memory safety of the full C reader,
+file handling, proof selection, the System V calling convention, valid
+return stack and correspondence between the Lean instruction models and
+hardware remain assumptions. The checker does not model instruction fetch, dynamic
 relocations, the runtime loader, interrupts or memory changes after checking.
 The linked comparison covers the listed symbols on disk. No machine
 theorem is inferred for callers, other host functions, the linker, FTLC or

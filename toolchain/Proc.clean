@@ -1,0 +1,15 @@
+source proc.c
+namespace FP
+context 14f9dec98280510779a7bc029c5e510c79ba252e78d0fcf1918e31e03d99d47c
+
+guard unknown u32:i u32:p->nfields=n |unsigned i=lookup(p->fields,p->nfields,identifier(p));\n    if (
+guard outside u32:id u32:CL_CAPACITY=512 |uint32_t id=cl_store(&p->arena,n);\n    if (
+guard depth u32:depth=d u32:MAX_DEPTH=32 |parse_expr(struct parser *p,unsigned depth) {\n    if (
+u32 child u32:depth=d |unsigned child=
+guard badOp u32:op=i u32:GT=14 |unsigned op=n->op;\n    if (
+guard field u64:n->value=i u32:p->nfields=n |if (!phase) {\n            if (
+guard block u32:depth=d u32:MAX_DEPTH=32 |block(struct parser *p,unsigned depth) {\n    if (
+u32 nested u32:depth=d |unsigned child=
+guard statements u32:p->statements=n u32:MAX_STMTS=128 |while (!take(p,"}")) {\n        if (
+guard fields u32:p->nfields=n u32:MAX_FIELDS=64 |while (!take(p,"}")) {\n        if (
+guard functions u32:p.nfunctions=n u32:MAX_PROCS=32 |while (peek(&p)) {\n        if (

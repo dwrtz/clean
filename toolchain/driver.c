@@ -19,7 +19,7 @@ void cl_policy(struct cl_state *s);
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
-#include <sys/wait.h>
+#include "process.h"
 #include <unistd.h>
 
 _Noreturn void reject(const char *fmt,...) {
@@ -59,19 +59,22 @@ static char *read_sized(const char *name,size_t *length) {
     FILE *f=open_file(name,"rb");
     if (fseek(f,0,SEEK_END)) reject("cannot seek %s",name);
     long n=ftell(f);
-    if (n<0 || n>4*1024*1024) reject("unsupported input size for %s",name);
-    char *buf=malloc((size_t)n+1);
+    if (n<0) reject("cannot measure input %s",name);
+    size_t bytes=(size_t)n;
+    if (bytes>4194304ULL) reject("unsupported input size for %s",name);
+    size_t capacity=bytes+1;
+    char *buf=malloc(capacity);
     if (!buf) reject("out of memory");
     rewind(f);
-    if (fread(buf,1,(size_t)n,f)!=(size_t)n || memchr(buf,0,(size_t)n) ||
+    if (fread(buf,1,bytes,f)!=bytes || memchr(buf,0,bytes) ||
         fgetc(f)!=EOF) {
         free(buf);
         finish(f);
         reject("invalid text or changed input: %s",name);
     }
     finish(f);
-    buf[n]=0;
-    if (length) *length=(size_t)n;
+    buf[bytes]=0;
+    if (length) *length=bytes;
     return buf;
 }
 char *read_text(const char *name) {
@@ -80,7 +83,6 @@ char *read_text(const char *name) {
 void run(const char *input,const char *output,const char *const argv[]) {
     fflush(stdout);
     pid_t pid=fork();
-    if (pid<0) reject("fork: %s",strerror(errno));
     if (!pid) {
         if (input && !freopen(input,"rb",stdin)) _exit(126);
         if (output && !freopen(output,"wb",stdout)) _exit(126);
@@ -88,10 +90,10 @@ void run(const char *input,const char *output,const char *const argv[]) {
         perror(argv[0]);
         _exit(127);
     }
-    int status;
-    pid_t r;
-    do r=waitpid(pid,&status,0); while (r<0 && errno==EINTR);
-    if (r<0 || !WIFEXITED(status) || WEXITSTATUS(status)) {
+    int ok;
+    wait_success(pid,&ok);
+    if (!ok) {
+        if (pid<0) reject("fork: %s",strerror(errno));
         if (output) {
             char *msg=read_text(output);
             fputs(msg,stderr);
@@ -103,7 +105,9 @@ void run(const char *input,const char *output,const char *const argv[]) {
 static const char *directory;
 static size_t path_count;
 static void new_dir(const char *dir) {
-    if (!*dir || *dir=='-' || *dir=='@' || strlen(dir)>1000)
+    size_t len=strlen(dir);
+    if (len>1000) reject("invalid output directory");
+    if (!*dir || *dir=='-' || *dir=='@')
         reject("invalid output directory");
     if (mkdir(dir,0700)) reject("need a fresh output directory %s: %s",dir,strerror(errno));
     path_count=0;
@@ -111,8 +115,11 @@ static void new_dir(const char *dir) {
 }
 static const char *dest(const char *file) {
     static char names[32][1100];
-    if (path_count==32 || strlen(file)>80) reject("internal path limit");
-    char *buf=names[path_count++];
+    size_t len=strlen(file);
+    if (path_count>=32) reject("internal path limit");
+    if (len>80) reject("internal path limit");
+    char *buf=names[path_count];
+    path_count=path_count+1;
     snprintf(buf,1100,"%s/%s",directory,file);
     return buf;
 }
@@ -229,6 +236,8 @@ void quote_literal(FILE *f,const char *name,const char *s) {
     }
     fputs("\"\n",f);
 }
+
+#include "flow.h"
 
 static void capture(FILE *f,const char *name,const char *file) {
     char *text=read_text(file);
@@ -585,17 +594,20 @@ static void build(const char *src,const char *contracts,int nhost,char **host,co
         if (mode==MACHINE_SIMD) machine_simd(directory,a.names[0]);
         return;
     }
-    if (nhost>64) reject("too many trusted C translation units");
+    unsigned hosts=(unsigned)nhost;
+    if (hosts>64) reject("too many trusted C translation units");
     const char *argv[90]={cc,BASE};
     size_t n=0;
     while (argv[n]) ++n;
     if (loops) argv[n++]="-include";
     size_t unit=n;
     argv[n++]=loops?lowered:object;
-    for (int i=0;i<nhost;++i) {
+    for (unsigned i=0;i<hosts;++i) {
         const char *p=host[i];
         size_t len=strlen(p);
-        if (*p=='-' || *p=='@' || len<3 || strcmp(p+len-2,".c"))
+        if (len<3) reject("expected trusted .c file: %s",p);
+        size_t suffix=len-2;
+        if (*p=='-' || *p=='@' || strcmp(p+suffix,".c"))
             reject("expected trusted .c file: %s",p);
         argv[n++]=p;
     }

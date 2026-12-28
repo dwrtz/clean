@@ -17,7 +17,8 @@ static const char *const modules[]={
     "Arena","Names","ArenaOps","ArenaC","Cursor","Progress","ParserControl",
     "Visitor","VisitorSource","NativeParse",
     "Loop","LoopSource","LoopNumeric","Rounding","Proc","ProcSource",
-    "Channel","ReleaseAcquire","Region","Borrow","Machine","MachineUnit","MachineSIMD","MachineCopy",NULL
+    "Channel","ReleaseAcquire","Region","Borrow","Machine","MachineUnit","MachineSIMD","MachineCopy",
+    "Elf","Flow","FlowCheck",NULL
 };
 static const char *const hosts[]={
     "frontend.c","loops.c","proc.c","driver.c","project.c","bind.c","machine.c","bootstrap.c",NULL
@@ -27,7 +28,11 @@ static const char *const inputs[]={
     "self.clean","Contracts.lean","Bytes.lean","Policy.lean","SelfImports.lean","ParseProof.lean",
     "EmitImports.lean","EmitProof.lean","SelfProof.lean","Seal.lean",
     "AuditProof.lean","AuditImports.lean","audit.h","StreamProof.lean","InstallProof.lean",
-    "PolicyMachine.lean","streams.h","install.h",NULL
+    "PolicyMachine.lean","streams.h","install.h","flow.h","process.h",
+    "FrontImports.lean","FrontProof.lean","Loops.clean","Proc.clean","Bind.clean",
+    "Driver.clean","Bootstrap.clean","DriverProof.lean",
+    "ProjectBindings.clean","ProjectImports.lean","ProjectProof.lean",
+    "HostImports.lean","HostProof.lean",NULL
 };
 
 enum { PATH_SIZE=256 };
@@ -36,7 +41,9 @@ static const char *format_path(char *buf,const char *fmt,...) {
     va_start(ap,fmt);
     int n=vsnprintf(buf,PATH_SIZE,fmt,ap);
     va_end(ap);
-    if (n<0 || n>=PATH_SIZE) reject("bootstrap path overflow");
+    if (n<0) reject("cannot format bootstrap path");
+    unsigned length=(unsigned)n;
+    if (length>=PATH_SIZE) reject("bootstrap path overflow");
     return buf;
 }
 #define path(...) format_path((char[PATH_SIZE]){0},__VA_ARGS__)
@@ -94,8 +101,9 @@ static void link_stage(const char *out,const char *native,const char *object,con
         argv[count++]=format_path(policy_object,"%s/Policy/entry.o",out);
         argv[count++]=copy;
     }
+    size_t capacity=sizeof argv/sizeof *argv;
     for (size_t i=0;hosts[i];++i) {
-        if (count+4>sizeof argv/sizeof *argv) reject("too many bootstrap sources");
+        if (count>capacity-4) reject("too many bootstrap sources");
         argv[count++]=format_path(names[i],"%s/%s",native,hosts[i]);
     }
     argv[count++]="-o";
@@ -114,18 +122,19 @@ static void check_release(const char *out,const char *file,const char *log,struc
 }
 
 /* Pin the executing policy to the same proof module used in the source
-   audit. Entry selection and ELF extraction stay on the host side. */
+   audit. The independent ELF check replays section and symbol selection. */
 static void verify_policy(const char *out,const char *dir,const char *binary) {
     const char *file=path("%s/Candidate.lean",dir), *log=path("%s/machine.log",dir);
     FILE *f=fopen(file,"wx");
     if (!f) reject("cannot create policy proof");
-    fputs("import PolicyMachine\nset_option maxRecDepth 8192\nnamespace Release\ndef entryCode : List Nat := ",f);
+    fputs("import Elf\nimport PolicyMachine\nset_option maxRecDepth 8192\nnamespace Release\ndef entryCode : List Nat := ",f);
     procedure_bytes(f,dir,"cl_policy",binary);
     fputs("\ntheorem policy : CLean.PolicyMachine.Certified entryCode :=\n"
           "  CLean.PolicyMachine.correct entryCode rfl\n"
           "end Release\n#print axioms Release.policy\n",f);
     if (ferror(f) || fclose(f)) reject("cannot write policy proof");
     struct audits goals={0};
+    expect(&goals,"Release.elf");
     expect(&goals,"Release.policy");
     check_release(out,file,log,&goals);
     if (rename(file,path("%s/MachineProof.lean",dir))) reject("cannot release policy proof");
@@ -143,13 +152,19 @@ static void seal(const char *src,const char *out) {
         {"actualPolicyC","native/policy.h"},{"actualFrontend","native/frontend.c"},
         {"actualCursor","native/cursor.h"},{"actualParser","native/parser.h"},
         {"actualArena","native/arena.h"},{"actualStream","native/streams.h"},
-        {"actualInstall","native/install.h"},{"actualAudit","native/audit.h"}
+        {"actualInstall","native/install.h"},{"actualAudit","native/audit.h"},
+        {"actualDriver","native/driver.c"},{"actualBootstrap","native/bootstrap.c"},
+        {"actualMachine","native/machine.c"},{"actualProjectC","native/project.c"},
+        {"actualLoops","native/loops.c"},{"actualProc","native/proc.c"},{"actualBind","native/bind.c"},
+        {"actualFlow","native/flow.h"},{"actualInternal","native/internal.h"},
+        {"actualChecked","native/checked.h"},{"actualProcess","native/process.h"}
     };
     const char *file=path("%s/Release.lean",out), *log=path("%s/release.log",out);
     FILE *f=fopen(file,"wx");
     if (!f) reject("cannot create release proof");
     fputs("import SelfProof\nimport ParseProof\nimport EmitProof\n"
-          "import PolicyMachine\nimport AuditProof\nimport StreamProof\nimport InstallProof\n",f);
+          "import PolicyMachine\nimport AuditProof\nimport StreamProof\nimport InstallProof\n"
+          "import Elf\nimport HostProof\nimport ProjectProof\nimport FrontProof\nimport DriverProof\n",f);
     for (size_t i=0;i<sizeof fields/sizeof *fields;++i) {
         char *text=read_text(path("%s/%s",out,fields[i][1]));
         quote_literal(f,fields[i][0],text);
@@ -165,7 +180,11 @@ static void seal(const char *src,const char *out) {
         "CLean.SelfParser.emit","Emitter.operators","Emitter.exact","Emitter.noShortWrite",
         "CLean.SelfParser.scanner","CLean.AuditProof.policy","CLean.AuditProof.spelling",
         "CLean.AuditProof.transcript","CLean.Streams.bounds","CLean.Streams.accepted",
-        "CLean.PolicyMachine.correct","CLean.Install.success","CLean.Install.visibility","CLean.Install.retention",NULL
+        "CLean.PolicyMachine.correct","CLean.Install.success","CLean.Install.visibility","CLean.Install.retention",
+        "CLean.Flow.before","CLean.Flow.completed","CLean.Host.confined","CLean.Host.paths",
+        "CLean.Front.stored","CLean.Front.path","CLean.Front.token","CLean.Front.arithmetic",
+        "CLean.Front.binding","CLean.Front.comparison","CLean.Driver.allocation","CLean.Driver.paths",
+        "CLean.Driver.arguments","CLean.Driver.bootstrap",NULL
     };
     for (size_t i=0;names[i];++i) {
         fprintf(f,"\n#print axioms %s",names[i]);
@@ -194,7 +213,7 @@ static void stage(const char *driver,const char *src,const char *out,int machine
         require_equal(path("%s/%s",src,units[i][1]),path("%s/%s/input.c",out,units[i][0]));
         copy_file(path("%s/%s/checked.h",out,units[i][0]),path("%s/%s",native,units[i][1]));
     }
-    static const char *const includes[]={"checked.h","internal.h","streams.h","install.h","audit.h",NULL};
+    static const char *const includes[]={"checked.h","internal.h","streams.h","install.h","audit.h","flow.h","process.h",NULL};
     for (size_t i=0;includes[i];++i)
         copy_file(path("%s/%s",src,includes[i]),path("%s/%s",native,includes[i]));
     for (size_t i=0;hosts[i];++i)

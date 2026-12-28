@@ -24,6 +24,7 @@ void translate_loops(const char *src, size_t size, FILE *out, FILE *c, struct au
 int numeric_unit(const char *src);
 char *read_text(const char *path);
 void checker_path(void);
+void host_flow(FILE *out,const char *name,const char *file);
 void quote_literal(FILE *f,const char *name,const char *s);
 void quote_header(FILE *f,const char *name,const char *text);
 void audit_log(const char *file,const char *log,const struct audits *a);

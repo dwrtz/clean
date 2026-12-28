@@ -7,9 +7,9 @@ t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
 mkdir -p "$t/bin" "$t/build" "$t/toolchain"
 cp build/clean "$t/build/clean"
-cp toolchain/*.[ch] toolchain/*.lean toolchain/self.clean "$t/toolchain/"
+cp toolchain/*.[ch] toolchain/*.lean toolchain/*.clean "$t/toolchain/"
 cp -R toolchain/verify "$t/toolchain/"
-for exe in as ld objdump; do
+for exe in as ld objdump sha256sum; do
     ln -s "$(command -v "$exe")" "$t/bin/$exe"
 done
 compiler=${CC:-${FTLC:-ftlc}}

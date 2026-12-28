@@ -3,7 +3,7 @@ LEAN ?= lean
 export LEAN
 NATIVE := toolchain/driver.c toolchain/bootstrap.c toolchain/frontend.c toolchain/loops.c toolchain/proc.c \
           toolchain/checked.c toolchain/project.c toolchain/bind.c toolchain/machine.c
-PROOFS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.lean) toolchain/self.clean
+PROOFS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.lean) $(wildcard toolchain/*.clean)
 
 .PHONY: all bootstrap demo audio-demo integrity proof verify check replay audio-proof ftlc-test \
         native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test project-test proc-test machine-test check-isolated
@@ -73,6 +73,8 @@ project-test: build/clean
 	sh examples/channel/tests.sh ./build/clean
 	sh toolchain/tests/bind.sh
 	sh toolchain/tests/project.sh
+	sh toolchain/tests/project-host.sh
+	sh toolchain/tests/flow.sh
 
 proc-test: build/clean
 	sh toolchain/tests/proc.sh
@@ -83,6 +85,7 @@ machine-test: build/clean
 	sh toolchain/tests/machine-unit.sh
 	sh toolchain/tests/machine-simd.sh
 	sh toolchain/tests/machine-copy.sh
+	sh toolchain/tests/elf.sh
 
 check-isolated:
 	+sh toolchain/tests/isolated.sh
@@ -112,5 +115,7 @@ self-test: build/clean arena-test parser-test
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/CScalarCases.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/VisitorCases.lean
 	sh toolchain/tests/self-project.sh
+	sh toolchain/tests/front.sh
+	sh toolchain/tests/driver-bounds.sh
 	sh toolchain/tests/self.sh
 	sh toolchain/tests/decisions.sh

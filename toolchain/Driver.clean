@@ -1,0 +1,16 @@
+source driver.c
+include internal.h
+include checked.h
+namespace FD
+context 88718de1e7fa40a2b27f7d43e9fe7593ca48d00a9691b72170b1ccc0ea641a37
+
+guard tooBig u64:bytes |size_t bytes=(size_t)n;\n    if (
+u64 allocation u64:bytes |size_t capacity=
+guard directory u64:len |size_t len=strlen(dir);\n    if (
+guard full u64:path_count=count |size_t len=strlen(file);\n    if (
+guard file u64:len |reject("internal path limit");\n    if (
+u64 next u64:path_count=count |char *buf=names[path_count];\n    path_count=
+guard header u64:length |const char *lowered,struct audits *contracts) {\n    checker_path();\n    if (
+guard many u32:hosts |unsigned hosts=(unsigned)nhost;\n    if (
+guard short u64:len |size_t len=strlen(p);\n        if (
+u64 suffix u64:len |size_t suffix=

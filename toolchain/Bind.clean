@@ -1,0 +1,17 @@
+source bind.c
+namespace FB
+context 50f9c5a27f495f539456672dbfb31014e56249d5e190e8b1bedafe8dc1ff9d98
+
+guard digit u32:d |unsigned d=(unsigned)(*s-'0');\n        if (
+guard overflow u64:x u64:max=m u32:d |reject("invalid decimal literal");\n        if (
+u64 push u64:x u32:d |x=
+guard inputs u32:p->count=n u32:INPUTS=32 |add_input(struct parser *p,char *s) {\n    if (
+guard nodes u32:p->used=n u32:LIMIT=128 |node(struct parser *p) {\n    if (
+u32 next u32:id |p->used=
+guard wider u32:a u32:b |common_width(unsigned a,unsigned b) {\n    if (
+u32 takeLeft u32:a |return\s
+u32 takeRight u32:b |return\s
+guard depth u32:depth=d |unsigned prec,unsigned depth) {\n    if (
+u32 child u32:depth=d |unsigned child=
+guard outside u32:id u32:limit |unsigned id,unsigned limit) {\n    if (
+guard defs u32:count=n u32:LIMIT=128 |reject("%s: missing header",config);\n            if (

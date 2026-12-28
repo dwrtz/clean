@@ -1,0 +1,23 @@
+# LP64, checked by the static assertion in verify_project.
+source project.c
+context fe9556b8398d9f70762e6e1bf6e4b6a6ab47e540f285297a05d915ff71976fa3
+namespace ProjectC
+
+guard full u64:n |if (*s=='#') break;\n            if (
+guard manifestArgs u64:n |!strcmp(op,"manifest") && (
+guard pinArgs u64:n |!strcmp(op,"pin") && (
+guard unitArgs u64:n |!strcmp(op,"unit") && (
+add64 countUnit u64:checked |checked+=
+guard moduleArgs u64:n |!strcmp(op,"module") && (
+guard auditArgs u64:n |!strcmp(op,"audit") && (
+add64 countAudit u64:checked |checked+=
+guard embeddedArgs u64:n |!strcmp(op,"audit-embedded") && (
+add64 countEmbedded u64:checked |checked+=
+guard digestArgs u64:n |!strcmp(op,"digest") && (
+guard requireArgs u64:n |!strcmp(op,"require") && (
+guard newlineArgs u64:n |!strcmp(op,"newline") && (
+guard appendArgs u64:n |!strcmp(op,"append") && (
+guard flowArgs u64:n |!strcmp(op,"flow") && (
+guard sourceArgs u64:n |!strcmp(op,"source") && (
+guard bindArgs u64:n |!strcmp(op,"bind") && (
+guard noneChecked u64:checked |if (p.stream || (

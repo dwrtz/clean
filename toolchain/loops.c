@@ -161,7 +161,7 @@ static void contract(Cursor *p,struct kernel *k) {
         need(p,";");
     }
     while (take(p,"span")) {
-        if (k->nspans==CL_ARGS) bad(p,"too many spans");
+        if (k->nspans>=CL_ARGS) bad(p,"too many spans");
         struct span *s=&k->spans[k->nspans];
         s->name=fresh(p,k);
         s->step=factor(p,k,0);
@@ -173,7 +173,7 @@ static void contract(Cursor *p,struct kernel *k) {
     if (k->vec) {
         struct vector *v=k->vec;
         while (take(p,"scalar")) {
-            if (v->nscalars==CL_ARGS) bad(p,"too many scalars");
+            if (v->nscalars>=CL_ARGS) bad(p,"too many scalars");
             v->scalars[v->nscalars]=fresh(p,k);
             ++v->nscalars;
             need(p,";");
@@ -243,19 +243,22 @@ static struct access subscript(Cursor *p,const struct kernel *k) {
     return a;
 }
 static unsigned node(Cursor *p,struct vector *v,struct expr e) {
-    if (v->used==MAX_EXPR) bad(p,"arithmetic expression too large");
-    v->expr[v->used]=e;
-    return v->used++;
+    if (v->used>=MAX_EXPR) bad(p,"arithmetic expression too large");
+    unsigned id=v->used;
+    v->expr[id]=e;
+    v->used=id+1;
+    return id;
 }
 /* Left-associative + and - bind less tightly than *. Keep explicit
    parentheses as nodes so Lean can check both grouping and spelling. */
 static unsigned expression(Cursor *p,struct kernel *k,unsigned min_prec,unsigned depth) {
     if (depth>MAX_DEPTH) bad(p,"arithmetic expression too deep");
+    unsigned child=depth+1;
     struct vector *v=k->vec;
     struct expr e={0};
     if (take(p,"(")) {
         e.op=GROUP;
-        e.left=expression(p,k,1,depth+1);
+        e.left=expression(p,k,1,child);
         need(p,")");
     } else {
         for (unsigned i=0;i<v->nscalars;++i) {
@@ -277,7 +280,7 @@ static unsigned expression(Cursor *p,struct kernel *k,unsigned min_prec,unsigned
         if (prec<min_prec) return left;
         if (!cl_advance(p,1)) bad(p,"input exhausted");
         enum operator op=ch=='*'?MUL:ch=='+'?ADD:SUB;
-        unsigned right=expression(p,k,prec+1,depth+1);
+        unsigned right=expression(p,k,prec+1,child);
         left=node(p,v,(struct expr){.op=op,.left=left,.right=right});
     }
 }
@@ -312,7 +315,7 @@ static void body(Cursor *p,struct kernel *k) {
         return;
     }
     while (!take(p,"}")) {
-        if (k->ncopies==MAX_COPIES) bad(p,"too many assignments");
+        if (k->ncopies>=MAX_COPIES) bad(p,"too many assignments");
         struct copy *c=&k->body[k->ncopies++];
         c->dst=subscript(p,k);
         need(p,"=");
@@ -336,11 +339,13 @@ static void emit_access(FILE *out,struct access a) {
 static void emit_subscript(FILE *out,const struct kernel *k,struct access a);
 static const char *const lean_ops[]={"none",".add",".sub",".mul"};
 static const char *const c_ops[]={"","+","-","*"};
-static void emit_expr(FILE *out,const struct kernel *k,unsigned id,int lean) {
+static void emit_expr(FILE *out,const struct kernel *k,unsigned id,unsigned limit,int lean) {
     const struct vector *v=k->vec;
+    if (id>=limit) reject("invalid vector expression tree");
     const struct expr *e=&v->expr[id];
     switch (e->op) {
     case SCALAR:
+        if (e->left>=v->nscalars) reject("invalid scalar index");
         if (lean) fprintf(out,"(.scalar %u)",e->left);
         else fputs(v->scalars[e->left].text,out);
         break;
@@ -353,15 +358,15 @@ static void emit_expr(FILE *out,const struct kernel *k,unsigned id,int lean) {
         break;
     case GROUP:
         fputs(lean?"(.group ":"(",out);
-        emit_expr(out,k,e->left,lean);
+        emit_expr(out,k,e->left,id,lean);
         fputc(')',out);
         break;
     case ADD: case SUB: case MUL:
         if (lean) fprintf(out,"(.bin %s ",lean_ops[e->op]);
-        emit_expr(out,k,e->left,lean);
+        emit_expr(out,k,e->left,id,lean);
         if (lean) fputc(' ',out);
         else fprintf(out," %s ",c_ops[e->op]);
-        emit_expr(out,k,e->right,lean);
+        emit_expr(out,k,e->right,id,lean);
         if (lean) fputc(')',out);
         break;
     default: reject("invalid arithmetic operator");
@@ -394,7 +399,7 @@ static void emit_lean(FILE *out,const struct kernel *k) {
         fprintf(out,"], %u, ",v->nscalars);
         emit_access(out,v->dst);
         fprintf(out,", %s%s, ",v->update==SET?"":"some ",lean_ops[v->update]);
-        emit_expr(out,k,v->root,1);
+        emit_expr(out,k,v->root,v->used,1);
         fputs("⟩⟩",out);
         return;
     }
@@ -454,7 +459,7 @@ static void emit_c(FILE *out,const struct kernel *k) {
         fputs("        ",out);
         emit_subscript(out,k,v->dst);
         fprintf(out," %s= ",c_ops[v->update]);
-        emit_expr(out,k,v->root,0);
+        emit_expr(out,k,v->root,v->used,0);
         fputs(";\n",out);
     }
     for (unsigned i=0;i<k->ncopies;++i) {
@@ -482,7 +487,7 @@ void translate_loops(const char *src,size_t size,FILE *out,FILE *c,struct audits
     fputs(header,c);
     fputs("[",out);
     while (peek(&p)) {
-        if (count==MAX_KERNELS) bad(&p,"too many kernels");
+        if (count>=MAX_KERNELS) bad(&p,"too many kernels");
         struct vector v={0};
         struct kernel k={.vec=numeric?&v:NULL};
         contract(&p,&k);

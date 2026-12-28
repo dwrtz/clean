@@ -4,6 +4,7 @@
 #include "internal.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -222,95 +223,6 @@ static void unit(const char *root,const char *name,const char *src,const char *s
     copy_file(object,dest);
 }
 
-void verify_project(const char *project,const char *out) {
-    char *script=read_text(project), *location=realpath(project,NULL);
-    if (!location || !strrchr(location,'/')) reject("invalid project path");
-    checker_path();
-    char *checker=realpath(getenv("LEAN_PATH"),NULL);
-    if (!checker || strlen(checker)>1000 || strchr(checker,':') || setenv("CLEAN_VERIFY_DIR",checker,1))
-        reject("invalid checker directory");
-    free(checker);
-    if (mkdir(out,0700)) reject("need a fresh output directory %s: %s",out,strerror(errno));
-    struct project p={0};
-    p.root=realpath(out,NULL);
-    if (!p.root || strlen(p.root)>960 || strchr(p.root,':')) reject("invalid output directory");
-    strrchr(location,'/')[1]=0;
-    enter(location);
-    free(location);
-
-    size_t checked=0,steps=0;
-    char *lines;
-    for (char *line=strtok_r(script,"\n",&lines);line;line=strtok_r(NULL,"\n",&lines)) {
-        char *words, *args[64];
-        size_t n=0;
-        for (char *s=strtok_r(line," \t\r",&words);s;s=strtok_r(NULL," \t\r",&words)) {
-            if (*s=='#') break;
-            if (n>=64) reject("too many project arguments");
-            args[n++]=s;
-        }
-        if (!n) continue;
-        const char *op=args[0];
-        ++steps;
-        if (!p.stream) {
-            if (!strcmp(op,"manifest") && n==3 && steps==1) manifest(p.root,args[2],args[1]);
-            else if (!strcmp(op,"pin") && n==3) {
-                project_input(args[2]);
-                check_file(p.root,args[2],args[1],args[2]);
-            } else if (!strcmp(op,"unit") && n==4) {
-                unit(p.root,args[1],args[2],args[3]);
-                ++checked;
-            } else if (!strcmp(op,"module") && n==2) {
-                char *ext=strchr(args[1],'.');
-                if (!ext || strcmp(ext,".lean")) reject("expected Module.lean");
-                *ext=0;
-                module_name(p.root,args[1]);
-                strcpy(p.name,args[1]);
-                join(p.source,p.root,p.name,".lean");
-                p.stream=create(p.source);
-            } else reject("invalid project directive: %s",op);
-        } else if ((!strcmp(op,"audit") && n==1) || (!strcmp(op,"audit-embedded") && n==3)) {
-            close_out(p.stream);
-            p.stream=NULL;
-            if (*p.digest) check_file(p.root,p.source,p.digest,p.name);
-            if (n==3) {
-                if (!*p.digest || p.goals.count) reject("embedded audits need a digest and no require");
-                embedded(&p,args[1],args[2]);
-            }
-            audit(&p,n==3);
-            ++checked;
-        } else if (*p.digest) reject("expected audit after digest");
-        else if (!strcmp(op,"digest") && n==2) {
-            check_hash(args[1]);
-            strcpy(p.digest,args[1]);
-        } else if (!strcmp(op,"require") && n>=3) {
-            for (size_t i=2;i<n;++i) require(&p.goals,args[1],args[i]);
-        } else if (!strcmp(op,"newline") && n==1) fputc('\n',p.stream);
-        else if (!strcmp(op,"append") && n==2) {
-            project_input(args[1]);
-            char *text=read_text(args[1]);
-            fputs(text,p.stream);
-            free(text);
-        } else if (!strcmp(op,"source") && n==3) {
-            check_name(args[1],0);
-            project_input(args[2]);
-            char *text=read_text(args[2]);
-            quote_literal(p.stream,args[1],text);
-            free(text);
-        } else if (!strcmp(op,"bind") && n==2) {
-            project_input(args[1]);
-            bind_expressions(args[1],p.stream);
-        } else reject("invalid module directive: %s",op);
-    }
-    if (p.stream || !checked) reject("incomplete verification project");
-    char result[LIMIT];
-    join(result,p.root,"verified","");
-    FILE *f=create(result);
-    fprintf(f,"%zu checked units and modules\n",checked);
-    close_out(f);
-    free(p.root);
-    free(script);
-}
-
 void bind_file(const char *root,const char *config,const char *out) {
     int here=open(".",O_RDONLY);
     if (here<0) reject("cannot save working directory");
@@ -327,4 +239,111 @@ void bind_file(const char *root,const char *config,const char *out) {
     if (fwrite(text,1,n,f)!=n) reject("cannot write bindings");
     free(text);
     close_out(f);
+}
+
+/* Both audit modes close the source before any compiler can consume it.
+   The phase guards below distinguish declared goals from pinned reports. */
+static void finish_module(struct project *p,char **args,int legacy) {
+    close_out(p->stream);
+    p->stream=NULL;
+    if (*p->digest) check_file(p->root,p->source,p->digest,p->name);
+    if (legacy) embedded(p,args[1],args[2]);
+    audit(p,legacy);
+}
+
+void verify_project(const char *project,const char *out) {
+    char *script=read_text(project), *location=realpath(project,NULL);
+    if (!location || !strrchr(location,'/')) reject("invalid project path");
+    checker_path();
+    char *checker=realpath(getenv("LEAN_PATH"),NULL);
+    if (!checker || strlen(checker)>1000 || strchr(checker,':') || setenv("CLEAN_VERIFY_DIR",checker,1))
+        reject("invalid checker directory");
+    free(checker);
+    if (mkdir(out,0700)) reject("need a fresh output directory %s: %s",out,strerror(errno));
+    struct project p={0};
+    p.root=realpath(out,NULL);
+    if (!p.root || strlen(p.root)>960 || strchr(p.root,':')) reject("invalid output directory");
+    strrchr(location,'/')[1]=0;
+    enter(location);
+    free(location);
+
+    _Static_assert(SIZE_MAX==UINT64_MAX,"project binding requires 64-bit size_t");
+    size_t checked=0;
+    int first=1;
+    char *lines;
+    for (char *line=strtok_r(script,"\n",&lines);line;line=strtok_r(NULL,"\n",&lines)) {
+        char *words, *args[64];
+        size_t n=0;
+        for (char *s=strtok_r(line," \t\r",&words);s;s=strtok_r(NULL," \t\r",&words)) {
+            if (*s=='#') break;
+            if (n>=64) reject("too many project arguments");
+            args[n++]=s;
+        }
+        if (!n) continue;
+        const char *op=args[0];
+        if (first && !strcmp(op,"manifest") && (n==3)) {
+            manifest(p.root,args[2],args[1]);
+        } else if (!p.stream && !strcmp(op,"pin") && (n==3)) {
+            project_input(args[2]);
+            check_file(p.root,args[2],args[1],args[2]);
+        } else if (!p.stream && !strcmp(op,"unit") && (n==4)) {
+            unit(p.root,args[1],args[2],args[3]);
+            checked+=1;
+        } else if (!p.stream && !strcmp(op,"module") && (n==2)) {
+            char *ext=strchr(args[1],'.');
+            if (!ext || strcmp(ext,".lean")) reject("expected Module.lean");
+            *ext=0;
+            module_name(p.root,args[1]);
+            strcpy(p.name,args[1]);
+            join(p.source,p.root,p.name,".lean");
+            p.stream=create(p.source);
+        } else if (p.stream && p.goals.count && !strcmp(op,"audit") && (n==1)) {
+            finish_module(&p,args,0);
+            checked+=1;
+        } else if (p.stream && *p.digest && !p.goals.count && !strcmp(op,"audit-embedded") && (n==3)) {
+            finish_module(&p,args,1);
+            checked+=1;
+        } else if (p.stream && !*p.digest && !strcmp(op,"digest") && (n==2)) {
+            check_hash(args[1]);
+            strcpy(p.digest,args[1]);
+        } else if (p.stream && !*p.digest && !strcmp(op,"require") && (n>=3)) {
+            for (size_t i=2;i<n;++i) require(&p.goals,args[1],args[i]);
+        } else if (p.stream && !*p.digest && !strcmp(op,"newline") && (n==1)) {
+            if (fputc('\n',p.stream)==EOF) reject("project write failed");
+        } else if (p.stream && !*p.digest && !strcmp(op,"append") && (n==2)) {
+            project_input(args[1]);
+            char *text=read_text(args[1]);
+            if (fputs(text,p.stream)==EOF) reject("project write failed");
+            free(text);
+        } else if (p.stream && !*p.digest && !strcmp(op,"flow") && (n==3)) {
+            check_name(args[1],0);
+            project_input(args[2]);
+            host_flow(p.stream,args[1],args[2]);
+        } else if (p.stream && !*p.digest && !strcmp(op,"source") && (n==3)) {
+            check_name(args[1],0);
+            project_input(args[2]);
+            char *text=read_text(args[2]);
+            quote_literal(p.stream,args[1],text);
+            free(text);
+        } else if (p.stream && !*p.digest && !strcmp(op,"bind") && (n==2)) {
+            project_input(args[1]);
+            bind_expressions(args[1],p.stream);
+        } else if (!p.stream) reject("invalid project directive: %s",op);
+        else if (!strcmp(op,"audit")) reject("module has no obligations or invalid audit arguments");
+        else if (!strcmp(op,"audit-embedded")) reject("embedded audits need a digest and no require");
+        else if (*p.digest) reject("expected audit after digest");
+        else reject("invalid module directive: %s",op);
+        first=0;
+    }
+    if (p.stream || (checked==0)) reject("incomplete verification project");
+    char result[LIMIT],pending[LIMIT];
+    join(result,p.root,"verified","");
+    join(pending,p.root,".verified","");
+    FILE *f=create(pending);
+    if (fprintf(f,"%zu checked units and modules\n",checked)<0) reject("project write failed");
+    close_out(f);
+    if (link(pending,result)) reject("cannot publish project verification");
+    if (unlink(pending)) fprintf(stderr,"clean: retained receipt copy %s\n",pending);
+    free(p.root);
+    free(script);
 }

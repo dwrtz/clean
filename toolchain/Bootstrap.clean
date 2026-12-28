@@ -1,0 +1,6 @@
+source bootstrap.c
+namespace FS
+context 7a072dea9b1d7fe6723a3355fedf282f7a51b504097fd7e1277455df2f2e75f7
+
+guard truncated u32:length u32:PATH_SIZE=256 |unsigned length=(unsigned)n;\n    if (
+guard full u64:count u64:capacity |size_t capacity=sizeof argv/sizeof *argv;\n    for (size_t i=0;hosts[i];++i) {\n        if (

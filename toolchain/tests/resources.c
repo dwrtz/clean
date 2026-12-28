@@ -2,6 +2,8 @@
    A slot names one live resource, including the heap buffer transferred
    to the caller when a memory stream closes successfully. */
 #define _XOPEN_SOURCE 700
+#include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -108,6 +110,25 @@ int __wrap_fclose(FILE *f) {
     return status;
 }
 
+/* Include raw descriptors outside the stream wrappers in a separate,
+   process-local check. Count our own opendir consistently on both sides. */
+static size_t descriptors(void) {
+    DIR *dir=opendir("/proc/self/fd");
+    if (!dir) fail("cannot inspect open descriptors");
+    size_t count=0;
+    for (;;) {
+        errno=0;
+        struct dirent *entry=readdir(dir);
+        if (!entry) {
+            if (errno) fail("cannot enumerate open descriptors");
+            break;
+        }
+        if (entry->d_name[0]!='.') ++count;
+    }
+    if (closedir(dir)) fail("cannot close descriptor directory");
+    return count;
+}
+
 int __wrap_main(int argc,char **argv) {
     const char *path=getenv("CLEAN_EVENTS");
     if (!path) return __real_main(argc,argv);
@@ -115,11 +136,13 @@ int __wrap_main(int argc,char **argv) {
        Neither forked children nor a re-executed driver own this trace. */
     events=open(path,O_WRONLY|O_CREAT|O_EXCL|O_CLOEXEC,0600);
     if (events<0 || unsetenv("CLEAN_EVENTS")) fail("cannot initialize trace");
+    size_t before=descriptors();
     owner=getpid();
     int status=__real_main(argc,argv);
     if (!status)
         for (int i=0;i<LIMIT;++i)
             if (live[i].ptr) fail("unreleased resource");
+    if (!status && descriptors()!=before) fail("open descriptor count changed");
     if (close(events)) fail("cannot close trace");
     owner=0;
     return status;

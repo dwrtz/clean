@@ -75,7 +75,7 @@ static unsigned field(struct parser *p) {
     need(p,"s");
     need(p,"->");
     unsigned i=lookup(p->fields,p->nfields,identifier(p));
-    if (i==p->nfields) bad(p,"unknown state field");
+    if (i>=p->nfields) bad(p,"unknown state field");
     return i;
 }
 static uint64_t literal(struct parser *p) {
@@ -107,20 +107,21 @@ static uint16_t operator_id(struct parser *p,int guard) {
 }
 static uint32_t store(struct parser *p,Node n) {
     uint32_t id=cl_store(&p->arena,n);
-    if (id==CL_CAPACITY) bad(p,"expression exceeds arena limit");
+    if (id>=CL_CAPACITY) bad(p,"expression exceeds arena limit");
     return id;
 }
 static uint32_t parse_expr(struct parser *p,unsigned depth) {
     if (depth>MAX_DEPTH) bad(p,"expression nesting limit");
+    unsigned child=depth+1;
     Node n={0};
     if (cl_digit(peek(p))) {
         n.op=LIT;
         n.value=literal(p);
     } else if (take(p,"(")) {
         n.arity=2;
-        n.x=parse_expr(p,depth+1);
+        n.x=parse_expr(p,child);
         n.op=operator_id(p,0);
-        n.y=parse_expr(p,depth+1);
+        n.y=parse_expr(p,child);
         need(p,")");
     } else {
         n.value=field(p);
@@ -129,7 +130,7 @@ static uint32_t parse_expr(struct parser *p,unsigned depth) {
             n.op=GET;
             n.arity=1;
             need(p,"[");
-            n.x=parse_expr(p,depth+1);
+            n.x=parse_expr(p,child);
             need(p,"]");
         }
     }
@@ -139,11 +140,14 @@ static uint32_t parse_expr(struct parser *p,unsigned depth) {
 static void render(void *ctx,const Node *n,unsigned phase) {
     struct parser *p=ctx;
     FILE *c=p->c, *out=p->lean;
+    unsigned op=n->op;
+    if (op>GT) bad(p,"invalid procedure operator");
     if (n->op==LIT) {
         fprintf(c,"%" PRIu64 "ULL",n->value);
         fprintf(out,"(.lit %" PRIu64 ")",n->value);
     } else if (n->op==FIELD || n->op==GET) {
         if (!phase) {
+            if (n->value>=p->nfields) bad(p,"invalid procedure field index");
             const char *name=p->fields[n->value].text;
             fprintf(c,"s->%s%s",name,n->arity?"[":"");
             fprintf(out,"(.%s \"%s\"%s",operators[n->op].lean,name,n->arity?" ":")");
@@ -182,11 +186,12 @@ static void indent(FILE *c,unsigned depth) {
 }
 static void block(struct parser *p,unsigned depth) {
     if (depth>MAX_DEPTH) bad(p,"block nesting limit");
+    unsigned child=depth+1;
     need(p,"{");
     fputs("{\n",p->c);
     unsigned count=0;
     while (!take(p,"}")) {
-        if (p->statements==MAX_STMTS) bad(p,"statement limit");
+        if (p->statements>=MAX_STMTS) bad(p,"statement limit");
         ++p->statements;
         ++count;
         indent(p->c,depth);
@@ -200,12 +205,12 @@ static void block(struct parser *p,unsigned depth) {
             need(p,")");
             fputs(") ",p->c);
             fputc(' ',p->lean);
-            block(p,depth+1);
+            block(p,child);
             if (!loop) {
                 need(p,"else");
                 fputs(" else ",p->c);
                 fputc(' ',p->lean);
-                block(p,depth+1);
+                block(p,child);
             }
         } else if (peek(p)=='s') {
             unsigned i=field(p);
@@ -256,7 +261,7 @@ static void state_decl(struct parser *p) {
     need(p,"{");
     fputs("\nstruct cl_state {\n",p->c);
     while (!take(p,"}")) {
-        if (p->nfields==MAX_FIELDS) bad(p,"field limit");
+        if (p->nfields>=MAX_FIELDS) bad(p,"field limit");
         need(p,"uint64_t");
         int pointer=take(p,"*");
         if (!pointer && p->nfields>p->scalars) bad(p,"scalars must precede buffers");
@@ -283,7 +288,7 @@ void translate_proc(const char *src,size_t size,FILE *lean,FILE *c,struct audits
     fputs(header,c);
     state_decl(&p);
     while (peek(&p)) {
-        if (p.nfunctions==MAX_PROCS) bad(&p,"procedure limit");
+        if (p.nfunctions>=MAX_PROCS) bad(&p,"procedure limit");
         need(&p,"static");
         need(&p,"inline");
         need(&p,"void");

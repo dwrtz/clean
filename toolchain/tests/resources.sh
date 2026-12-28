@@ -4,7 +4,12 @@
 set -eu
 t=$(mktemp -d)
 trap 'rm -rf "$t"' EXIT
-"${HOST_CC:-gcc}" -std=c17 -O2 -Wall -Wextra -Werror -fno-builtin \
+set --
+if test "${SANITIZE:-0}" = 1; then
+    set -- -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie -no-pie
+    export ASAN_OPTIONS="${ASAN_OPTIONS:-detect_leaks=1:abort_on_error=1}"
+fi
+"${HOST_CC:-gcc}" "$@" -std=c17 -O2 -Wall -Wextra -Werror -fno-builtin \
     toolchain/*.c toolchain/tests/resources.c \
     -Wl,--wrap=main,--wrap=malloc,--wrap=free,--wrap=realpath \
     -Wl,--wrap=fopen,--wrap=tmpfile,--wrap=open_memstream,--wrap=fclose -o "$t/runner"

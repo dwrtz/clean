@@ -1,13 +1,13 @@
 # Native CLean bootstrap
 
-CLean's driver, frontends, C and Lean emitters, certificate writers and bootstrap are C17. Lean independently checks the translation and application proofs. FTLC is the default C backend. An installed CLean compiler can rebuild itself with those tools. Verification currently covers selected functions and operations. Eight host C units still contain trusted code.
+CLean's driver, frontends, C and Lean emitters, certificate writers and bootstrap are C17. Lean independently checks the translation and application proofs. FTLC is the default C backend. An installed CLean compiler can rebuild itself with those tools. All eight host C files participate in the [self-verification project](Self.md). The proofs cover selected operations and call paths. A whole-executable correctness proof remains open.
 
 ## Build the compiler
 
-From the repository root, run `make bootstrap` with FTLC, GNU Make, GNU binutils and Lean 4.24.0 on x86-64 Linux. Set `CC`, `FTLC` and `LEAN` to executable names or absolute paths. When using elan, `export LEAN="$(elan which lean)"` selects the actual executable for temporary working directories.
+From the repository root, run `make bootstrap` with FTLC, GNU Make, GNU binutils, `sha256sum` and Lean 4.24.0 on x86-64 Linux. Set `CC`, `FTLC` and `LEAN` to executable names or absolute paths. When using elan, `export LEAN="$(elan which lean)"` selects the actual executable for temporary working directories.
 
 1. Make compiles nine C files into `build/seed`. The [bootstrap](bootstrap.c) snapshots the compiler and proof sources in a private directory. It builds fresh Lean checker modules there.
-2. The seed runs `verify` on [self.clean](self.clean). Three ordinary units establish the scalar, byte-copy and audit-policy contracts. Seven proof modules combine the results with the parser, emitter, driver and platform models. The two header commands also check [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h).
+2. The seed runs `verify` on [self.clean](self.clean). Three ordinary units establish the scalar, byte-copy and audit-policy contracts. Eleven proof modules combine the results with the parser, emitter, driver, project protocol, platform models and [call-order proofs](Flow.md). The two header commands also check [arena.h](arena.h), [cursor.h](cursor.h) and [parser.h](parser.h).
 3. The bootstrap stages the eight host units beside the newly generated headers. It rereads the staged files into `Release.lean`. The [release obligations](Seal.lean) bind these inputs to the project proofs before linking.
 4. FTLC listings for the original and regenerated C must agree. The FTLC link also produces an executable for each scalar object and compares the two. Other backends use object equality. [Machine mode](Machine.md) selects a GCC profile and checks selected linked symbols as well.
 5. The resulting compiler repeats steps 2–4 from the same snapshot. Both directories must contain the same files with identical bytes. A successful installation selects the second executable, its sibling checker modules and evidence through `build/current`.
@@ -21,9 +21,9 @@ See [self-verification](Self.md) for the individual claims and failure assumptio
 make self-host-test
 ```
 
-The first command needs the C sources, headers, Lean sources and `self.clean` in `toolchain/`, a working C backend and Lean. It invokes child processes directly and handles file copying, comparison, installation and cleanup in C. The Makefile is only needed to build the original seed or run convenience targets.
+The first command needs the C sources, headers, Lean sources and `.clean` files in `toolchain/`, a working C backend, `sha256sum` and Lean. It invokes child processes directly and handles file copying, comparison, installation and cleanup in C. The Makefile is only needed to build the original seed or run convenience targets.
 
-The second command creates a fresh tree containing the installed binary and toolchain sources. It omits the seed, Makefile, scripts and prior proof modules. The harness passes absolute paths for the compiler and prover, exposes only the assembler, linker and `objdump` on PATH during bootstrap and rejects Lean program execution with `--run`. It compares the rebuilt binary and certificates with the originals. A forced prover failure must preserve the binary and clean up the private staging directory.
+The second command creates a fresh tree containing the installed binary and toolchain sources. It omits the seed, Makefile, scripts and prior proof modules. The harness passes absolute paths for the compiler and prover, exposes only the assembler, linker, `objdump` and `sha256sum` on PATH during bootstrap and rejects Lean program execution with `--run`. It compares the rebuilt binary and certificates with the originals. A forced prover failure must preserve the binary and clean up the private staging directory.
 
 The [scalar frontend](frontend.c), [buffer frontend](loops.c) and [procedure frontend](proc.c) use the same checked cursor functions. The scalar functions classify characters, recognize operators, assign precedence, test available capacity and accumulate decimal constants without overflow. For each supported operator, `cl_bind` computes the minimum precedence for the right operand, `cl_test` classifies comparisons and `cl_spelling` supplies the UTF-8 bytes for C or Lean. The proofs cover every operator, both target languages and every binding threshold.
 
@@ -110,14 +110,14 @@ Replaying a certificate checks its embedded snapshot. Run a new build to check f
 
 CLean performs **translation validation** for each accepted unit. The checked grammars define the programs and behavior the proofs cover. The native models assume that the corresponding source templates, primitive operations and C library calls have their stated effects. Callers supply live initialized storage, sufficient stack and the required aliasing and arithmetic conditions. Lean, the checker modules, project proof code and the private workspace are trusted.
 
-The backend, preprocessing, link process and platform ABI remain assumptions for ordinary builds. [Machine mode](Machine.md) replaces some of those assumptions for selected linked instructions using an explicit x86-64 model. It still trusts byte extraction, loading and the hardware correspondence. See [the detailed trust boundary](Self.md).
+The backend, preprocessing, link process and platform ABI remain assumptions for ordinary builds. [Machine mode](Machine.md) replaces some of those assumptions for selected linked instructions using an explicit x86-64 model. Lean checks the ELF symbol ranges and linked code bytes. File access, loading and hardware correspondence remain assumptions. See [the detailed trust boundary](Self.md).
 
 ### Remaining self-verification work
 
 A whole-compiler theorem would cover every execution of the host C, including malformed input, exhaustion and failed system calls. The current evidence leaves these obligations open.
 
 - Establish source-level refinement for the host control flow and library calls surrounding the checked parser, visitor, audit and stream operations. This includes proving that every failing path respects resource ownership and exposes no successful result.
-- Cover the [loop frontend](loops.c), [procedure frontend](proc.c), [source binder](bind.c), [project runner](project.c), [driver](driver.c), [ELF reader](machine.c) and [bootstrap](bootstrap.c) at that level. The current translation proofs check results on accepted units.
+- Connect the [host call trees](Flow.md) to preprocessed, typed C semantics. Extend the [parser](Front.md), [driver](Driver.md), [project](ProjectProof.lean) and [ELF](Machine.md#elf-replay) proofs from selected guards and models to every statement. The expression binder and the elaboration-time readers remain trusted interfaces.
 - Establish source-to-executable correspondence for the remaining code, including host calls, data layouts, ABI and runtime. Extending the [instruction models](Machine.md) requires checking each additional instruction and its effects.
 
 ## Working with more than one function

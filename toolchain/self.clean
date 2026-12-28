@@ -50,3 +50,54 @@ module PolicyMachine.lean
 append PolicyMachine.lean
 require CLean.PolicyMachine correct
 audit
+
+module FrontProof.lean
+append FrontImports.lean
+newline
+source loopHost loops.c
+source procHost proc.c
+source bindHost bind.c
+bind Loops.clean
+bind Proc.clean
+bind Bind.clean
+append FrontProof.lean
+require CLean.Front capacity descent arithmetic binding stored path token comparison
+audit
+
+module ProjectProof.lean
+append ProjectImports.lean
+newline
+source projectSource project.c
+bind ProjectBindings.clean
+append ProjectProof.lean
+require CLean.Project profile arities sequence receipt certified
+audit
+
+module DriverProof.lean
+source processSource process.h
+source driverHost driver.c
+source bootstrapHost bootstrap.c
+bind Driver.clean
+bind Bootstrap.clean
+append DriverProof.lean
+require CLean.Driver allocation paths arguments bootstrap process verified
+audit
+
+module HostProof.lean
+append HostImports.lean
+newline
+source internalSource internal.h
+source checkedSource checked.h
+flow driverFlow driver.c
+flow bootstrapFlow bootstrap.c
+flow frontendFlow frontend.c
+flow loopsFlow loops.c
+flow procFlow proc.c
+flow bindFlow bind.c
+flow machineFlow machine.c
+flow projectFlow project.c
+flow flowFlow flow.h
+flow processFlow process.h
+append HostProof.lean
+require CLean.Host listed gates paths authority confined
+audit

@@ -1,0 +1,12 @@
+source flow.h
+namespace Slots
+context bf6309ebd1fe9358021cddc20988349a007a22bad1b0e0f51c96fac0a8866880
+
+guard tokens u64:p->count=n u32:FLOW_LIMIT=65536 |reject("flow: unsupported token");\n        if (
+guard delimiters u64:depth=d u32:FLOW_DEPTH=96 |c=='{') {\n            if (
+u64 skip u64:end=i |flow_expr(p,i+1,end,0);\n    p->at=
+guard statements u64:n |while (p->at<end) {\n            if (
+u64 advance u64:end=i |fputs(" (.either .ret (.either .cut (.may [])))))",f);\n        p->at=
+guard beyond u64:end=i u64:p->count=n |end=p->tokens[end].peer+1;\n        }\n        if (
+u64 after u64:end=i |} else flow_expr(p,i,end,1);\n        p->at=
+guard functions u64:functions=n |reject("flow: expected direct function");\n            if (

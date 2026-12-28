@@ -1,0 +1,16 @@
+source loops.c
+namespace FL
+context 7c3a738e401463e44af759b4fd97cdb4f83cff52179e8c366885175b4f635066
+
+guard overflow u64:value=x u32:UINT32_MAX=4294967295 |value=cl_push(value,ch-'0');\n        if (
+guard spans u32:k->nspans=n u32:CL_ARGS=16 |while (take(p,"span")) {\n        if (
+guard scalars u32:v->nscalars=n u32:CL_ARGS=16 |while (take(p,"scalar")) {\n            if (
+guard nodes u32:v->used=n u32:MAX_EXPR=127 |struct vector *v,struct expr e) {\n    if (
+u32 next u32:id |v->used=
+guard depth u32:depth=d u32:MAX_DEPTH=32 |unsigned min_prec,unsigned depth) {\n    if (
+u32 child u32:depth=d |unsigned child=
+guard copies u32:k->ncopies=n u32:MAX_COPIES=16 |while (!take(p,"}")) {\n        if (
+guard outside u32:id u32:limit |const struct vector *v=k->vec;\n    if (
+guard scalar u32:e->left=i u32:v->nscalars=n |case SCALAR:\n        if (
+guard buffer u32:a.buf=i u32:k->nspans=n |struct access a) {\n    if (
+guard kernels u32:count=n u32:MAX_KERNELS=32 |while (peek(&p)) {\n        if (

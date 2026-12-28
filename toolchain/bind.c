@@ -3,11 +3,10 @@
 #define _POSIX_C_SOURCE 200809L
 #include "internal.h"
 #include <ctype.h>
-#include <errno.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
+#include "process.h"
 #include <unistd.h>
 
 enum { LIMIT=128, INPUTS=32, PROP=1 };
@@ -19,8 +18,7 @@ struct input {
 
 struct expr {
     const char *op, *value;
-    struct expr *left, *right;
-    unsigned width, literal;
+    unsigned id, left, right, width, literal;
     char digits[24];
 };
 
@@ -58,13 +56,14 @@ static void check_number(const char *s,unsigned width) {
     uint64_t x=0;
     for (; *s; ++s) {
         unsigned d=(unsigned)(*s-'0');
-        if (d>9 || x>(max-d)/10) reject("invalid or out-of-range decimal literal");
+        if (d>9) reject("invalid decimal literal");
+        if (x>(max-d)/10) reject("out-of-range decimal literal");
         x=10*x+d;
     }
 }
 
 static void add_input(struct parser *p,char *s) {
-    if (p->count==INPUTS) reject("%s: too many inputs",p->name);
+    if (p->count>=INPUTS) reject("%s: too many inputs",p->name);
     struct input *a=&p->inputs[p->count];
     if (!strncmp(s,"u32:",4)) a->width=32;
     else if (!strncmp(s,"u64:",4)) a->width=64;
@@ -86,8 +85,13 @@ static void add_input(struct parser *p,char *s) {
 }
 
 static struct expr *node(struct parser *p) {
-    if (p->used==LIMIT) reject("%s: expression too large",p->name);
-    return &p->nodes[p->used++];
+    if (p->used>=LIMIT) reject("%s: expression too large",p->name);
+    unsigned id=p->used;
+    struct expr *x=&p->nodes[id];
+    x->id=id;
+    x->left=x->right=LIMIT;
+    p->used=id+1;
+    return x;
 }
 
 static void spaces(struct parser *p) {
@@ -140,32 +144,41 @@ static struct expr *atom(struct parser *p) {
     reject("%s: undeclared input near %.40s",p->name,s);
 }
 
+/* Zero is a nonnegative int literal. Both the type checker and the
+   emitter apply the same unsigned conversion at every binary node. */
+static unsigned common_width(unsigned a,unsigned b) {
+    if (a>b) return a;
+    return b;
+}
+
 static struct expr *binary(struct parser *p,struct expr *a,const char *op,struct expr *b) {
     if (a->width==PROP || b->width==PROP || !(a->width || b->width))
         reject("%s: expected unsigned arithmetic",p->name);
     if ((*op=='/' || *op=='%') && (!b->literal || !strcmp(b->value,"0")))
         reject("%s: expected nonzero constant divisor",p->name);
     struct expr *x=node(p);
-    x->left=a;
-    x->right=b;
+    x->left=a->id;
+    x->right=b->id;
     x->op=op;
-    x->width=(strchr("=<>",*op) || !strcmp(op,"≠")) ? PROP : a->width>b->width ? a->width : b->width;
+    x->width=(strchr("=<>",*op) || !strcmp(op,"≠")) ? PROP : common_width(a->width,b->width);
     return x;
 }
 
 /* Width zero denotes an unsuffixed int literal in an unsigned context. */
 static struct expr *expression(struct parser *p,unsigned prec,unsigned depth) {
     if (depth>=64) reject("%s: expression too deep",p->name);
+    unsigned child=depth+1;
     struct expr *x;
     unsigned cast=accept(p,"(uint64_t)") ? 64 :
         (accept(p,"(uint32_t)") || accept(p,"(unsigned)")) ? 32 : 0;
     if (cast) {
+        struct expr *operand=expression(p,4,child);
+        if (operand->width==PROP) reject("%s: cast of predicate",p->name);
         x=node(p);
         x->width=cast;
-        x->left=expression(p,4,depth+1);
-        if (x->left->width==PROP) reject("%s: cast of predicate",p->name);
+        x->left=operand->id;
     } else if (accept(p,"(")) {
-        x=expression(p,0,depth+1);
+        x=expression(p,0,child);
         need(p,")");
     } else x=atom(p);
     for (;;) {
@@ -177,24 +190,29 @@ static struct expr *expression(struct parser *p,unsigned prec,unsigned depth) {
         for (i=0; i<n; ++i)
             if (ops[i].prec>prec && accept(p,ops[i].c)) break;
         if (i==n) return x;
-        struct expr *y=expression(p,ops[i].prec,depth+1);
+        struct expr *y=expression(p,ops[i].prec,child);
         x=binary(p,x,ops[i].lean,y);
     }
 }
 
 /* Convert the result of each operation, preserving intermediate wrap. */
-static void emit(FILE *out,const struct expr *x,unsigned want) {
+static const struct expr *get(const struct parser *p,unsigned id,unsigned limit) {
+    if (id>=limit) reject("%s: invalid binding tree",p->name);
+    return &p->nodes[id];
+}
+
+static void emit(FILE *out,const struct parser *p,unsigned id,unsigned limit,unsigned want) {
+    const struct expr *x=get(p,id,limit);
     unsigned width=x->width ? x->width : want;
     if (width!=want) fputc('(',out);
-    if (x->right) {
-        unsigned a=x->left->width,b=x->right->width;
-        unsigned common=a>b ? a : b;
+    if (x->right!=LIMIT) {
+        unsigned common=common_width(get(p,x->left,id)->width,get(p,x->right,id)->width);
         fputc('(',out);
-        emit(out,x->left,common);
+        emit(out,p,x->left,id,common);
         fprintf(out," %s ",x->op);
-        emit(out,x->right,common);
+        emit(out,p,x->right,id,common);
         fputc(')',out);
-    } else if (x->left) emit(out,x->left,width);
+    } else if (x->left!=LIMIT) emit(out,p,x->left,id,width);
     else if (x->literal) fprintf(out,"(%s : UInt%u)",x->value,width);
     else fputs(x->value,out);
     if (width!=want) fprintf(out,").toUInt%u",want);
@@ -271,7 +289,7 @@ static const char *binding(struct parser *p,const char *kind,const char *anchor,
     }
     if (guard) fputs(" : Prop := ",out);
     else fprintf(out," : UInt%u := ",width);
-    emit(out,x,width);
+    emit(out,p,x->id,p->used,width);
     fputc('\n',out);
     return p->p;
 }
@@ -288,12 +306,10 @@ static void check_context(FILE *context,const char *expected) {
         execlp("sha256sum","sha256sum",(char *)0);
         _exit(127);
     }
-    int status;
-    pid_t result=-1;
-    if (child>0) do result=waitpid(child,&status,0); while (result<0 && errno==EINTR);
+    int ok;
+    wait_success(child,&ok);
     char hex[69]={0};
-    if (result<0 || !WIFEXITED(status) || WEXITSTATUS(status) ||
-        fseek(digest,0,SEEK_SET) || fread(hex,1,sizeof(hex),digest)!=68 ||
+    if (!ok || fseek(digest,0,SEEK_SET) || fread(hex,1,sizeof(hex),digest)!=68 ||
         memcmp(hex+64,"  -\n",4) || ferror(digest) || fclose(digest))
         reject("cannot compute context digest with sha256sum");
     hex[64]=0;
@@ -337,7 +353,8 @@ void bind_expressions(const char *config,FILE *out) {
                 fprintf(lean,"\nnamespace %s\n",ns);
             } else reject("%s: unknown, repeated or excessive directive %s",config,kind);
         } else {
-            if (!source || !expected || count==LIMIT) reject("%s: missing header or too many bindings",config);
+            if (!source || !expected) reject("%s: missing header",config);
+            if (count>=LIMIT) reject("%s: too many bindings",config);
             lean_name(arg);
             for (unsigned i=0; i<count; ++i)
                 if (!strcmp(defs[i],arg)) reject("duplicate binding %s",arg);

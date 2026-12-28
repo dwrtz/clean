@@ -29,7 +29,7 @@ The first build bootstraps the compiler twice and compares the outputs. Run `./b
 LEAN_PATH=build/current/verify:build/current lean -j2 -s65536 -DwarningAsError=true build/current/Release.lean
 ```
 
-The first command runs the public verifier on CLean's scalar functions, byte-copy loop and audit policy, then checks how the compiler uses them. The second replays the installed release proof against the inputs recorded during bootstrap. The [verification guide](toolchain/Self.md) explains how to inspect each result.
+The first command runs the public verifier on CLean's scalar functions, byte-copy loop and audit policy, then checks how the compiler uses them. It also checks [direct-call policies](toolchain/Flow.md) across all eight host C files, including which paths can compile, link and publish. The second replays the installed release proof against the inputs recorded during bootstrap. The [verification guide](toolchain/Self.md) explains how to inspect each result.
 
 For instruction-level checking on x86-64 Linux, `./build/clean bootstrap --machine` installs a GCC build with proofs for 14 linked functions. This profile is sensitive to the exact instructions emitted by GCC. Use `make bootstrap` to restore the default backend.
 
@@ -64,7 +64,7 @@ CLean validates scalar translations against an independent Lean parser. For coun
 
 The audio and map examples use the same public verifier as other projects. Their recipes choose the proofs and pinned inputs. Their native test harnesses live under [examples](examples/).
 
-The supported C grammars have explicit limits. Project proofs can reason about other code through models and selected bindings. Verifying one of those models does not automatically establish that every C statement, allocator, thread interleaving or compiled instruction satisfies it. Eight host C units still contain trusted code. See the [trust boundary](toolchain/README.md#trust-boundary) and [remaining self-verification work](toolchain/README.md#remaining-self-verification-work).
+The supported C grammars have explicit limits. Project proofs can reason about other code through models and selected bindings. Verifying one of those models does not automatically establish that every C statement, allocator, thread interleaving or compiled instruction satisfies it. The host proofs cover selected behavior. Full C semantics and memory safety across all inputs and failures remain open. See the [trust boundary](toolchain/README.md#trust-boundary) and [remaining self-verification work](toolchain/README.md#remaining-self-verification-work).
 
 The audio example includes a [proof of how much buffer space is sufficient](examples/audio/BUFFER.md) under explicit bounds on callback timing and rate tracking. Run `make audio-proof` for the Lean checks and `make -C examples/audio budget` for the native boundary tests and trace replays.
 

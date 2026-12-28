@@ -1,20 +1,25 @@
-/* Translate an ELF64 .text section into a Lean byte certificate.
-   Read little-endian fields explicitly, without host struct casts, packed
-   data, or dependence on the host compiler's <elf.h>. */
 #include "internal.h"
 #include "checked.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
-enum {
-    EHDR=64, SHDR=64, SYM=24, PROGBITS=1, SYMTAB=2, STRTAB=3,
-    RELA=4, NOBITS=8, REL=9, SHF_ALLOC=2, SHF_EXEC=4,
-    MAX_OBJECT=4*1024*1024, MAX_CODE=1024, MAX_UNIT=4096, PATH_BUF=1100, PHDR=56
-};
 struct bytes {
     const unsigned char *data;
     size_t size;
+};
+static struct bytes slice(struct bytes b,uint64_t pos,uint64_t n) {
+    if (!cl_room(pos,n,b.size)) reject("ELF range outside object");
+    return (struct bytes){b.data+pos,n};
+}
+
+/* Translate an ELF64 .text section into a Lean byte certificate.
+   Read little-endian fields explicitly, without host struct casts, packed
+   data, or dependence on the host compiler's <elf.h>. */
+enum {
+    EHDR=64, SHDR=64, SYM=24, PROGBITS=1, SYMTAB=2, STRTAB=3,
+    RELA=4, NOBITS=8, REL=9, SHF_ALLOC=2, SHF_EXEC=4,
+    MAX_OBJECT=4*1024*1024, MAX_CODE=1024, MAX_UNIT=4096, PATH_BUF=1100, PHDR=56, PAGE_BYTES=512
 };
 struct function {
     struct bytes code;
@@ -29,10 +34,6 @@ static uint32_t little32(const unsigned char *p) {
 }
 static uint64_t little64(const unsigned char *p) {
     return little32(p) | (uint64_t)little32(p+4)<<32;
-}
-static struct bytes slice(struct bytes b,uint64_t pos,uint64_t n) {
-    if (pos>b.size || n>b.size-pos) reject("ELF range outside object");
-    return (struct bytes){b.data+pos,n};
 }
 static const unsigned char *section(struct bytes table,uint32_t index) {
     return slice(table,(uint64_t)index*SHDR,SHDR).data;
@@ -52,9 +53,9 @@ static const char *name_at(struct bytes names,uint32_t pos) {
 }
 
 struct image {
-    struct bytes code, entries, names;
+    struct bytes object, code, entries, names;
     uint64_t address;
-    uint32_t text;
+    uint32_t text, symtab;
 };
 
 struct unit {
@@ -134,7 +135,8 @@ static struct image extract(struct bytes object,int linked) {
         entries.size>SYM*4096) reject("invalid ELF symbol table");
     for (size_t j=0;j<SYM;++j)
         if (entries.data[j]) reject("non-null ELF symbol zero");
-    return (struct image){code,entries,stringsTable,little64(t+16),text};
+    return (struct image){object,code,entries,stringsTable,little64(t+16),text,
+                          (uint32_t)(symbols-table.data)/SHDR};
 }
 
 static void function_name(const char *name) {
@@ -176,7 +178,7 @@ static void collect(struct image obj,struct unit *unit,int multi) {
     if (used!=obj.code.size) reject("uncovered trailing .text");
 }
 
-static void compare_linked(struct image linked,const struct unit *unit) {
+static uint64_t compare_linked(struct image linked,const struct unit *unit) {
     uint64_t start=0;
     for (size_t i=0;i<unit->count;++i) {
         const struct function f=unit->symbols[i];
@@ -196,6 +198,7 @@ static void compare_linked(struct image linked,const struct unit *unit) {
         }
         if (found!=1) reject("missing or ambiguous linked symbol: %s",f.name);
     }
+    return start-linked.address;
 }
 
 static void path(char *buf,const char *dir,const char *file) {
@@ -217,6 +220,41 @@ static void dump(FILE *f,struct bytes bytes) {
     for (size_t i=0;i<bytes.size;++i)
         fprintf(f,"%s0x%02x",i?", ":"",(unsigned)bytes.data[i]);
     fputc(']',f);
+}
+
+/* Emit the entire ELF, not just the bytes selected by the C reader.
+   A balanced tree of 512-byte pages keeps kernel reduction shallow. */
+static void pages(FILE *f,struct bytes b,size_t first,size_t end) {
+    if (end-first==1) {
+        size_t stop=end*PAGE_BYTES;
+        if (stop>b.size) stop=b.size;
+        fputs("(.page 0x",f);
+        while (stop>first*PAGE_BYTES) fprintf(f,"%02x",(unsigned)b.data[--stop]);
+        fputs(")\n",f);
+        return;
+    }
+    size_t mid=first+(end-first)/2;
+    fprintf(f,"(.split %zu\n",mid);
+    pages(f,b,first,mid);
+    pages(f,b,mid,end);
+    fputs(")\n",f);
+}
+
+static void witness(FILE *f,const char *name,const char *path,struct image img,size_t start) {
+    fprintf(f,"def %s : CLean.Elf.Image := ⟨⟨%zu,\n",name,img.object.size);
+    pages(f,img.object,0,(img.object.size+PAGE_BYTES-1)/PAGE_BYTES);
+    fprintf(f,"⟩,%u,%u,%zu⟩\nrun_cmd CLean.Elf.reread %s.file \"%s\"\n",
+            img.text,img.symtab,start,name,path);
+}
+
+static void elf_proof(FILE *f,struct image obj,const char *file,struct image linked,
+                      const char *exe,size_t start) {
+    fputs("set_option maxHeartbeats 32000000\nset_option maxRecDepth 65536\n",f);
+    witness(f,"elfObject",file,obj,0);
+    if (exe) witness(f,"elfLinked",exe,linked,start);
+    fputs("theorem elf : elfObject.check false elfSymbols = true",f);
+    if (exe) fputs(" ∧ elfLinked.check true elfSymbols = true",f);
+    fputs(" := by decide +kernel\n",f);
 }
 
 static void single_proof(FILE *f,struct function fn) {
@@ -293,15 +331,16 @@ static void check(const char *dir,enum profile mode,int linked,const char *kerne
     path(tmp,dir,"Candidate.lean");
     path(log,dir,"machine.log");
     path(proof,dir,"MachineProof.lean");
-    unsigned char *data=NULL;
+    unsigned char *data=NULL,*candidate=NULL;
     struct image image=extract(load(obj,&data),0);
+    struct image executable={0};
+    size_t offset=0;
     struct unit unit={0};
     collect(image,&unit,mode==UNIT);
     if (linked) {
-        unsigned char *candidate=NULL;
         path(obj,dir,"candidate");
-        compare_linked(extract(load(obj,&candidate),1),&unit);
-        free(candidate);
+        executable=extract(load(obj,&candidate),1);
+        offset=compare_linked(executable,&unit);
     }
     char *translation=read_text(src);
     /* Retain all declarations. Only the prior #print audit is omitted. */
@@ -310,14 +349,20 @@ static void check(const char *dir,enum profile mode,int linked,const char *kerne
     *audit=0;
     FILE *f=fopen(tmp,"wx");
     if (!f) reject("cannot create machine proof");
-    fprintf(f,"import %s\n",imports[mode]);
+    fprintf(f,"import %s\nimport Elf\n",imports[mode]);
     fputs(translation,f);
     fputs("\nnamespace Translation\n",f);
     if (mode==COPY) copy_proof(f,unit.symbols[0]);
     else if (mode==SIMD) simd_proof(f,unit.symbols[0],kernel);
     else if (mode==UNIT) unit_proof(f,&unit,image.code);
     else single_proof(f,unit.symbols[0]);
-    fputs("end Translation\n#print axioms Translation.machine\n",f);
+    fputs("def elfSymbols : CLean.Elf.Symbols := ",f);
+    if (mode==UNIT) fputs("symbols.map fun s => (s.name, s.bytes)\n",f);
+    else fprintf(f,"[(\"%s\", %s)]\n",unit.symbols[0].name,
+                 mode==COPY?"copyBytes":mode==SIMD?"packedBytes":"bytes.map UInt8.toNat");
+    elf_proof(f,image,objects[mode],executable,linked?"candidate":NULL,offset);
+    free(candidate);
+    fputs("end Translation\n#print axioms Translation.elf\n#print axioms Translation.machine\n",f);
     if (mode==UNIT) fputs("#print axioms Translation.machine_c17\n",f);
     if (mode==SIMD) fputs("#print axioms Translation.rounded\n",f);
     if (ferror(f) || fclose(f)) reject("cannot write machine proof");
@@ -325,6 +370,7 @@ static void check(const char *dir,enum profile mode,int linked,const char *kerne
     const char *cmd[]={tool("LEAN","lean"),"-j2","-s65536","-DwarningAsError=true",tmp,NULL};
     run(NULL,log,cmd);
     struct audits goals={0};
+    expect(&goals,"Translation.elf");
     expect(&goals,"Translation.machine");
     if (mode==UNIT) expect(&goals,"Translation.machine_c17");
     if (mode==SIMD) expect(&goals,"Translation.rounded");
@@ -441,10 +487,15 @@ void procedure_bytes(FILE *sink,const char *dir,const char *symbol,const char *l
     compare_objects(dir,"input-entry.o","entry.o");
     unsigned char *object=NULL,*exe=NULL;
     struct unit unit={0};
-    collect(extract(load(obj,&object),0),&unit,0);
+    struct image entry=extract(load(obj,&object),0);
+    collect(entry,&unit,0);
     if (strcmp(unit.symbols[0].name,symbol)) reject("wrong procedure symbol");
-    compare_linked(extract(load(linked,&exe),1),&unit);
+    struct image executable=extract(load(linked,&exe),1);
+    size_t offset=compare_linked(executable,&unit);
     dump(sink,unit.symbols[0].code);
+    fprintf(sink,"\ndef elfSymbols : CLean.Elf.Symbols := [(\"%s\", entryCode)]\n",symbol);
+    elf_proof(sink,entry,"entry.o",executable,"../Bytes/candidate",offset);
+    fputs("#print axioms Release.elf\n",sink);
     free(exe);
     free(object);
 }
