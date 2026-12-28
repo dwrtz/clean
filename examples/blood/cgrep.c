@@ -270,15 +270,19 @@ static inline uint64_t block_mask(const struct piece *pat, const unsigned char *
     return hits;
 }
 
+__attribute__((target("avx512f,avx512bw")))
+static inline uint64_t wide_mask(const struct piece *pat, const unsigned char *p, uint64_t *lf);
+
 /* Subtracting hits from LF clears exactly one LF per matching line.
    A borrow out is an unfinished matching line. */
-static inline void count_short(struct search *s, const unsigned char *p, size_t left) {
+__attribute__((always_inline))
+static inline void count_short(struct search *s, const unsigned char *p, size_t left, int wide) {
     unsigned char carry = 0;
     size_t total = 0;
     while (left >= 64) {
         if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
         uint64_t nl;
-        uint64_t hits = block_mask(&s->right, p, &nl, 0);
+        uint64_t hits = wide ? wide_mask(&s->right, p, &nl) : block_mask(&s->right, p, &nl, 0);
         unsigned long long diff;
         carry = _subborrow_u64(carry, nl, hits, &diff);
         total += __builtin_popcountll(nl & ~diff);
@@ -358,6 +362,11 @@ static inline uint64_t wide_mask(const struct piece *pat, const unsigned char *p
         mask &= _mm512_cmplt_epi8_mask(x, _mm512_set1_epi8(-118));
     }
     return mask;
+}
+
+__attribute__((target("avx512f,avx512bw")))
+static void count_short_wide(struct search *s, const unsigned char *p, size_t left) {
+    count_short(s, p, left, 1);
 }
 
 /* Align the last byte of each left piece with the first byte of each
@@ -441,7 +450,8 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
-        count_short(s, p, left);
+        if (__builtin_cpu_supports("avx512bw")) count_short_wide(s, p, left);
+        else count_short(s, p, left, 0);
         return;
     }
     const struct filter f = select_filter(probe, p, left);
@@ -465,6 +475,72 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     for (size_t i = 0; i < left; ++i) candidate(s, p + i);
 }
 
+/* A raw count has no per-line output to order. Divide the mapping at
+   complete line boundaries. A missing LF near a proposed split simply
+   combines adjacent regions. No source byte belongs to two scans. */
+enum { COUNT_WORKERS=5, COUNT_SPANS=COUNT_WORKERS*6 };
+struct count_group {
+    const struct search *query;
+    const unsigned char *cut[COUNT_SPANS+1];
+    unsigned spans;
+    atomic_uint next;
+};
+struct count_job {
+    struct count_group *group;
+    size_t matches;
+};
+
+static void *count_run(void *arg) {
+    struct count_job *job=arg;
+    struct count_group *g=job->group;
+    size_t total=0;
+    for (;;) {
+        unsigned i=atomic_fetch_add_explicit(&g->next,1,memory_order_relaxed);
+        if (i>=g->spans) break;
+        struct search q=*g->query;
+        scan(&q,g->cut[i],(size_t)(g->cut[i+1]-g->cut[i]));
+        total+=q.found;
+    }
+    job->matches=total;
+    return NULL;
+}
+
+static void file_search(struct search *s,const unsigned char *base,size_t n,int single) {
+    cpu_set_t cpus;
+    if (single || !s->count_only || n < 8*1024*1024 ||
+        sched_getaffinity(0,sizeof cpus,&cpus) || CPU_COUNT(&cpus)<2) {
+        scan(s,base,n);
+        return;
+    }
+    unsigned jobs=CPU_COUNT(&cpus);
+    if (jobs>COUNT_WORKERS) jobs=COUNT_WORKERS;
+    struct count_group g={.query=s,.cut={base}};
+    size_t parts=n/(1024*1024);
+    if (parts>COUNT_SPANS) parts=COUNT_SPANS;
+    size_t step=n/parts;
+    for (unsigned i=1;i<parts;++i) {
+        const unsigned char *lf=memchr(base+i*step,'\n',4096);
+        if (lf) g.cut[++g.spans]=lf+1;
+    }
+    g.cut[++g.spans]=base+n;
+    if (jobs>g.spans) jobs=g.spans;
+    struct count_job work[COUNT_WORKERS];
+    pthread_t threads[COUNT_WORKERS];
+    unsigned active=1;
+    while (active<jobs) {
+        work[active].group=&g;
+        if (pthread_create(&threads[active],NULL,count_run,work+active)) break;
+        ++active;
+    }
+    work[0].group=&g;
+    count_run(work);
+    for (unsigned i=1;i<active;++i) {
+        int rc=pthread_join(threads[i],NULL);
+        if (rc) { errno=rc; fail("join"); }
+    }
+    for (unsigned i=0;i<active;++i) s->found+=work[i].matches;
+}
+
 static int fallback(int strict, char **argv) {
     if (strict) {
         fputs("cgrep: outside fast profile (one regular text file and a supported pattern required)\n", stderr);
@@ -483,7 +559,7 @@ int main(int argc, char **argv) {
                    !strcmp(argv[1],"--watch-index")))
         return ix_main(argc,argv);
     struct search s = {0};
-    int fixed = 0, strict = 0, other = 0, i = 1;
+    int fixed = 0, strict = 0, single = 0, other = 0, i = 1;
     for (int j = 1; j < argc && argv[j][0] == '-' && strcmp(argv[j], "--"); ++j) {
         if (!strcmp(argv[j], "--strict-fast")) {
             strict = 1;
@@ -498,8 +574,9 @@ int main(int argc, char **argv) {
         const char *arg = argv[i];
         if (!strcmp(arg, "-c") || !strcmp(arg, "--count")) s.count_only = 1;
         else if (!strcmp(arg, "-F") || !strcmp(arg, "--fixed-strings")) fixed = 1;
-        else if (!strcmp(arg, "-j1") || !strcmp(arg, "-a") || !strcmp(arg, "--text")) continue;
-        else if (!strcmp(arg, "-j") && i + 1 < argc && !strcmp(argv[i+1], "1")) ++i;
+        else if (!strcmp(arg, "-j1")) single = 1;
+        else if (!strcmp(arg, "-a") || !strcmp(arg, "--text")) continue;
+        else if (!strcmp(arg, "-j") && i + 1 < argc && !strcmp(argv[i+1], "1")) { single = 1; ++i; }
         else if (!strcmp(arg, "--")) { ++i; break; }
         else other = 1;
     }
@@ -528,7 +605,7 @@ int main(int argc, char **argv) {
         if (base == MAP_FAILED) fail(path);
         static char buffer[128 * 1024];
         setvbuf(stdout, buffer, _IOFBF, sizeof buffer);
-        scan(&s, base, length);
+        file_search(&s, base, length, single);
         if (munmap(base, length)) fail(path);
     }
     if (close(fd)) fail(path);

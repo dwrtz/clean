@@ -13,7 +13,7 @@ NATIVE := cgrep.c tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -62,6 +62,17 @@ target-tools: check independent rivals build/measure
 
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
+
+build/counts build/read build/controls: build/%: lab/%.c lab/command.h | build
+	$(HOST_CC) $(CFLAGS) $< -o $@
+
+diagnose-plain: target-tools build/counts build/read build/controls
+	sh lab/diagnose.sh
+
+replay-direct: build/measure build/tune-replay
+	sh lab/threshold.sh lab/direct
+	build/tune-replay report tree holdout <lab/direct/pairs.csv
+	LC_ALL=C awk -f lab/diagnose.awk lab/direct/read.csv lab/direct/counts.csv lab/direct/controls.csv
 
 compare-indexed: target-tools
 	sh lab/index.sh

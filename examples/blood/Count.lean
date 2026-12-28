@@ -140,4 +140,24 @@ theorem aligned (n pos a b lane : Nat) (left : 0 < a) (right : 0 < b)
     (fits : pos + (a-1) + b + 63 ≤ n) (index : lane < 64) :
     pos + lane + a ≤ n ∧ pos + lane + (a-1) + b ≤ n := by omega
 
+/-- Consecutive 4 KiB boundary windows are disjoint. A boundary
+    chosen immediately after LF is strictly before the next window's
+    first possible cut, and strictly inside the mapping. -/
+theorem window (pos step delta n : Nat) (wide : 4096 < step)
+    (within : delta < 4096) (room : pos + step ≤ n) :
+    pos < pos + delta + 1 ∧ pos + delta + 1 < pos + step ∧ pos + delta + 1 < n :=
+  by omega
+
+/-- Once a partition has been made at line boundaries, summing
+    per-region counts counts exactly the matching rows, even when a
+    proposed cut was dropped because the line was too long. -/
+theorem regions {α : Type} (hit : α → Bool) (chunks : List (List α)) :
+    (chunks.flatten.filter hit).length =
+      (chunks.map fun rows => (rows.filter hit).length).sum := by
+  induction chunks with
+  | nil => rfl
+  | cons rows rest ih =>
+    rw [List.flatten_cons, List.filter_append, List.length_append, ih,
+        List.map_cons, List.sum_cons]
+
 end CLean.Count

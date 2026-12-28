@@ -103,7 +103,7 @@ printf 'pub fn\000pub fn\n' >"$d/z/binary"
 reject
 check -a -n 'pub fn' "$d"
 
-# A wide root enables parallel subtree jobs for counts. Check path reuse,
+# A wide root enables parallel subtree jobs for counts and numbered output. Check path reuse,
 # mixed top-level files, output growth and fallback after late rejection.
 d=$t/wide
 mkdir "$d"
@@ -125,6 +125,40 @@ printf 'pub fn\000tail' > "$d/19/inner/leaf/reject"
 reject
 rm "$d/19/inner/leaf/reject"
 printf '*\n' > "$d/18/inner/.ignore"
+reject
+
+# More directories than the queue can hold. With one owner the queue
+# fills and scanning must continue inline. Check both full and short
+# probe blocks around every 8 KiB span.
+d=$t/fanout
+mkdir -p "$d/main"
+(cd "$d/main" && seq 1 272 | xargs -n 64 mkdir)
+(cd "$d" && seq 1 16 | xargs mkdir)
+for path in "$d/main/"*; do
+    printf 'pub fn next\npub fn last' >"$path/src"
+done
+for i in 8187 8191 8192 8193 16383 16384 24576; do
+    printf 'pub fn\n%*spub fn twice pub fn\npub fn tail' "$((i-7))" '' >"$d/$i"
+done
+check -n 'pub fn' "$d"
+check -j1 -n 'pub fn' "$d"
+check -c 'pub fn' "$d"
+# Produce more than a pipeful in one file. Wait for the producer as well
+# as the reader so that a short write cannot silently pass.
+awk 'BEGIN { for(i=0; i<24000; ++i) print "pub fn 123456789 abcdefghi payload",i }' >"$d/main/1/many"
+mkfifo "$t/fifo"
+cat "$t/fifo" >"$t/pipe" &
+reader=$!
+"$tool" --strict-fast -n payload "$d" >"$t/fifo"
+wait "$reader"
+"$rg" -n payload "$d" >"$t/want"
+cmp "$t/want" "$t/pipe"
+if test -c /dev/full; then
+    rc=0
+    "$tool" --strict-fast -n payload "$d" >/dev/full 2>"$t/err" || rc=$?
+    test "$rc" = 2
+fi
+printf 'pub fn\000late' >"$d/main/270/bad"
 reject
 
 if test -d build/corpus/tree; then

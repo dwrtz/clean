@@ -137,10 +137,35 @@ printf 'ERROR\nWARN\nINFO\n' >"$t/plain"
 "$rg" -j1 'ERROR|WARN' "$t/plain" >"$t/expected"
 cmp "$t/expected" "$t/actual"
 
+# Eight MiB-sized regions. Put LFs at the first and last
+# eligible offsets, outside the window and beyond multiple split points.
+# A literal straddles one proposed cut. Leave the final match unterminated.
+awk 'BEGIN {
+    m=1048576
+    printf "%*s\n",m,"abc"
+    printf "%*s\n",m+4094,"abc"
+    printf "%*s\n",m,"abc"
+    printf "%*sabc",m-4098,""
+    printf "%*s\n",2*m+7,"abc"
+    printf "%*s\n",m-5,"svc-01 ms=901"
+    printf "%*s",m-6,"abc abc svc-15 ms=891"
+}' >"$t/groups"
+test "$(wc -c <"$t/groups")" = 8388608
+for pattern in abc 'abc.*abc' "$service" 'c.*svc' 'absent'; do
+    check -c "$pattern" "$t/groups"
+    check -j1 -c "$pattern" "$t/groups"
+    check -j 1 -c "$pattern" "$t/groups"
+done
+# No usable split at all. The whole file must still be searched once.
+printf 'abc%8388608sabc' '' >"$t/groups"
+check -c abc "$t/groups"
+check -c 'abc.*abc' "$t/groups"
+
 if test -r build/corpus/log50m.txt; then
     check -j1 "$service" build/corpus/log50m.txt
     for pattern in "$service" "$error" ERROR; do
         check -j1 -c "$pattern" build/corpus/log50m.txt
+        check -c "$pattern" build/corpus/log50m.txt
     done
 fi
 echo 'cgrep matched rg for line output, counts, boundaries, statuses and fallback'

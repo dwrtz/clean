@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 enum { TREE_THREADS=6, TREE_WIDE=16, TREE_DIRS=256, TREE_BATCH=4, TREE_CHUNK=32768 };
@@ -29,14 +30,24 @@ struct tree_file {
     size_t hits;
 };
 
+/* Store paths instead of directory descriptors. Each worker may have a
+   separate descriptor table, and the producing worker reuses its scratch
+   path immediately. The number of outstanding directories is bounded. */
+struct tree_pending {
+    pthread_mutex_t lock;
+    char *dirs[TREE_DIRS];
+    size_t count;
+};
+
 struct tree_plan {
     struct tree_file *files;
     size_t count,capacity;
     int dirs[TREE_DIRS],ndirs;
     const char *pattern;
     size_t width;
-    int numbers,text,split,shallow,mapped;
+    int numbers,text,split,shallow;
     atomic_size_t next;
+    struct tree_pending *pending;
 };
 
 struct tree_worker {
@@ -56,7 +67,7 @@ static int tree_read(struct tree_worker *w,struct tree_file *file);
 static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *prefix,size_t len,int fd) {
     DIR *dir=fdopendir(fd);
     if (!dir) { close(fd); return -1; }
-    /* For wide, unsorted counts, assign whole subtrees to workers. A flat
+    /* For wide, unsorted searches, assign whole subtrees to workers. A flat
        or narrow root still uses the shared file list for load balancing. */
     if (!w && p->split) {
         int count=0;
@@ -93,6 +104,20 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
         if (path!=prefix) memcpy(path,prefix,len);
         if (start>len) path[len]='/';
         memcpy(path+start,name,n+1);
+        /* Let other workers help with mixed-size numbered searches. If
+           there is no room, walk this subtree synchronously as usual. */
+        if (w && type==DT_DIR && p->pending) {
+            char *dirpath=strdup(path);
+            if (dirpath) {
+                struct tree_pending *q=p->pending;
+                pthread_mutex_lock(&q->lock);
+                int queued=q->count<TREE_DIRS;
+                if (queued) q->dirs[q->count++]=dirpath;
+                pthread_mutex_unlock(&q->lock);
+                if (queued) continue;
+                free(dirpath);
+            }
+        }
         if (type==DT_DIR && !p->shallow && (!p->split || w)) {
             int sub=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
             int rc=sub<0 ? -1 : tree_collect(p,w,path,start+n,sub);
@@ -177,15 +202,9 @@ static int tree_emit(struct tree_worker *w,const char *path,size_t line,
         if (!cap) cap=32768;
         else if (cap<=PTRDIFF_MAX/2) cap*=2;
         if (cap<needed) cap=needed;
-        char *next;
-        if (w->plan->mapped) {
-            next=w->room ? mremap(w->output,w->room,cap,MREMAP_MAYMOVE)
-                         : mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
-            if (next==MAP_FAILED) return -1;
-        } else {
-            next=realloc(w->output,cap);
-            if (!next) return -1;
-        }
+        char *next=w->room ? mremap(w->output,w->room,cap,MREMAP_MAYMOVE)
+                           : mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+        if (next==MAP_FAILED) return -1;
         w->output=next;
         w->room=cap;
     }
@@ -208,6 +227,83 @@ static inline __m256i tree_hit_mask(const unsigned char *s,size_t offset,
     return _mm256_and_si256(_mm256_cmpeq_epi8(a,first),_mm256_cmpeq_epi8(b,last));
 }
 
+/* Fuse validation, newline counting and literal probes for numbered
+   searches. Record only blocks with candidate starts. Deferring exact
+   checks and formatting keeps libc calls out of the SIMD loop. */
+struct tree_probe {
+    uint64_t mask,lf;
+    const unsigned char *pos;
+    size_t line;
+};
+
+__attribute__((target("avx512bw")))
+static int tree_numbered(struct tree_worker *w,struct tree_file *file,size_t n,
+                         size_t *offset,int last_chunk) {
+    const struct tree_plan *p=w->plan;
+    const unsigned char *data=w->data,*end=data+n,*seen=data;
+    size_t width=p->width,starts=n-width+1,line=*offset;
+    const __m512i first=_mm512_set1_epi8(p->pattern[0]);
+    const __m512i last=_mm512_set1_epi8(p->pattern[width-1]);
+    const __m512i nl=_mm512_set1_epi8('\n');
+    __m512i minima=_mm512_set1_epi8(-1);
+    const unsigned char *s=data;
+    enum { BLOCKS=128, SPAN=BLOCKS*64 };
+    struct tree_probe probes[BLOCKS];
+    while (starts) {
+        /* At most one record per 64 starts, partial block included. */
+        size_t limit=starts<SPAN ? starts : SPAN;
+        size_t count=0;
+        starts-=limit;
+#pragma GCC unroll 4
+        while (limit>=64) {
+            __m512i a=_mm512_loadu_si512(s);
+            __m512i b=_mm512_loadu_si512(s+width-1);
+            uint64_t mask=_mm512_mask_cmpeq_epi8_mask(_mm512_cmpeq_epi8_mask(a,first),b,last);
+            uint64_t lf=_mm512_cmpeq_epi8_mask(a,nl);
+            minima=_mm512_min_epu8(minima,a);
+            if (mask) probes[count++]=(struct tree_probe){mask,lf,s,line};
+            line+=__builtin_popcountll(lf);
+            limit-=64;
+            s+=64;
+        }
+        /* Only the last span can have a partial block. Mask both loads
+           and include these bytes in the scalar suffix checks below. */
+        if (limit) {
+            uint64_t valid=(UINT64_C(1)<<limit)-1;
+            __m512i a=_mm512_maskz_loadu_epi8(valid,s);
+            __m512i b=_mm512_maskz_loadu_epi8(valid,s+width-1);
+            uint64_t mask=_mm512_mask_cmpeq_epi8_mask(_mm512_mask_cmpeq_epi8_mask(valid,a,first),b,last);
+            uint64_t lf=_mm512_cmpeq_epi8_mask(a,nl);
+            if (mask) probes[count++]=(struct tree_probe){mask,lf,s,line};
+        }
+        for (size_t i=0;i<count;i++) {
+            uint64_t mask=probes[i].mask;
+            const unsigned char *block=probes[i].pos;
+            do {
+                const unsigned char *at=block+__builtin_ctzll(mask);
+                /* The low set bit is the next start. Earlier newline
+                   bits add to the line number at the block boundary. */
+                uint64_t before=probes[i].lf & ((mask & -mask)-1);
+                mask&=mask-1;
+                if (at<seen || memcmp(at,p->pattern,width)) continue;
+                const unsigned char *after=at+width;
+                const unsigned char *stop=memchr(after,'\n',(size_t)(end-after));
+                if (!stop) stop=end;
+                ++file->hits;
+                const unsigned char *prev=memrchr(seen,'\n',(size_t)(at-seen));
+                const unsigned char *begin=prev ? prev+1 : seen;
+                size_t number=probes[i].line+__builtin_popcountll(before);
+                if (tree_emit(w,file->path,number,begin,(size_t)(stop-begin))) return -1;
+                seen=stop+(stop<end);
+            } while(mask);
+        }
+    }
+    if (!p->text && (_mm512_cmpeq_epi8_mask(minima,_mm512_setzero_si512()) ||
+                     memchr(s,0,(size_t)(end-s)))) return -1;
+    if (!last_chunk) *offset=line+tree_newlines(s,(size_t)(end-s));
+    return 0;
+}
+
 static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
                      size_t *offset,int first_chunk,int last_chunk) {
     const struct tree_plan *p=w->plan;
@@ -219,6 +315,7 @@ static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
         if (p->numbers) *offset+=tree_newlines(data,n);
         return !p->text && memchr(data,0,n) ? -1 : 0;
     }
+    if (p->numbers && __builtin_cpu_supports("avx512bw")) return tree_numbered(w,file,n,offset,last_chunk);
     const __m256i first=_mm256_set1_epi8(p->pattern[0]);
     const __m256i last=_mm256_set1_epi8(p->pattern[width-1]);
     __m256i minima=_mm256_set1_epi8(-1);
@@ -323,7 +420,18 @@ static void *tree_run(void *arg) {
     size_t batch=p->split ? 1 : TREE_BATCH;
     while (!w->failed) {
         size_t i=atomic_fetch_add_explicit(&p->next,batch,memory_order_relaxed);
-        if (i>=p->count) break;
+        if (i>=p->count) {
+            struct tree_pending *q=p->pending;
+            if (!q) break;
+            pthread_mutex_lock(&q->lock);
+            char *path=q->count ? q->dirs[--q->count] : NULL;
+            pthread_mutex_unlock(&q->lock);
+            if (!path) break;
+            int sub=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+            if (sub<0 || tree_collect(p,w,path,strlen(path),sub)) w->failed=1;
+            free(path);
+            continue;
+        }
         size_t limit=p->count-i<batch ? p->count : i+batch;
         for (;i<limit;++i) {
             struct tree_file *f=&p->files[i];
@@ -340,6 +448,37 @@ static void *tree_run(void *arg) {
     return NULL;
 }
 
+/* vmsplice may keep references to submitted pages after return. Only
+   transfer private final mappings, then unmap them without writing again.
+   Use write for other sinks or when the kernel rejects the optimization. */
+static int tree_transfer(const struct tree_worker *w) {
+    char *p=w->output;
+    size_t left=w->length;
+    int capacity=left>=65536 ? fcntl(STDOUT_FILENO,F_GETPIPE_SZ) : -1;
+    int flags=capacity>0 ? fcntl(STDOUT_FILENO,F_GETFL) : -1;
+    int splice_ok=flags>=0 && (flags&(O_ACCMODE|O_NONBLOCK|O_DIRECT))==O_WRONLY;
+    /* When handing off many pages, allow a pipe reader to drain larger
+       batches. Do not reduce an existing capacity or require resizing. */
+    if (splice_ok && left>=262144) {
+        int desired=left<1048576 ? (int)left : 1048576;
+        if (capacity<desired)
+            (void)fcntl(STDOUT_FILENO,F_SETPIPE_SZ,desired);
+    }
+    while (left) {
+        struct iovec io={p,left};
+        ssize_t sent=splice_ok ? vmsplice(STDOUT_FILENO,&io,1,0) : write(STDOUT_FILENO,p,left);
+        if (sent<0 && errno==EINTR) continue;
+        if (sent<=0) {
+            if (!splice_ok) return -1;
+            splice_ok=0;
+            continue;
+        }
+        left-=(size_t)sent;
+        p+=sent;
+    }
+    return 0;
+}
+
 static int tree_process(struct tree_plan *p,int single,int sort) {
     /* On x86-64 these workers fit a cache line each. Keep frequently
        updated output cursors off their neighbors' cache lines. */
@@ -348,6 +487,8 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     int jobs=1;
     cpu_set_t cpus;
     if (!single && !sched_getaffinity(0,sizeof cpus,&cpus)) jobs=CPU_COUNT(&cpus);
+    struct tree_pending pending={.lock=PTHREAD_MUTEX_INITIALIZER};
+    if (p->split && p->numbers && jobs>1) p->pending=&pending;
     int active=1;
     size_t batch=p->split ? 1 : TREE_BATCH;
     while (active<jobs && active<TREE_THREADS && (size_t)active*batch<p->count) {
@@ -358,14 +499,16 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     worker[0].plan=p;
     tree_run(worker);
     for (int i=1;i<active;++i) pthread_join(threads[i],NULL);
+    while (pending.count) free(pending.dirs[--pending.count]);
+    pthread_mutex_destroy(&pending.lock);
+    p->pending=NULL;
     int status=1;
     for (int i=0;i<active;++i) if (worker[i].failed) status=-1;
     if (status==1) {
         if (p->numbers || p->split) {
             for (int i=0;i<active;++i) if (worker[i].length) {
-                size_t n=worker[i].length;
                 status=0;
-                if (fwrite(worker[i].output,1,n,stdout)!=n) { status=2; break; }
+                if (tree_transfer(worker+i)) { status=2; break; }
             }
         } else {
             /* Counts have no per-line ordering dependency. Keep scanning
@@ -384,7 +527,8 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
         }
         if (fflush(stdout) || ferror(stdout)) status=2;
     }
-    for (int i=0;i<active;++i) free(worker[i].output);
+    for (int i=0;i<active;++i)
+        if (worker[i].room && munmap(worker[i].output,worker[i].room)) status=2;
     return status;
 }
 
@@ -414,10 +558,9 @@ static int tree_search(int argc,char **argv) {
     if (!len || len>=PATH_MAX || root[0]=='-') return -1;
     int fd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return -1;
-    /* Numbered searches often mix very different file and subtree sizes.
-       Issue small batches from the file list. Counts on wide trees still
-       benefit from parallel directory traversal and private path buffers. */
-    p.split=!single && !sort && !p.numbers;
+    /* Wide roots parallelize traversal and scanning together. Flat and
+       narrow roots still balance mixed file sizes from the file list. */
+    p.split=!single && !sort;
     int rc=tree_collect(&p,NULL,root,len,fd);
     if (!rc) {
         if (sort && p.numbers && p.count) qsort(p.files,p.count,sizeof *p.files,tree_order);

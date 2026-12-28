@@ -54,4 +54,21 @@ theorem resume {α : Type} (hit : α → Bool) (row : Nat) (xs ys : List α) :
     have step : row + (xs.length + 1) = row + 1 + xs.length := by omega
     cases h : hit x <;> simp [numbered, h, ih, step]
 
+/-- A span records at most one candidate mask per 64 legal starts.
+    This also reserves space for the final partially filled block. -/
+theorem capacity (starts full : Nat) (bounded : starts ≤ 128*64)
+    (live : full*64 < starts) : full < 128 := by omega
+
+/-- Masked tail loads touch only the live lanes of each probe. -/
+theorem partialBlock (pos width starts n lane : Nat) (wide : 0 < width)
+    (span : pos + starts + width ≤ n+1) (valid : lane < starts) :
+    pos + lane < n ∧ pos + lane + (width-1) < n := by omega
+
+/-- A probe stores the row number at its block boundary. Counting
+    only LF bytes strictly before the selected lane gives its row. -/
+theorem rank (before blockPrefix : List UInt8) (line : Nat) :
+    line + (before ++ blockPrefix).count 10 =
+      (line + before.count 10) + blockPrefix.count 10 := by
+  rw [List.count_append, Nat.add_assoc]
+
 end CLean.Tree
