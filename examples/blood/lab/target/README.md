@@ -2,19 +2,29 @@
 
 | Mode | 20-workload harness at least 2× | Geometric mean | 12 bbench tasks at least 2× | Geometric mean |
 | --- | ---: | ---: | ---: | ---: |
-| One-off | 13/20 | 2.58× | 5/12 | 1.88× |
-| Repeated queries | 18/20 | 3.54× | 11/12 | 4.18× |
+| One-off | 13/20 | 2.57× | 5/12 | 1.81× |
+| Repeated queries | 19/20 | 4.13× | 11/12 | 4.02× |
 
-In the repeat-search harness, CLean finished first against Blood in 315 of 320 paired rounds. It took at most half the time in 274. A target on medians does not guarantee that speedup on every invocation. The slowest relative results in this mode were `compiler` at 1.393× in the process harness and `code` at 1.768× in bbench.
+In the repeat-search harness, CLean finished first against Blood in 316 of 320 paired rounds. It took at most half the time in 276. A target on medians does not guarantee that speedup on every invocation. The slowest relative results in this mode were `log_regex` at 1.934× in the process harness and `grep_regex` at 1.713× in bbench.
 
-The [first indexed pass](https://github.com/dwrtz/clean/tree/c87769e9065207aea97a177616d6602dd9ef35c1/examples/blood/lab/target) cleared all 20 process workloads and missed two in bbench. We changed decimal suffix handling and packed the lengths of short rows with their text, then remeasured both entire suites. These changes concern cgrep. Both rounds used the same cjq executable.
+## Results across the three changes
 
-| bbench workload | First pass | Second pass |
-| --- | ---: | ---: |
-| `error_latency` | 1.948× | 5.938× |
-| `code` | 1.808× | 1.768× |
+Each pass ran every task. The first two commits retain their raw timing logs, including all missed thresholds. Each used a newly built cgrep and the same cjq executable.
 
-Two process medians missed the target on this pass, including `edge_lines` at 1.993× and parallel `compiler` at 1.393×. The same two queries cleared the target in the first process run. The bbench `code` search still missed it.
+| Indexed comparison | [Initial](https://github.com/dwrtz/clean/tree/c87769e9065207aea97a177616d6602dd9ef35c1/examples/blood/lab/target) | [Numeric suffixes](https://github.com/dwrtz/clean/tree/a0474b852795d89cc0be0e424bcf1044d359e0a6/examples/blood/lab/target) | Two-sided probes |
+| --- | ---: | ---: | ---: |
+| Process harness ≥2× | 20/20 | 18/20 | 19/20 |
+| bbench ≥2× | 10/12 | 11/12 | 11/12 |
+| Regular log, process harness | 2.028× | 2.954× | 1.934× |
+| Regular log, bbench | 2.971× | 3.083× | 1.713× |
+| Variable-width log, pipe | 2.712× | 1.993× | 2.910× |
+| Parallel pub fn, pipe | 2.253× | 1.393× | 2.786× |
+| Parallel pub fn, null | 1.808× | 1.768× | 2.230× |
+| Error latency count | 1.948× | 5.938× | 2.606× |
+
+The first change added the index, live watches and dense SIMD count path. The second exploited common numeric context and packed the lengths of short lines with the text. The third used digit probes on both sides of a gap for line output and changed how cgrep faults in the line-location table and transfers bulk output. These are separate runs on a shared VM. Comparing the ratios alone cannot isolate the effect of any individual change.
+
+The only repeat-query task that missed in either runner this time was the regular log regex. Its left-side posting lists were too large to give a speed advantage over scanning.
 
 ## Which comparison to use
 
@@ -32,59 +42,59 @@ Bold ratios missed 2×. The two Blood columns come from separate runs.
 
 | Workload | CLean ms | Blood ms | One-off | Indexed CLean ms | Blood ms¹ | Repeat |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `dependencies` | 17.07 | 56.26 | 3.297× | 8.14 | 51.70 | 6.354× |
-| `dev_names` | 14.76 | 23.19 | **1.570×** | 7.38 | 16.09 | 2.180× |
-| `arch_count` | 12.03 | 17.02 | **1.415×** | 8.51 | 19.01 | 2.234× |
-| `lib_count` | 12.56 | 18.85 | **1.501×** | 3.67 | 19.19 | 5.232× |
-| `edge_lines` | 25.91 | 75.19 | 2.902× | 60.76 | 121.10 | **1.993×** |
-| `dense_count` | 16.50 | 149.26 | 9.045× | 18.75 | 176.39 | 9.406× |
-| `error_count` | 16.69 | 16.92 | **1.013×** | 2.15 | 13.92 | 6.486× |
-| `big_packages` | 10.65 | 34.74 | 3.263× | 9.88 | 29.38 | 2.973× |
-| `package_fields` | 15.23 | 44.77 | 2.939× | 16.38 | 48.15 | 2.940× |
-| `sections` | 13.68 | 48.33 | 3.532× | 16.30 | 52.67 | 3.231× |
-| `slow_nodes` | 12.51 | 45.57 | 3.642× | 13.72 | 52.10 | 3.796× |
-| `sensor_fields` | 18.99 | 59.53 | 3.135× | 17.88 | 67.62 | 3.783× |
-| `log_regex` | 17.33 | 50.24 | 2.899× | 18.65 | 55.08 | 2.954× |
-| `array_filter` | 14.02 | 54.08 | 3.858× | 18.71 | 71.02 | 3.796× |
-| `log_count` | 15.54 | 41.38 | 2.663× | 22.27 | 51.55 | 2.314× |
-| `json_levels` | 15.23 | 55.70 | 3.657× | 21.40 | 77.95 | 3.643× |
-| `json_select` | 12.39 | 70.03 | 5.653× | 15.69 | 68.42 | 4.361× |
-| `tiny_files` | 29.06 | 41.50 | **1.428×** | 5.61 | 22.97 | 4.099× |
-| `compiler` | 54.49 | 66.42 | **1.219×** | 31.61 | 44.02 | **1.393×** |
-| `rare` | 39.63 | 54.44 | **1.374×** | 5.35 | 26.55 | 4.967× |
+| `dependencies` | 16.86 | 60.10 | 3.565× | 6.36 | 39.59 | 6.227× |
+| `dev_names` | 15.30 | 21.37 | **1.396×** | 8.69 | 18.35 | 2.111× |
+| `arch_count` | 11.58 | 17.08 | **1.475×** | 8.15 | 21.46 | 2.633× |
+| `lib_count` | 10.58 | 15.32 | **1.448×** | 2.17 | 18.02 | 8.293× |
+| `edge_lines` | 30.23 | 78.18 | 2.586× | 23.50 | 68.38 | 2.910× |
+| `dense_count` | 14.60 | 138.18 | 9.465× | 19.16 | 174.46 | 9.105× |
+| `error_count` | 12.14 | 14.08 | **1.159×** | 2.70 | 17.39 | 6.448× |
+| `big_packages` | 8.87 | 29.75 | 3.353× | 10.81 | 35.03 | 3.240× |
+| `package_fields` | 15.19 | 43.96 | 2.893× | 13.47 | 45.69 | 3.392× |
+| `sections` | 11.16 | 36.48 | 3.268× | 8.64 | 34.91 | 4.038× |
+| `slow_nodes` | 13.71 | 53.15 | 3.876× | 11.33 | 67.07 | 5.922× |
+| `sensor_fields` | 17.58 | 64.77 | 3.685× | 17.17 | 52.21 | 3.040× |
+| `log_regex` | 23.81 | 52.34 | 2.198× | 20.73 | 40.09 | **1.934×** |
+| `array_filter` | 14.19 | 55.19 | 3.890× | 14.98 | 67.53 | 4.506× |
+| `log_count` | 14.94 | 33.72 | 2.257× | 15.44 | 40.06 | 2.595× |
+| `json_levels` | 18.38 | 99.22 | 5.399× | 10.87 | 60.17 | 5.536× |
+| `json_select` | 15.10 | 76.79 | 5.084× | 14.60 | 87.49 | 5.994× |
+| `tiny_files` | 24.49 | 40.01 | **1.634×** | 6.72 | 25.69 | 3.824× |
+| `compiler` | 54.16 | 54.44 | **1.005×** | 20.84 | 58.07 | 2.786× |
+| `rare` | 39.03 | 53.14 | **1.361×** | 4.36 | 28.70 | 6.584× |
 
 ## Blood’s bbench
 
 | Workload | CLean ms | Blood ms | One-off | Indexed CLean ms | Blood ms¹ | Repeat |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `grep_regex` | 18.77 | 44.66 | 2.379× | 22.77 | 70.20 | 3.083× |
-| `jq_array` | 13.64 | 51.83 | 3.800× | 11.26 | 43.78 | 3.889× |
-| `jq_levels` | 15.12 | 47.88 | 3.167× | 12.74 | 52.12 | 4.091× |
-| `jq_select` | 15.26 | 58.09 | 3.808× | 17.28 | 65.31 | 3.779× |
-| `regex_count` | 11.39 | 27.68 | 2.430× | 12.46 | 29.39 | 2.358× |
-| `error_latency` | 12.12 | 20.96 | **1.728×** | 5.08 | 30.16 | 5.938× |
-| `literal` | 11.54 | 14.69 | **1.273×** | 3.02 | 21.82 | 7.217× |
-| `tree` | 20.90 | 35.77 | **1.712×** | 3.39 | 23.17 | 6.842× |
-| `compiler` | 80.18 | 75.68 | **0.944×** | 22.08 | 72.76 | 3.295× |
-| `code` | 39.28 | 46.68 | **1.188×** | 23.46 | 41.48 | **1.768×** |
-| `name` | 30.57 | 44.73 | **1.464×** | 12.75 | 37.65 | 2.954× |
-| `rare` | 39.92 | 46.64 | **1.168×** | 2.99 | 37.98 | 12.723× |
+| `grep_regex` | 27.21 | 72.56 | 2.667× | 36.63 | 62.74 | **1.713×** |
+| `jq_array` | 21.84 | 74.75 | 3.423× | 13.78 | 46.70 | 3.390× |
+| `jq_levels` | 28.08 | 105.13 | 3.744× | 15.12 | 57.34 | 3.791× |
+| `jq_select` | 29.03 | 96.44 | 3.321× | 16.02 | 88.63 | 5.534× |
+| `regex_count` | 13.43 | 30.32 | 2.257× | 15.31 | 42.04 | 2.746× |
+| `error_latency` | 23.96 | 37.72 | **1.574×** | 7.70 | 20.07 | 2.606× |
+| `literal` | 16.21 | 18.55 | **1.144×** | 3.56 | 14.87 | 4.182× |
+| `tree` | 35.64 | 47.21 | **1.325×** | 4.74 | 24.24 | 5.110× |
+| `compiler` | 81.06 | 89.43 | **1.103×** | 11.41 | 63.11 | 5.530× |
+| `code` | 63.29 | 76.77 | **1.213×** | 17.42 | 38.84 | 2.230× |
+| `name` | 44.69 | 60.21 | **1.347×** | 6.55 | 37.91 | 5.791× |
+| `rare` | 49.17 | 56.43 | **1.148×** | 2.51 | 33.76 | 13.441× |
 
 ¹ The repeated run enables Blood’s own grep cache. JSON commands are identical across modes. `compiler` in the process harness is parallel. The corresponding parallel bbench task is `code`. In bbench, `compiler` pins a single core.
 
-The [four-query uncached tree comparison](plain/pairs.csv) passed the existing promotion rule with a 1.094× overall wall-time gain, a 1.123× CPU gain and 56/96 paired wins. The [prior run](https://github.com/dwrtz/clean/tree/c87769e9065207aea97a177616d6602dd9ef35c1/examples/blood/lab/target) fell short with 52 wins. These small gains varied across runs.
+A separate [four-query check of uncached tree searches](plain/pairs.csv) compared against a179e3c. The advisory rule returned **KEEP** with a 1.006× overall wall-time ratio, 1.038× CPU ratio and 52/96 paired wins. This check measures changes relative to the previous CLean release. It uses a different threshold from the 2× Blood comparison. The compiler recipes stayed the same throughout.
 
 ## What it costs to repeat a search
 
-Cgrep took **13.06 s** to build five indexes totaling **1.19 GB**. Registering watches and validating both trees added **113.2 ms**. Blood built much smaller caches while executing its first searches. See [setup times](indexed/setup.csv) and [warmed directory cache sizes](indexed/warm.csv). Setup uses elapsed shell time through close, without a storage durability barrier. The steady-state ratios exclude this preparation for both tools.
+Cgrep took **10.93 s** to build five indexes totaling **1.19 GB**. Registering watches and validating both trees added **82.2 ms**. Blood built much smaller caches while executing its first searches. See [setup times](indexed/setup.csv) and [warmed directory cache sizes](indexed/warm.csv). Setup uses elapsed shell time through close, without a storage durability barrier. The steady-state ratios exclude this preparation for both tools.
 
 | Input | Build ms | Index MB | Example | Queries to recover setup vs warm Blood |
 | --- | ---: | ---: | --- | ---: |
-| Packages | 3172.3 | 235.6 | `lib_count` | 205 |
-| edge.log | 1754.2 | 228.5 | `error_count` | 150 |
-| log50m.txt | 2118.0 | 201.5 | `log_count` | 73 |
-| tree | 268.3 | 5.6 | `tiny_files` | 22 |
-| compiler | 5742.6 | 517.7 | `compiler` | 472 |
+| Packages | 2565.6 | 235.6 | `lib_count` | 162 |
+| edge.log | 1524.0 | 228.5 | `error_count` | 104 |
+| log50m.txt | 1191.8 | 201.5 | `log_count` | 49 |
+| tree | 108.3 | 5.6 | `tiny_files` | 11 |
+| compiler | 5540.1 | 517.7 | `compiler` | 152 |
 
 These estimates divide setup time by the saving per query in the process harness and round up. They charge the full shared watch setup to either tree, ignore Blood’s first-use overhead and assume a stable input and representative medians. An edit that invalidates the index resets that calculation. A one-off grep is generally cheaper without the index.
 
@@ -94,7 +104,7 @@ Ordinary cgrep still reads input directly. A runtime AVX-512BW check enables wid
 
 [The index builder](../../index.h) uses a counting sort over printable byte triples within each line. Each posting identifies a row and byte column. The common case occupies one word. An escape handles wide columns or large row numbers. Numbered directory searches also need the original lines. The builder packs those lines by a hash of the first six non-indent bytes, retaining a map to their original row numbers. This improves locality when many matches share a leading token. The second pass stores the common row length in the first byte of each packed record, with an escape to the line table for long rows. This saves a separate lookup for most hits. Indexing duplicates directory contents and can require several times the source size in disk space and temporary memory.
 
-The query planner intersects ordered lists with the offsets needed to cover the literal, starting with the smallest encoded list. A final overlapping triple covers the tail. The search counts each row once and requires a second literal to begin after the first one finishes on that row. Sparse literal prefixes can drive a native suffix check. Unselective or unsupported plans within the accepted pattern language use the byte scanner or a scan of the packed rows. For digit-ending triples in a single file, the builder also records up to four preceding bytes common to every occurrence and the minimum number of following digits. For example, if every `s=8` is preceded by `m` and followed by at least two digits, that list represents exactly the positions of `ms=8[0-9]{2}` after a one-byte shift. Otherwise the search checks the original rows. A vectorized count handles runs of short postings. Large tree outputs can transfer private pages into a pipe with `vmsplice`. The code unmaps submitted pages without reusing them, and falls back to `write` on other sinks.
+The query planner intersects ordered lists with the offsets needed to cover the literal, starting with the smallest encoded list. A final overlapping triple covers the tail. The search counts each row once and requires a second literal to begin after the first one finishes on that row. Sparse literal prefixes can drive a native suffix check. Unselective or unsupported plans within the accepted pattern language use the byte scanner or a scan of the packed rows. For digit-ending triples in a single file, the builder also records up to four preceding bytes common to every occurrence and the minimum number of following digits. For example, if every `s=8` is preceded by `m` and followed by at least two digits, that list represents exactly the positions of `ms=8[0-9]{2}` after a one-byte shift. Otherwise the search checks the original rows. When the left piece also has a restricted leading digit, the line-output path merges up to four candidate lists. It verifies the left piece against the input before committing the row. Two-sided decimal counts retain the original SIMD scan, which avoids gathering lines. A vectorized count handles runs of short postings. For a large set of candidate rows cgrep asks Linux to fault in the line-location table once. For large outputs it can request a pipe capacity of up to 1 MiB, subject to kernel limits. Timed commands still produce complete output to the same sink. Large mapped outputs can transfer private pages into a pipe with `vmsplice`. The code unmaps submitted pages without reusing them, and falls back to `write` on other sinks.
 
 [CLean's nine new Lean theorems](../../Index.lean) cover triple selection and bounds, key range and injectivity, literal reconstruction from exact postings, monotone cursors and the same-line pair rule. The implementation assumes the builder produced correct lists. The additional decimal context test is covered by differential tests. The binary format, filesystem semantics, notification handling, SIMD, memory mapping, output and GCC code generation are outside these proofs. [Differential tests](../../test-index.sh) exercise boundaries, long and repeated lines, unsupported cases, corrupted headers, mismatched inputs, stale indexes and invalidation across child processes.
 

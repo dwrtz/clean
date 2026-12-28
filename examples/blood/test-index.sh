@@ -145,6 +145,17 @@ printf 'TAGm ms=800\nTAGm ms=88\n9\nTAGm ms=8.0\nTAGm ms=901\nTAGm ms=8' >"$t/sh
 build "$t/short" "$t/short.idx"
 decimal "$numeric" 'TAGm.*ms=[89][0-9]' 'TAGm.*ms=[89]'
 
+# A digit-ending left triple is only a probe. An invalid prefix or a
+# disallowed low digit must not hide a later match on the same line.
+{
+    printf 'c-07 ms=812\nsvc-16 ms=811\nsvc-16 svc-15 ms=833\n'
+    printf 'svc-07 ms=090 ms=956\nms=811 svc-07\nsvc-19 ms=911\n'
+    printf 'svc-14 ms=833 svc-03 ms=958\nsvc-10ms=801\nsvc-01 ms=977'
+} >"$t/classes"
+build "$t/classes" "$t/classes.idx"
+decimal 'svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}' 'c-[1][04].*ms=[9][0-9]' \
+    'svc-[01][0-9].*ms=[89][0-9]{2}' 'svc-([0-1]0|09).*ms=[89][0-9]{2}'
+
 # Cross vector, page, refill and larger block boundaries. Include short
 # literals, unusual bytes, punctuation and the 96-byte eligibility edge.
 d="$t/with spaces"

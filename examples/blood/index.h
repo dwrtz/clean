@@ -588,11 +588,12 @@ struct ix_decimal {
     unsigned count;
 };
 
-static int ix_decimal_plan(const struct ix_view *v,const struct piece *p,struct ix_decimal *out) {
-    if ((p->form!=MS && p->form!=CLASSES) || p->literal<2 || p->literal>6 ||
+static int ix_decimal_plan(const struct ix_view *v,const struct piece *p,struct ix_decimal *out,int exact) {
+    if (p->form==LITERAL || (exact && p->form!=MS && p->form!=CLASSES) ||
+        p->literal<2 || p->literal>6 ||
         __builtin_popcount(p->digits[0])>4) return 0;
     unsigned before=(unsigned)p->literal-2;
-    for (size_t i=1;i<p->width-p->literal;++i) if (p->digits[i]!=1023) return 0;
+    if (exact) for (size_t i=1;i<p->width-p->literal;++i) if (p->digits[i]!=1023) return 0;
     for (unsigned d=0;d<10;++d) if (p->digits[0]&(1u<<d)) {
         unsigned char key[]={p->text[before],p->text[before+1],(unsigned char)('0'+d)};
         unsigned k=ix_key(key);
@@ -600,13 +601,36 @@ static int ix_decimal_plan(const struct ix_view *v,const struct piece *p,struct 
         uint32_t a=v->off[k],b=v->off[k+1];
         ix_require(a<=b && b<=v->h->postings);
         if (a==b) continue;
-        const struct ix_context *c=v->ctx+ix_slot(k,d);
-        if (!c->seen || c->common<before || c->digits<p->width-p->literal-1) return 0;
-        for (unsigned j=0;j<before;++j)
-            if (c->before[j]!=(unsigned char)p->text[before-1-j]) return 0;
+        if (exact) {
+            const struct ix_context *c=v->ctx+ix_slot(k,d);
+            if (!c->seen || c->common<before || c->digits<p->width-p->literal-1) return 0;
+            for (unsigned j=0;j<before;++j)
+                if (c->before[j]!=(unsigned char)p->text[before-1-j]) return 0;
+        }
         out->list[out->count++]=(struct ix_list){v->post+a,v->post+b,before,0};
     }
     return 1;
+}
+
+/* Merge digit-leading probes by row and byte instead of scanning the
+   input. The left side is only a necessary condition. Validate it at
+   the original position after the suffix has passed its exact test. */
+static uint64_t ix_probe_next(struct ix_decimal *d) {
+    uint64_t best=UINT64_MAX;
+    unsigned take=0;
+    for (unsigned i=0;i<d->count;++i) {
+        struct ix_list *l=d->list+i;
+        if (!l->key) {
+            do l->key=ix_pop(l); while ((uint32_t)l->key<l->shift);
+        }
+        if (l->key<best) {
+            best=l->key;
+            take=i;
+        }
+    }
+    if (best==UINT64_MAX) return best;
+    d->list[take].key=0;
+    return best-d->list[take].shift;
 }
 
 static int ix_decimal_hit(struct ix_decimal *d,uint64_t after) {
@@ -645,6 +669,14 @@ static void ix_flush(struct tree_worker *w) {
     char *p=w->output;
     size_t left=w->length;
     int splice_ok=left>=65536;
+    /* When handing off many pages, allow a pipe reader to drain larger
+       batches. Do not reduce an existing capacity or require resizing. */
+    if (left>=262144) {
+        int capacity=fcntl(STDOUT_FILENO,F_GETPIPE_SZ);
+        int desired=left<1048576 ? (int)left : 1048576;
+        if (capacity>0 && capacity<desired)
+            (void)fcntl(STDOUT_FILENO,F_SETPIPE_SZ,desired);
+    }
     while (left) {
         struct iovec io={p,left};
         ssize_t sent=splice_ok ? vmsplice(STDOUT_FILENO,&io,1,0) : write(STDOUT_FILENO,p,left);
@@ -708,27 +740,52 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
     struct ix_cursor a={0},b={0};
     int pair=s->left.width!=0;
     const struct piece *first=pair ? &s->left : &s->right;
-    if (!ix_plan(v,first,&a)) return 0;
+    struct ix_decimal left={0};
+    int probe=!ix_plan(v,first,&a);
+    /* Counts with two numeric predicates can use the fused scan without
+       gathering source rows. Reserve the two-list probes for line output. */
+    if (probe && (!pair || s->count_only || !ix_decimal_plan(v,first,&left,0))) return 0;
     if (s->count_only && !pair && !v->h->tree && a.count==1) {
         s->found=ix_distinct(a.list[0],v->h->rows);
         return 1;
     }
     int merge=pair && ix_plan(v,&s->right,&b);
     struct ix_decimal dec={0};
-    int numeric=pair && !merge && ix_decimal_plan(v,&s->right,&dec);
+    int numeric=pair && !merge && ix_decimal_plan(v,&s->right,&dec,1);
+    if (probe && !numeric) return 0;
     /* For a common prefix with a nonliteral suffix, prefer the fused
        scanner to visiting a substantial fraction of the original pages. */
     if (pair && !merge && !numeric && a.list->end-a.list->p>v->h->bytes/256) return 0;
+    struct tree_worker out={0};
+    if (probe) {
+        out.room=(size_t)v->h->bytes+1;
+        out.output=mmap(NULL,out.room,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+        if (out.output==MAP_FAILED) return 0;
+    }
+    /* If the smallest list has several positions per locator page on
+       average, fault in this compact directory in a single kernel call.
+       Text pages themselves stay demand-paged. */
+#ifdef MADV_POPULATE_READ
+    if (v->h->tree && w->plan->numbers && a.list->end-a.list->p>4096 &&
+        a.list->end-a.list->p>v->h->rows/256) {
+        long page=sysconf(_SC_PAGESIZE);
+        if (page>0) {
+            size_t back=(uintptr_t)v->loc%(size_t)page;
+            (void)madvise((unsigned char *)v->loc-back,
+                          back+(size_t)v->h->rows*sizeof *v->loc,MADV_POPULATE_READ);
+        }
+    }
+#endif
     uint32_t skip=0;
     uint64_t right=0;
     size_t file=0;
     for (;;) {
-        uint64_t pos=ix_next(&a);
+        uint64_t pos=probe ? ix_probe_next(&left) : ix_next(&a);
         if (pos==UINT64_MAX) break;
         uint32_t r=(uint32_t)(pos>>32),col=(uint32_t)pos;
         if (r<skip) continue;
         ix_require(r<v->h->rows);
-        skip=r+1;
+        if (!probe) skip=r+1;
         /* Each triple belongs to one row and together they cover the
            literal. Pure counts need no accesses to the row directory. */
         if (merge) {
@@ -736,7 +793,7 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
             if (right>>32!=r) continue;
         }
         if (numeric && !ix_decimal_hit(&dec,pos+first->width)) continue;
-        if (s->count_only && !v->h->tree && (!pair || merge || numeric)) {
+        if (!probe && s->count_only && !v->h->tree && (!pair || merge || numeric)) {
             ++s->found;
             continue;
         }
@@ -746,16 +803,26 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
             continue;
         }
         uint32_t start=v->row[r],end=v->row[r+1];
-        ix_require(start<end && end<=v->h->bytes && col<end-start &&
-                   first->width<=end-start-col);
+        ix_require(start<end && end<=v->h->bytes && col<end-start);
+        if (probe) {
+            if (first->width>end-start-col || !matches(first,v->data+start+col)) continue;
+            skip=r+1;
+        } else ix_require(first->width<=end-start-col);
         if (pair && !merge && !numeric &&
             !contains(&s->right,v->data+start+col+first->width,v->data+end)) continue;
         ++s->found;
-        if (!s->count_only) {
+        if (out.output) {
+            size_t n=end-start;
+            ix_require(n<out.room-out.length);
+            memcpy(out.output+out.length,v->data+start,n);
+            out.length+=n;
+            if (v->data[end-1]!='\n') out.output[out.length++]='\n';
+        } else if (!s->count_only) {
             if (fwrite_unlocked(v->data+start,1,end-start,stdout)!=end-start ||
                 (v->data[end-1]!='\n' && putchar_unlocked('\n')==EOF)) fail("stdout");
         }
     }
+    if (out.output) ix_flush(&out);
     return 1;
 }
 
