@@ -129,6 +129,34 @@ rm "$d/19/inner/leaf/reject"
 printf '*\n' > "$d/18/inner/.ignore"
 reject
 
+# The first wide directory can be under a narrow ancestor. Preserve
+# siblings, preexisting file jobs and repeated rows through the switch.
+# Long names ensure the inner directory spans multiple getdents batches.
+d=$t/wrapped
+mkdir -p "$d/src/fan" "$d/sibling"
+printf 'pub fn outer\n' >"$d/root"
+printf 'pub fn sibling\n' >"$d/sibling/one"
+printf 'pub fn nested\n' >"$d/src/one"
+(
+    cd "$d/src/fan"
+    seq 1 320 | awk '{printf "%04d-%060d\n",$1,0}' | xargs -n 64 mkdir
+    for entry in *; do printf 'pub fn repeated\npub fn repeated\n' >"$entry/item"; done
+    for entry in 0016-*; do
+        mkdir -p "$entry/sub/leaf"
+        printf 'pub fn deep' >"$entry/sub/leaf/deep"
+    done
+)
+check -n 'pub fn' "$d"
+check -c 'pub fn' "$d/"
+check -j1 -n 'pub fn' "$d"
+check --sort path -n 'pub fn' "$d"
+check --sort path -c 'pub fn' "$d"
+printf 'pub fn\000' >"$d/src/bad"
+reject
+rm "$d/src/bad"
+printf '*\n' >"$d/sibling/.ignore"
+reject
+
 # More directories than the queue can hold. With one owner the queue
 # fills and scanning must continue inline. Check both full and short
 # probe blocks around every 8 KiB span.

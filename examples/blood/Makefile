@@ -14,7 +14,7 @@ TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
         train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
-        equivalence trace-predicates prove-access replay-native compare-groups replay-groups
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -66,6 +66,16 @@ compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 
 build/counts build/read build/controls build/groups: build/%: lab/%.c lab/command.h | build
 	$(HOST_CC) $(CFLAGS) $< -o $@
+
+compare-walk: compare-plain
+	sh lab/walk.sh
+
+replay-walk: build/measure build/tune-replay
+	awk '{n[$$2]++} END {split("cpu.csv pairs.csv binaries.sha256 mixed.csv plan-before.csv plan-after.csv",f); \
+	     for (i in f) if (n[f[i]]!=1) exit 1}' lab/walk/manifest.sha256
+	sh lab/threshold.sh lab/walk
+	sh lab/replay-tree.sh lab/walk
+	build/measure --report-mixed <lab/walk/mixed.csv
 
 compare-groups: target-tools build/groups
 	sh lab/groups.sh
@@ -130,7 +140,11 @@ build/generate: corpus.c | build
 corpus: build/generate
 	sh corpus.sh
 
-check: all corpus
+build/test-walk: test-walk.c tree.h | build
+	$(HOST_CC) $(CFLAGS) $< -pthread -o $@
+
+check: all corpus build/test-walk
+	./build/test-walk
 	sh test-grep.sh ./build/cgrep
 	sh test-jq.sh ./build/cjq
 	sh test-tree.sh ./build/cgrep

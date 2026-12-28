@@ -71,4 +71,48 @@ theorem rank (before blockPrefix : List UInt8) (line : Nat) :
       (line + before.count 10) + blockPrefix.count 10 := by
   rw [List.count_append, Nat.add_assoc]
 
+/-- The live record and its name are inside this getdents64 batch.
+    Following the record advances the cursor and cannot skip past EOF. -/
+theorem directoryRecord (pos bytes header size lane : Nat)
+    (within : pos ≤ bytes) (complete : size ≤ bytes - pos)
+    (name : header < size) (live : lane < size - header) :
+    pos + header + lane < bytes ∧ pos < pos + size ∧ pos + size ≤ bytes := by
+  omega
+
+/-- Insertion moves one slot at a time, within the bounded prefix. -/
+theorem moveJob (i j count cap : Nat) (openSlot : i < min count cap)
+    (active : 0 < j) (left : j ≤ i) :
+    j - 1 < j ∧ j < count ∧ j < cap := by omega
+
+/-- Insert into the descending prefix. The model is insensitive to the
+    scheduling hint, including zero for an unavailable link count. -/
+def place {α : Type} (weight : α → Nat) (job : α) : List α → List α
+  | [] => [job]
+  | x :: xs => if weight job ≥ weight x then job :: x :: xs
+               else x :: place weight job xs
+
+theorem placePerm {α : Type} (weight : α → Nat) (job : α) (xs : List α) :
+    (place weight job xs).Perm (job :: xs) := by
+  induction xs with
+  | nil => exact .refl _
+  | cons x xs ih =>
+    rw [place]
+    split
+    · exact .refl _
+    · exact (ih.cons x).trans (.swap job x xs)
+
+/-- Reordering a bounded prefix preserves the result multiset for
+    independent jobs, even when different jobs emit identical rows. -/
+theorem schedule {α β : Type} (weight : α → Nat) (rows : α → List β)
+    (cap : Nat) (jobs : List α) :
+    (((jobs.take cap).foldr (place weight) [] ++ jobs.drop cap).flatMap rows).Perm
+      (jobs.flatMap rows) := by
+  have h (xs : List α) : (xs.foldr (place weight) []).Perm xs := by
+    induction xs with
+    | nil => exact .refl _
+    | cons x xs ih => exact (placePerm weight x _).trans (ih.cons x)
+  have p := (h (jobs.take cap)).append_right (jobs.drop cap)
+  rw [List.take_append_drop] at p
+  exact p.flatMap_right rows
+
 end CLean.Tree

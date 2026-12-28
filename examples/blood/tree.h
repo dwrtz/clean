@@ -14,6 +14,7 @@
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,7 +46,7 @@ struct tree_plan {
     int dirs[TREE_DIRS],ndirs;
     const char *pattern;
     size_t width;
-    int numbers,text,split,shallow;
+    int numbers,text,split,shallow,discover;
     atomic_size_t next;
     struct tree_pending *pending;
 };
@@ -62,26 +63,57 @@ struct tree_worker {
 
 static int tree_read(struct tree_worker *w,struct tree_file *file);
 
+/* A Linux directory record has a variable-length, NUL-terminated name.
+   Check the extent before accessing it or advancing to the next header. */
+static inline const struct dirent64 *tree_entry(const char *at,size_t remaining) {
+    const struct dirent64 *d=(const void *)at;
+    if (remaining<=offsetof(struct dirent64,d_name) ||
+        d->d_reclen<=offsetof(struct dirent64,d_name) ||
+        d->d_reclen>remaining || d->d_reclen%_Alignof(struct dirent64)) return NULL;
+    return d;
+}
+
 /* The main thread collects work. Workers descend assigned subtrees and
    scan files immediately, using the containing directory for openat. */
 static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *prefix,size_t len,int fd) {
-    DIR *dir=fdopendir(fd);
-    if (!dir) { close(fd); return -1; }
-    /* For wide, unsorted searches, assign whole subtrees to workers. A flat
-       or narrow root still uses the shared file list for load balancing. */
-    if (!w && p->split) {
-        int count=0;
-        struct dirent *probe;
-        while (count<TREE_WIDE && (probe=readdir(dir)))
-            if (probe->d_type==DT_DIR && probe->d_name[0]!='.') ++count;
-        p->split=count>=TREE_WIDE;
-        rewinddir(dir);
-    }
-    int base=AT_FDCWD,ok=0;
+    /* Each level keeps its batch until recursive children return. Inspect
+       the first batch for fanout without rewinding or reading it twice. */
+    enum { DIRECTORY_BYTES=16384 };
+    char *buf=malloc(DIRECTORY_BYTES);
+    if (!buf) { close(fd); return -1; }
+    int base=AT_FDCWD,ok=0,probe=p->discover && !p->split;
+    size_t pos=0,end=0;
     for (;;) {
-        errno=0;
-        struct dirent *ent=readdir(dir);
-        if (!ent) { ok=errno==0; break; }
+        if (pos==end) {
+            ssize_t got=getdents64(fd,buf,DIRECTORY_BYTES);
+            if (got<=0) {
+                if (got<0 && errno==EINTR) continue;
+                ok=got==0;
+                break;
+            }
+            end=(size_t)got;
+            pos=0;
+            if (probe) {
+                int dirs=0;
+                for (size_t at=0;at<end && dirs<TREE_WIDE;) {
+                    const struct dirent64 *d=tree_entry(buf+at,end-at);
+                    if (!d) goto finish;
+                    if (d->d_type==DT_DIR && d->d_name[0]!='.') ++dirs;
+                    at+=d->d_reclen;
+                }
+                /* Once a wide directory is found, all later entries,
+                   including siblings in ancestor frames, become jobs.
+                   Already collected regular files remain valid jobs. */
+                if (dirs>=TREE_WIDE) p->split=1;
+                probe=0;
+            }
+        }
+        const struct dirent64 *ent=tree_entry(buf+pos,end-pos);
+        if (!ent) break;
+        size_t space=ent->d_reclen - offsetof(struct dirent64,d_name);
+        size_t n=strnlen(ent->d_name,space);
+        if (!n || n==space) break;
+        pos+=ent->d_reclen;
         const char *name=ent->d_name;
         if (*name=='.') {
             if (!strcmp(name,".git") || !strcmp(name,".gitignore") ||
@@ -95,7 +127,7 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
             type=IFTODT(st.st_mode);
         }
         if (type!=DT_DIR && type!=DT_REG) continue;
-        size_t start=len+(prefix[len-1]!='/'),n=strlen(name);
+        size_t start=len+(prefix[len-1]!='/');
         if (start+n>=PATH_MAX) break;
         /* Each worker reuses a single path while descending. Children
            overwrite only bytes beyond the parent prefix and never retain it. */
@@ -145,7 +177,9 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
         const char *leaf=base==AT_FDCWD ? path : path+start;
         p->files[p->count++]=(struct tree_file){path,leaf,base,type==DT_DIR,0};
     }
-    if (closedir(dir)) ok=0;
+finish:
+    free(buf);
+    if (syscall(SYS_close,fd)) ok=0;
     return ok ? 0 : -1;
 }
 
@@ -481,6 +515,30 @@ static int tree_transfer(const struct tree_worker *w) {
     return 0;
 }
 
+/* On filesystems with ordinary Unix link counts, directories with
+   many child directories tend to have more work. Start those first.
+   Hints never suppress a visit or affect sorted, single-worker or
+   index walks. Bound metadata requests even for enormous roots. */
+static void tree_prioritize(struct tree_plan *p) {
+    nlink_t weight[TREE_DIRS];
+    size_t n=p->count<TREE_DIRS ? p->count : TREE_DIRS;
+    for (size_t i=0;i<n;++i) {
+        struct tree_file job=p->files[i];
+        struct stat st;
+        nlink_t links=0;
+        if (job.directory && !fstatat(job.dir,job.name,&st,AT_SYMLINK_NOFOLLOW))
+            links=st.st_nlink;
+        size_t j=i;
+        while (j && weight[j-1]<links) {
+            p->files[j]=p->files[j-1];
+            weight[j]=weight[j-1];
+            --j;
+        }
+        p->files[j]=job;
+        weight[j]=links;
+    }
+}
+
 static int tree_process(struct tree_plan *p,int single,int sort) {
     /* On x86-64 these workers fit a cache line each. Keep frequently
        updated output cursors off their neighbors' cache lines. */
@@ -490,7 +548,10 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     cpu_set_t cpus;
     if (!single && !sched_getaffinity(0,sizeof cpus,&cpus)) jobs=CPU_COUNT(&cpus);
     struct tree_pending pending={.lock=PTHREAD_MUTEX_INITIALIZER};
-    if (p->split && p->numbers && jobs>1) p->pending=&pending;
+    if (p->split && p->numbers && jobs>1) {
+        tree_prioritize(p);
+        p->pending=&pending;
+    }
     int active=1;
     size_t batch=p->split ? 1 : TREE_BATCH;
     while (active<jobs && active<TREE_THREADS && (size_t)active*batch<p->count) {
@@ -560,11 +621,12 @@ static int tree_search(int argc,char **argv) {
     if (!len || len>=PATH_MAX || root[0]=='-') return -1;
     int fd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return -1;
-    /* Wide roots parallelize traversal and scanning together. Flat and
-       narrow roots still balance mixed file sizes from the file list. */
-    p.split=!sort;
+    /* Only unsorted parallel walks may switch from collecting files
+       to distributing whole directories. */
+    p.discover=!single && !sort;
+    p.split=single && !sort;
     /* With one worker and no ordering requirement, consume files as
-       readdir yields them. The worker stages all output until traversal
+       they arrive. The worker stages all output until traversal
        succeeds, just as in the parallel subtree path. */
     if (single && p.split) {
         char scratch[PATH_MAX];
