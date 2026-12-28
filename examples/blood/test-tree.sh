@@ -80,9 +80,11 @@ check -n 'pub fn' "$r/"
 # Ignore files and binary autodetection are outside the plain-tree subset.
 # A fallback must not duplicate output already matched in another file.
 reject() {
-    rc=0
-    "$tool" --strict-fast -n 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
-    test "$rc" = 2 && test ! -s "$t/actual" || exit 1
+    for args in '-n' '-j1 -n' '-j1 -c'; do
+        rc=0
+        "$tool" --strict-fast $args 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
+        test "$rc" = 2 && test ! -s "$t/actual" || exit 1
+    done
 }
 # A NUL after the final match must still force fallback. Cover the SIMD
 # block, the unchecked suffix and a file shorter than the literal.

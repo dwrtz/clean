@@ -434,6 +434,87 @@ static enum direction choose_scan(const struct search *s, const unsigned char *p
     return last > 2 * first + 4 ? LEFT_FIRST : RIGHT_FIRST;
 }
 
+/* Interleave independent regions on ONE CPU. Prefetch two 256-byte
+   groups ahead in each region to overlap unrelated cache misses.
+   Cut only after LF. A missing cut declines the plan before scanning.
+   Each probe is a literal, so its second byte needs no digit folding. */
+__attribute__((target("avx512f,avx512bw")))
+static int interleave(struct search *s, const unsigned char *base, size_t n,
+                      const struct filter *f, size_t width) {
+    enum { REGIONS = 16, GROUP = 256, AHEAD = 512 };
+    const unsigned char *begin[REGIONS], *start = base;
+    struct search part[REGIONS];
+    unsigned char carry[REGIONS] = {0};
+    size_t common = n;
+    for (unsigned j = 0; j < REGIONS; ++j) {
+        const unsigned char *end = base + n;
+        if (j + 1 < REGIONS) {
+            const unsigned char *lf = memchr(base + (j+1)*(n/REGIONS), '\n', 4096);
+            if (!lf) return 0;
+            end = lf + 1;
+        }
+        size_t len = (size_t)(end - start);
+        if (len < width) return 0;
+        size_t legal = len - width + 1;
+        if (legal < common) common = legal;
+        part[j] = *s;
+        part[j].found = 0;
+        begin[j] = part[j].seen = part[j].line = part[j].unchecked = start;
+        part[j].end = end;
+        start = end;
+    }
+
+    const __m512i a = _mm512_broadcast_i64x4(f->first);
+    const __m512i b = _mm512_broadcast_i64x4(f->other);
+    const int triple = !s->left.width && width == 3;
+    size_t i = 0;
+    for (; i + GROUP <= common; i += GROUP) {
+        for (unsigned j = 0; j < REGIONS; ++j) {
+            const unsigned char *p = begin[j] + i;
+#pragma GCC unroll 4
+            for (unsigned k = 0; k < GROUP; k += 64) {
+                if (i + GROUP + AHEAD <= common) __builtin_prefetch(p + k + AHEAD);
+                if (triple) {
+                    /* Exact three-byte starts. A pending match belongs to
+                       this region even across a rotation of the scan. */
+                    __m512i x = _mm512_loadu_si512(p+k);
+                    uint64_t nl = _mm512_cmpeq_epi8_mask(x, _mm512_set1_epi8('\n'));
+                    uint64_t hits = _mm512_cmpeq_epi8_mask(x, a);
+                    for (unsigned d = 1; d < 3; ++d)
+                        hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k+d),
+                                                      _mm512_set1_epi8(s->right.text[d]));
+                    unsigned long long diff;
+                    carry[j] = _subborrow_u64(carry[j], nl, hits, &diff);
+                    part[j].found += __builtin_popcountll(nl & ~diff);
+                } else {
+                    uint64_t hits = _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k), a);
+                    hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k+f->offset), b);
+                    if (hits) visit(&part[j], p+k, hits);
+                }
+            }
+        }
+    }
+    /* Different cut positions leave different numbers of legal starts. */
+    for (unsigned j = 0; j < REGIONS; ++j) {
+        struct search *t = part + j;
+        const unsigned char *p = begin[j] + i;
+        size_t left = (size_t)(t->end - p) + 1 - width;
+        if (carry[j]) {
+            ++t->found;
+            const unsigned char *nl = memchr(p, '\n', (size_t)(t->end - p));
+            t->seen = nl ? nl + 1 : t->end;
+        }
+        while (left >= 64) {
+            visit(t, p, probes(f, p));
+            left -= 64;
+            p += 64;
+        }
+        for (size_t k = 0; k < left; ++k) candidate(t, p + k);
+        s->found += t->found;
+    }
+    return 1;
+}
+
 static void scan(struct search *s, const unsigned char *p, size_t length) {
     if (length < s->right.width || length - s->right.width < s->left.width) return;
     enum direction plan = s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST;
@@ -449,6 +530,12 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     s->line = s->seen = s->unchecked = p;
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
+    if (CGREP_PLAN == 3 && s->count_only && (!s->left.width || s->forward) &&
+        probe->form == LITERAL && (width == 3 || width >= 5) && width <= 64 &&
+        length >= 8*1024*1024 && __builtin_cpu_supports("avx512bw")) {
+        const struct filter f = select_filter(probe, p, left);
+        if (interleave(s, p, length, &f, width)) return;
+    }
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
         if (__builtin_cpu_supports("avx512bw")) count_short_wide(s, p, left);
         else count_short(s, p, left, 0);

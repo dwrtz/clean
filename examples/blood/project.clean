@@ -14,7 +14,7 @@ audit
 
 module Count.lean
 append Count.lean
-require CLean.Count block word append pair eligible aligned window regions
+require CLean.Count block word append pair eligible aligned window regions interleave rotate
 audit
 
 module Tree.lean

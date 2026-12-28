@@ -13,7 +13,8 @@ NATIVE := cgrep.c tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
+        equivalence trace-predicates prove-access replay-native
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -68,6 +69,22 @@ build/counts build/read build/controls: build/%: lab/%.c lab/command.h | build
 
 diagnose-plain: target-tools build/counts build/read build/controls
 	sh lab/diagnose.sh
+
+equivalence: all build/tune-loop train
+	sh lab/equivalence.sh
+
+trace-predicates: all independent corpus build/measure
+	sh compiler.sh
+	sh lab/trace.sh
+
+prove-access: $(CLEAN) independent corpus
+	sh lab/access.sh
+
+replay-native: build/measure build/tune-replay
+	sh lab/replay-tree.sh lab/native
+	sh lab/replay-native.sh lab/direct lab/native/previous
+	sh lab/replay-native.sh lab/native lab/native
+	LC_ALL=C awk -f lab/diagnose.awk lab/native/read.csv lab/native/counts.csv lab/native/controls.csv
 
 replay-direct: build/measure build/tune-replay
 	sh lab/threshold.sh lab/direct

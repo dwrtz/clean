@@ -160,4 +160,24 @@ theorem regions {α : Type} (hit : α → Bool) (chunks : List (List α)) :
     rw [List.flatten_cons, List.filter_append, List.length_append, ih,
         List.map_cons, List.sum_cons]
 
+/-- Every interleaved region contributes at least the common prefix of
+    legal starts. Its shifted loads fit, and the two-group lookahead
+    is valid when enabled. The remaining starts form exactly the tail. -/
+theorem interleave (len width common pos lane shift : Nat)
+    (positive : 0 < width) (fits : width ≤ len)
+    (shortest : common ≤ len - width + 1) (group : pos + 256 ≤ common)
+    (index : lane < 256) (within : shift < width) :
+    pos + lane + shift < len ∧ pos + lane + width ≤ len ∧
+    (pos + 256 + 512 ≤ common → pos + lane + 512 < len) ∧
+    pos + 256 + (len - (pos + 256) + 1 - width) = len - width + 1 := by omega
+
+/-- Rotating between two regions cannot mix their pending line flags.
+    Completing each region with its own flag gives the serial total. -/
+theorem rotate (a b c d : List Mark) :
+    (scan false (a ++ c)).1 + (scan false (b ++ d)).1 =
+      (scan false a).1 + (scan false b).1 +
+      (scan (scan false a).2 c).1 + (scan (scan false b).2 d).1 := by
+  rw [append, append]
+  omega
+
 end CLean.Count

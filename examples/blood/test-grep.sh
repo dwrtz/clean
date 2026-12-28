@@ -161,6 +161,30 @@ printf 'abc%8388608sabc' '' >"$t/groups"
 check -c abc "$t/groups"
 check -c 'abc.*abc' "$t/groups"
 
+# Sixteen direct-scan regions with different LF offsets and uneven
+# tails. Start matches just before block ends, repeat them across a
+# rotation, and keep a pending hit in the final unterminated line.
+awk 'BEGIN {
+    for (i=0; i<16; ++i) {
+        w=524288
+        start=(i==0 ? 0 : (i%2 ? 1 : 4096))
+        end=(i==15 ? 0 : (i%2 ? 4096 : 1))
+        a=sprintf("%*sabcabc%256sabc\n", 253+i, "", "")
+        b="abcde suffix\nxyxyabcde\n"
+        for(j=0;j<10;++j) b=b "last\n"
+        rest=w+end-start-length(a)-length(b)
+        printf "%s%s",a,b
+        if(i==15) printf "abc%*s",rest-3,"abcde last abc"
+        else if(i==14) printf "abc%*s\nabc\n",rest-8,"abcde last abc"
+        else printf "%*s\n",rest-1,"abcde last abc"
+    }
+}' >"$t/rotation"
+test "$(wc -c <"$t/rotation")" = 8388608
+for pattern in abc abcde 'abc.*last' 'abcde.*last' absent; do
+    check -j1 -c "$pattern" "$t/rotation"
+done
+check -j1 -c 'abc' "$t/groups"
+
 if test -r build/corpus/log50m.txt; then
     check -j1 "$service" build/corpus/log50m.txt
     for pattern in "$service" "$error" ERROR; do

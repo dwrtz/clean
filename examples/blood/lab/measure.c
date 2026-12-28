@@ -138,6 +138,19 @@ static void report(void) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1],"--report")) { report(); return 0; }
     set_cpu();
+    /* Untimed differential check. Keep workload definitions and output
+       normalization identical to the process benchmark. */
+    if (argc == 4 && !strcmp(argv[1], "--check")) {
+        for (int i = 0; i < NTASKS; ++i) {
+            const struct workload *w = tasks+i;
+            size_t n = run(w, AFTER, reference).bytes;
+            require(n > 0, "missing release output");
+            fprintf(stderr, "process,%s,", w->id);
+            struct observation test = execute(w, argv[2 + (w->kind == JQ)], 1, observed);
+            require(test.bytes == n && !memcmp(reference, observed, n), w->id);
+        }
+        return 0;
+    }
     if (argc >= 3 && !strcmp(argv[1],"--index-dir")) {
         index_dir = argv[2];
         const char *cache = getenv("BGREP_CACHE_DIR");

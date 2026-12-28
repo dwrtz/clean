@@ -560,7 +560,22 @@ static int tree_search(int argc,char **argv) {
     if (fd<0) return -1;
     /* Wide roots parallelize traversal and scanning together. Flat and
        narrow roots still balance mixed file sizes from the file list. */
-    p.split=!single && !sort;
+    p.split=!sort;
+    /* With one worker and no ordering requirement, consume files as
+       readdir yields them. The worker stages all output until traversal
+       succeeds, just as in the parallel subtree path. */
+    if (single && p.split) {
+        char scratch[PATH_MAX];
+        struct tree_worker w={.plan=&p,.scratch=scratch};
+        int rc=tree_collect(&p,&w,root,len,fd);
+        free(w.data);
+        if (!rc) {
+            rc=w.length ? (tree_transfer(&w) ? 2 : 0) : 1;
+            if (fflush(stdout) || ferror(stdout)) rc=2;
+        }
+        if (w.room && munmap(w.output,w.room)) rc=2;
+        return rc;
+    }
     int rc=tree_collect(&p,NULL,root,len,fd);
     if (!rc) {
         if (sort && p.numbers && p.count) qsort(p.files,p.count,sizeof *p.files,tree_order);
