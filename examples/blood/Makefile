@@ -53,7 +53,7 @@ check-tree: check build/tune-loop
 	sh tune/check-tree.sh
 
 replay-tree: build/tune-replay build/measure
-	sh lab/replay-tree.sh lab/trees/workers
+	sh lab/replay-tree.sh lab/trees/workers lab/trees/aligned
 
 compare-tuned: independent corpus rivals build/measure
 	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }

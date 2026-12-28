@@ -25,6 +25,11 @@ theorem block (n pos width lane : Nat) (wide : 0 < width) (valid : width ≤ n)
     (live : pos + 64 ≤ n - width + 1) (localLane : lane < 64) :
     pos + lane < n ∧ pos + lane + (width - 1) < n ∧ pos + 64 ≤ n := by omega
 
+/-- Every byte of each 32-byte newline probe is in the live gap. -/
+theorem lines (pos n probe lane : Nat) (live : pos + 128 ≤ n)
+    (index : probe < 4) (byte : lane < 32) :
+    pos + 32 * probe + lane < n := by omega
+
 /-- Moving the incomplete suffix leaves room for another read and keeps
     the source and destination wholly inside the worker's allocation. -/
 theorem refill (used cut capacity lane : Nat) (full : used = capacity)

@@ -14,6 +14,10 @@ Set `PIN_CPU` to an allowed CPU if 2 is unavailable. The historical run needs [6
 
 On success, `build/tuned/cgrep` and `build/tuned/cjq` point to the selected pair. Each tool independently keeps the incumbent when its challenger falls short. The symlink changes only after both decisions. A failed run leaves the prior installation intact. Each run has a fresh directory under `build/loop.*`, including the executables, reference output and a results directory. To audit a local run, use `make build/tune-replay && sh tune/replay.sh build/tuned/../results`. The search never rewrites tracked files. Run one search at a time in a checkout. [defaults](defaults) specifies the recipes used by ordinary builds.
 
+## Agent-directed changes
+
+An agent can also change the implementation itself and check the result against saved binaries. See the [directory search experiment](../lab/trees/README.md) for the later cgrep changes and the `make check-tree` command. It applies the same promotion rule to four recursive queries. The original two searches below were run before that change, at [bff546c](https://github.com/dwrtz/clean/commit/bff546cc6798f206e3bce5b2a31d96b59ee6d306).
+
 ## Two search runs
 
 Both started from the exact binaries of the previous release, rebuilt on a shared Linux Xeon Platinum 8370C with GCC 14.2.0. These are complete CLI measurements on warm file data. A 1.174× speedup means about 14.8% less time for the same work.

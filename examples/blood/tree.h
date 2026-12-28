@@ -130,15 +130,25 @@ static int tree_order(const void *left,const void *right) {
     return *a-*b;
 }
 
-/* Count newlines only across gaps leading to a matching line. */
+/* Count gaps before matching lines or a chunk boundary. Issue four
+   independent comparisons at a time for long gaps. */
 static size_t tree_newlines(const unsigned char *s,size_t n) {
     size_t count=0;
     const __m256i nl=_mm256_set1_epi8('\n');
+    while (n>=128) {
+#pragma GCC unroll 4
+        for (size_t i=0;i<128;i+=32) {
+            __m256i v=_mm256_loadu_si256((const __m256i_u *)(s+i));
+            count+=__builtin_popcount((unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(v,nl)));
+        }
+        n-=128;
+        s+=128;
+    }
     while (n>=32) {
         __m256i v=_mm256_loadu_si256((const __m256i_u *)s);
         count+=__builtin_popcount((unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(v,nl)));
-        s+=32;
         n-=32;
+        s+=32;
     }
     while (n--) count+=*s++=='\n';
     return count;
@@ -258,7 +268,7 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
         if (used==w->capacity) {
             if (used>PTRDIFF_MAX/2) { close(fd); return -1; }
             size_t cap=used ? 2*used : TREE_CHUNK;
-            unsigned char *next=realloc(w->data,cap);
+            unsigned char *next=w->data ? realloc(w->data,cap) : aligned_alloc(64,cap);
             if (!next) { close(fd); return -1; }
             w->capacity=cap;
             w->data=next;
@@ -314,7 +324,9 @@ static void *tree_run(void *arg) {
 }
 
 static int tree_process(struct tree_plan *p,int single,int sort) {
-    struct tree_worker worker[TREE_THREADS]={0};
+    /* On x86-64 these workers fit a cache line each. Keep frequently
+       updated output cursors off their neighbors' cache lines. */
+    _Alignas(64) struct tree_worker worker[TREE_THREADS]={0};
     pthread_t threads[TREE_THREADS];
     int jobs=1;
     cpu_set_t cpus;

@@ -19,7 +19,7 @@ audit
 
 module Tree.lean
 append Tree.lean
-require CLean.Tree zeroLane zeroBlock block refill resume
+require CLean.Tree zeroLane zeroBlock block lines refill resume
 audit
 
 module Tuning.lean

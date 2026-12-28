@@ -2,7 +2,15 @@
 
 Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and filter tasks. They compile the pattern or query from the command line on each invocation. Neither tool uses a saved index, a corpus identifier or precomputed answers. These are specialized command-line tools. Both accept a range of inputs within the profiles below.
 
-## Automatic optimization
+## Agent-directed directory optimization
+
+[The follow-up directory experiment](lab/trees/README.md) changed cgrep's scanning and work distribution. With the same 20-workload process harness and source-built Blood, the aligned build recorded 20 lower medians and won 300/320 paired rounds. The geometric mean speedup was 2.45×. The narrowest margin, 0.8% on parallel `pub fn`, was within the observed variation. Five of the seven independent single-file grep workloads had higher medians than the preceding cgrep release.
+
+Blood’s own runner also recorded lower medians on all twelve workloads. It classified nine as faster and three as inconclusive. The two suites overlap.
+
+Run `make -C examples/blood replay-tree` to check both rounds, including Blood’s separate benchmark runner. [Reproduction steps](lab/trees/README.md#reproduction) show how to compare an agent's changes with saved executables on new queries.
+
+## Automatic optimization at bff546c
 
 [The tuning experiment](tune/README.md) searches C implementations and GCC settings. It checks strict-mode outputs against ripgrep and jq and uses a CLean-verified rule to choose between a finalist and the incumbent on separate workloads.
 

@@ -4,6 +4,7 @@ BEGIN { FS=","; middle=diagnostic ? 24 : 8 }
 NR==1 { next }
 {
     if ($1!=last) { name[++count]=$1; last=$1 }
+    if (!diagnostic && ($4=="blood" || $4=="after")) paired[$1,$2,$4]=$5+0
     k=$1 SUBSEP $4
     j=++n[k]
     while (j>1 && t[k,j-1]>$5+0) { t[k,j]=t[k,j-1]; j-- }
@@ -13,19 +14,20 @@ function med(id,tool, k) {
     k=id SUBSEP tool
     return (t[k,middle]+t[k,middle+1])/2
 }
-function group(label,lo,hi, i,id,r,a,b,c,w,bloodWins) {
+function group(label,lo,hi, i,id,r,a,b,c,w,bloodWins,j,pairWins) {
     for (i=lo;i<=hi;i++) {
         id=name[i]
         r=med(id,"before") / med(id,"after")
         w+=r>1
         a+=log(r)
         bloodWins+=med(id,"blood")>med(id,"after")
+        for (j=0;j<16;j++) pairWins+=paired[id,j,"blood"]>paired[id,j,"after"]
         b+=log(med(id,"blood") / med(id,"after"))
         c+=log(med(id,"reference") / med(id,"after"))
     }
     r=hi-lo+1
-    printf "%-16s %2d/%d improved  vs previous %.2fx  vs Blood %.2fx (%d/%d faster)  vs rg/jq %.2fx\n",
-           label,w,r,exp(a/r),exp(b/r),bloodWins,r,exp(c/r)
+    printf "%-16s %2d/%d improved  vs previous %.2fx  vs Blood %.2fx (%d/%d medians, %d/%d pairs)  vs rg/jq %.2fx\n",
+           label,w,r,exp(a/r),exp(b/r),bloodWins,r,pairWins,r*16,exp(c/r)
 }
 END {
     if (diagnostic) {
