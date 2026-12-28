@@ -3,3 +3,4 @@ toolchain/** -text
 examples/map/** -text
 examples/audio/** -text
 examples/sqlite/** -text
+examples/blood/** -text

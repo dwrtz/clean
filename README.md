@@ -54,6 +54,7 @@ For instruction-level checking on x86-64 Linux, `./build/clean bootstrap --machi
 | [Toolchain](toolchain/README.md) | Supported C syntax, self-hosting and proof boundaries | `make self-test` |
 | [Audio](examples/audio/README.md) | Multicore 48 kHz to 44.1 kHz conversion with independent clocks and a jitter buffer | `make audio-demo` |
 | [SQLite](examples/sqlite/README.md) | Prove and tune SIMD implementations of `length(TEXT)` in the SQLite amalgamation | `make -C examples/sqlite -j2 demo` |
+| [Grep and jq](examples/blood/README.md) | Verify and time SIMD log search and JSON filtering against Blood, ripgrep and jq | `make -C examples/blood check` |
 | [Channel](examples/channel/README.md) | C11 ring buffer with verified guards and wraparound addressing | `make project-test` |
 | [Concurrent map](examples/map/README.md) | Incremental resizing and reader-safe reclamation | `make demo` |
 
@@ -63,7 +64,7 @@ Run `make -j4 check-isolated` for a fresh build and the full suite with a restri
 
 CLean validates scalar translations against an independent Lean parser. For counted loops it proves access bounds, final values and preservation of untouched cells. Callers must supply valid spans and respect the declared bounds. The self-verification project checks the [parser](toolchain/NativeParse.md) and [emitter](toolchain/Visitor.md) models by replaying the actual scalar source through them. The resulting token markers, syntax tree, C, Lean and certificate term must agree with the independent translation.
 
-The SQLite, audio and map examples use the same public verifier as other projects. Their recipes choose the proofs and pinned inputs. Their native test harnesses live under [examples](examples/).
+The grep, jq, SQLite, audio and map examples use the same public verifier as other projects. Their recipes choose the proofs and pinned inputs. Their native test harnesses live under [examples](examples/).
 
 The supported C grammars have explicit limits. Project proofs can reason about other code through models and selected bindings. Verifying one of those models does not automatically establish that every C statement, allocator, thread interleaving or compiled instruction satisfies it. The host proofs cover selected behavior. Full C semantics and memory safety across all inputs and failures remain open. See the [trust boundary](toolchain/README.md#trust-boundary) and [remaining self-verification work](toolchain/README.md#remaining-self-verification-work).
 

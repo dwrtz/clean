@@ -1,0 +1,96 @@
+# CLean on Blood’s grep and jq workloads
+
+Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and filter tasks. They compile the pattern or query from the command line on each invocation. Neither tool uses a saved index, a corpus identifier or precomputed answers. These are specialized command-line tools. Both accept a range of inputs within the profiles below.
+
+## Results
+
+Both headline workloads were faster on the same machine in two runs. The table shows **median process time** from the longer run, with 30 samples per command. Lower is better. Speedups divide the two medians.
+
+| Workload | CLean | Blood from source | Reference | vs Blood | vs reference |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Regex, 50 MB log to a pipe | 20.73 ms | 39.99 ms | rg 81.74 ms | 1.93× | 3.94× |
+| Filter 100,000 records and emit IDs | 13.54 ms | 38.75 ms | jq 561.19 ms | 2.86× | 41.45× |
+
+Blood’s runner called both comparisons faster. Its paired speedup estimates were 1.88× for grep (interval 1.74–2.07×) and 3.04× for jq (2.78–3.15×). The [30-run samples](results/confirm/samples.jsonl) use the same [binaries](results/source/binaries.sha256) as the first run.
+
+**Comparison target.** The v0.0.17 receipt identifies a private Blood revision. The public bgrep 0.1.9 and bjq 0.1.2 binaries have matching version strings but different digests. The [release comparison](results/release/samples.jsonl) gave 6.01× and 6.14×. We chose the faster, newer [public source build](https://github.com/anomalyco/blood/tree/be7b171416f1bac87becd98a04b8500d7f0d89c7) as the main comparison. It includes [regex planning for the selective suffix](https://github.com/anomalyco/blood/blob/be7b171416f1bac87becd98a04b8500d7f0d89c7/apps/bgrep/matching_tests.blood#L2744). The rg 14.1.0 and jq 1.7 executables match the published hashes.
+
+These are exploratory measurements on a shared Linux 6.18.64 Intel Xeon Platinum 8370C VM with nine logical CPUs. Load and steal time varied. Blood’s site used a different machine. Its reported milliseconds are excluded from the ratios.
+
+### Full sweep
+
+The [first run](results/source/samples.jsonl) used ten samples per command. Times below are medians in ms. All samples are retained, including a 153 ms cgrep outlier. The last column is bbench’s paired verdict for CLean relative to Blood. Parallel directory searches remain the weak point.
+
+| Workload | CLean | Blood | rg or jq | Verdict |
+| --- | ---: | ---: | ---: | --- |
+| Log regex, matching lines | 28.27 | 45.42 | 79.90 | Faster |
+| Array filter | 13.64 | 40.71 | 577.65 | Faster |
+| NDJSON levels | 16.02 | 50.85 | 364.83 | Faster |
+| NDJSON filter and project | 16.04 | 46.15 | 432.22 | Faster |
+| Log regex, count | 16.31 | 28.08 | 73.88 | Faster |
+| Error and latency, count | 15.74 | 20.09 | 23.30 | Faster |
+| Literal error, count | 15.27 | 15.45 | 18.08 | Inconclusive |
+| 10,000 files, count | 30.40 | 20.51 | 33.16 | Inconclusive |
+| Public compiler, `pub fn`, one thread | 61.53 | 53.97 | 78.25 | Inconclusive |
+| Public compiler, `pub fn`, parallel | 39.82 | 26.30 | 28.04 | Slower |
+| Public compiler, `Lineage`, parallel | 30.67 | 25.89 | 24.33 | Inconclusive |
+| Public compiler, `VM_MAX_BYTES`, parallel | 28.06 | 24.91 | 22.08 | Inconclusive |
+
+## Reproduce
+
+From the repository root, [build CLean](../../README.md#quick-start) first. The native wrappers need x86-64-v3 Linux with AVX2, GCC, glibc, GNU Make, coreutils, ripgrep and jq. Tests generate the input offline. Replaying the saved results needs only Make, jq 1.7, awk and sha256sum.
+
+```sh
+make -C examples/blood report
+make -C examples/blood check
+make -C examples/blood sanitize
+```
+
+For the timed suite, add curl, tar, dpkg-deb and taskset. The reference run used Blood 0.0.25, Clang and LLD 19.1.7. With those tools on PATH, run the following commands.
+
+```sh
+cd examples/blood
+# Build bbench, bgrep and bjq from the same pinned upstream checkout.
+BLOOD_CC="$(command -v clang)" make challenge
+# Run the two primary workloads for 30 trials each with the same source builds.
+make confirm
+# Repeat against the public Linux release binaries with the same runner.
+make suite
+sh report.sh build/results/source build/results/confirm build/results/release
+```
+
+`BLOOD` can name an absolute path to the Blood compiler. `make upstream` builds just the upstream programs. `make suite RIVALS=source` reuses them. With an existing `bbench`, `make bench BBENCH=/path/to/bbench` runs just the eight generated-data tests against the releases. The four compiler searches require `suite`. Set `PIN_CPU` if CPU 2 is unavailable. Downloads go under `build/` and are SHA-256 checked before extraction. The scripts never install system packages.
+
+To run the two programs directly after `make check`, use
+
+```sh
+build/cgrep --strict-fast -j1 'svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}' build/corpus/log50m.txt
+build/cjq --strict-fast -r '.[] | select(.status >= 500) | .id' build/corpus/array15m.json
+```
+
+## What runs
+
+**Search.** [cgrep.c](cgrep.c) parses one or two fixed-width pieces separated by an optional `.*`. Each piece starts with an ASCII literal and can include decimal classes with fixed repetitions or two-digit alternatives. The planner recognizes digit sets by their values. For example, `[8-9]` and `[89]` produce the same check. The right side of the expression is often more selective. Two shifted AVX2 loads test the first byte and a second byte at 32 positions at once. For `ms=[89]`, folding the low bit turns both possible digits into one comparison. Surviving positions get exact checks. A match needs a valid left piece earlier on the same line. The scanner emits each selected line once, in order.
+
+The file path expects a stable, regular LF-delimited byte file. It does not transcode BOMs or detect binary files. [tree.h](tree.h) implements a separate literal directory path for `-c` and `-n`. It reuses directory descriptors and per-worker read buffers. It targets ordinary, stable text trees without ignore rules, user configuration or special files. Default parallel traversal has no ordering guarantee.
+
+**Filtering.** [cjq.c](cjq.c) reads a flat array via `.[]` or a stream of flat records. It learns key order from the first record, validates key prefixes and scalar values on subsequent records, and resolves field references once. It parses numeric values for the comparison and copies selected fields directly from input spans. Output stays buffered until the entire input has passed validation, so a late fallback cannot duplicate earlier rows.
+
+The fast path accepts up to 32 unique keys in a consistent order. Values can be unescaped printable ASCII strings, unsigned integers of up to 15 digits, booleans or null. The query may select by `.field >= integer` and return a field or compact object projection. It expects one stable regular file of at most 2 GiB minus one byte. Output must fit in the input size plus one byte. Detected unsupported cases delegate to `jq` or `rg` on PATH unless `--strict-fast` is first. That flag makes rejection exit with status 2 and is mandatory in [bench.sh](bench.sh).
+
+## What CLean checks
+
+[verify.sh](verify.sh) binds the native wrappers and proof inputs to one SHA-256 manifest, runs the public verifier on [project.clean](project.clean) and compares both C sources with the captured inputs. GCC 14.2 compiled the captured wrappers with `-O3 -march=x86-64-v3` and the generated `Search/checked.c` and `Query/checked.c` included directly. FTLC 0.4.28 and Lean 4.24.0 were used for verification.
+
+- [Search.lean](Search.lean) proves the generated unsigned predicates accept exactly decimal pairs 00–15 and triples 800–999. [Prefilter.lean](Prefilter.lean) proves the folded digit check preserves all valid suffixes, the suffix-first model selects exactly the specified lines in order, and legal full batches and tails stay within bounds.
+- [Query.lean](Query.lean) and [Projection.lean](Projection.lean) prove exact decimal accumulation on valid spans, agreement with the natural-number comparison, ordered projection for parsed records and bounds for guarded buffer appends with live source spans.
+- The proofs stop at those functions and models. They assume correct span and field selection. The native parsers, traversal, intrinsics, OS interfaces, rendering and generated machine code remain outside the proofs. The differential tests exercise those boundaries, including rejected queries, malformed JSON, late fallback, overlaps, read and vector boundaries and missing final newlines. AddressSanitizer and UBSan passed with `ASAN_OPTIONS=detect_leaks=0` here because this sandbox prevents LeakSanitizer from tracing processes.
+
+## Measurement details
+
+The [v0.0.17 CLI suite](https://github.com/anomalyco/blood-benchmarks/blob/0e90979cd3e180ba52350dc0aea21c9154237f90/results/v0.0.17/cli-suite.json) identifies the grep workload as `corpus_log_regex_1t_pipe`. The [CLI comparison](https://github.com/anomalyco/blood-benchmarks/blob/0e90979cd3e180ba52350dc0aea21c9154237f90/results/v0.0.17/film-cli6.json) uses `bjq_array_select`. The C port of the [upstream generator](https://github.com/anomalyco/blood/blob/be7b171416f1bac87becd98a04b8500d7f0d89c7/apps/bdev/bench/cli/corpus.blood) is in [corpus.c](corpus.c) with its [license](LICENSE.corpus).
+
+- All three [file hashes](corpus.sha256) and the tree’s sorted filename hash match the upstream data. The tree’s contents are additionally pinned locally. The optional source searches use 2,388 files from the public [compiler snapshot](https://github.com/anomalyco/blood/tree/be7b171416f1bac87becd98a04b8500d7f0d89c7/compiler). The original 2,016-file compiler snapshot was private.
+- Each row compares complete stdout from all three tools and requires exit 0 before timing. Directory comparisons sort lines without deduplicating them. The two primary workloads preserve exact order. The regex output is 28,166 lines (2,835,982 bytes) and its BLAKE3 digest matches the published `d6c83699f71ac82657152fee3c2dcb5704a3e2ac70318f4e01983376875f1900`. The array filter returns 9,867 IDs (58,069 bytes). All three jq [output hashes](outputs.sha256) match the upstream SHA-256 values.
+- Blood’s `bbench` 0.1.0 ran three warmups and ten measured invocations per command (30 in the confirmation run) in ABBA order with the epoch lock and parity checking. Single-threaded commands run through `taskset -c 2`, leaving the pipe reader unpinned. The tree count and parallel source searches use default parallelism. Startup, reading, matching, formatting and writing are inside each timed process. The two regex counts and all parallel directory searches write to the null device. Other runs write to a drained pipe. No hardware counters or load cutoff were used.
+- [collect.sh](collect.sh) keeps every wall time in nanoseconds, execution sequence, runner configuration, host load, digest, command, median and paired verdict. Full bbench JSON stays under `build/results/`. [report.jq](report.jq) checks the samples and recomputes the medians. The printed ratios divide medians. The final column comes from bbench’s separate paired analysis. An inconclusive verdict means the run did not establish a reliable winner.

@@ -1,0 +1,83 @@
+#!/bin/sh
+# Compare complete output, counts and search status. All positive tests
+# require the in-process matcher, even with rg available on PATH.
+set -eu
+tool=${1:-./build/cgrep}
+rg=${RG:-rg}
+t=$(mktemp -d)
+trap 'rm -rf "$t"' EXIT
+export LC_ALL=C
+unset RIPGREP_CONFIG_PATH
+
+check() {
+    expected=0
+    actual=0
+    "$rg" --text --no-unicode "$@" >"$t/expected" || expected=$?
+    "$tool" --strict-fast "$@" >"$t/actual" || actual=$?
+    if test "$expected" -gt 1 || test "$expected" != "$actual" ||
+       ! cmp "$t/expected" "$t/actual"; then
+        echo "search mismatch ($expected vs $actual): $*" >&2
+        exit 1
+    fi
+}
+
+service='svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}'
+error='ERROR.*ms=[89][0-9]{2}'
+{
+    printf '\nERROR\r\nERRORERROR ERROR\n'
+    printf 'svc-01\nms=800\nsvc-15ms=999\nms=999 svc-05 ms=899 ms=999\n'
+    printf 'svc-001 ms=9000\r\nsvc-16ms=999\nsvc-1/ms=899\nsvc-00ms=8::\n'
+    printf 'ERROR\000ms=810\nERROR\377ms=900\n--literal.*[0-9]\n'
+    printf 'abcabc\naaaaa\naba\nabababa\nabc\naabc123abc456\n'
+    # All digit boundaries and separators, varying the literal alignment.
+    i=0
+    while test "$i" -lt 130; do
+        printf '%*sERROR svc-%02d ms=%d\n' "$i" '' "$((i%33))" "$((795+i))"
+        printf '%*sERROR svc-15 ms=999\n' "$i" ''
+        printf '%*sA%02d-B%03dC%03d\n' "$i" '' "$((i%100))" "$i" "$((890+i))"
+        i=$((i+1))
+    done
+    # Larger than the stdout buffer. Many failed candidates on one line.
+    printf '%*s' 150000 ''
+    i=0
+    while test "$i" -lt 4096; do printf 'ms=800'; i=$((i+1)); done
+    printf 'ERROR svc-00 ms=911 ms=999\n'
+    printf 'svc-00 ERROR ms=800'
+} >"$t/input"
+
+for pattern in "$service" "$error" ERROR 'ms=[89][0-9]{2}' 'X(0[0-9]|1[0-5])' \
+    'svc-(?:1[012345]|0[0-9]).*ms=[8-9][0-9][0-9]' 'A([01][3-9]|24|3[015])' \
+    'A[0-9]{2}.*C[89][0-9]{2}' 'A[1357][0-9].*B[01][2-8]{2}' \
+    'C[02][1-9]' 'C[0-79][0-9]' 'A[246][0-9]' 'abc.*abc' 'aba.*aba' \
+    'a.*a' 'a' 'unlikely'; do
+    check -j1 "$pattern" "$t/input"
+    check -j 1 -c "$pattern" "$t/input"
+done
+check -j1 -F -- '--literal.*[0-9]' "$t/input"
+
+# File sizes spanning the first legal vector load and the page boundary.
+for size in 0 1 5 6 63 64 65 68 69 70 71 127 128 129 4095 4096 4097; do
+    printf '%*s' "$size" '' >"$t/edge"
+    check -j1 -c ERROR "$t/edge"
+    printf 'svc-09ms=987' >>"$t/edge"
+    check -j1 "$service" "$t/edge"
+done
+
+# Unsupported regex syntax must not silently turn into a literal.
+for pattern in 'ERROR|WARN' 'svc-[9-0]' 'ms=[89]{17}' 'a.*b.*c' 'x.*' 'x[0-9]{' '^ERROR' 'A(01|)'; do
+    result=0
+    "$tool" --strict-fast -j1 "$pattern" "$t/input" >/dev/null 2>"$t/why" || result=$?
+    test "$result" = 2 && grep -q 'outside fast profile' "$t/why" || exit 1
+done
+printf 'ERROR\nWARN\nINFO\n' >"$t/plain"
+"$tool" -j1 'ERROR|WARN' "$t/plain" >"$t/actual"
+"$rg" -j1 'ERROR|WARN' "$t/plain" >"$t/expected"
+cmp "$t/expected" "$t/actual"
+
+if test -r build/corpus/log50m.txt; then
+    check -j1 "$service" build/corpus/log50m.txt
+    for pattern in "$service" "$error" ERROR; do
+        check -j1 -c "$pattern" build/corpus/log50m.txt
+    done
+fi
+echo 'cgrep matched rg for line output, counts, boundaries, statuses and fallback'

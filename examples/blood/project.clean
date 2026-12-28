@@ -1,0 +1,12 @@
+unit Search search.c Search.lean
+unit Query query.c Query.lean
+
+module Prefilter.lean
+append Prefilter.lean
+require CLean.Prefilter folded service suffix equivalent ordered loads tail
+audit
+
+module Projection.lean
+append Projection.lean
+require CLean.Projection decimal_exact threshold ordered put
+audit
