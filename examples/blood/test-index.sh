@@ -114,6 +114,37 @@ printf 'CHANGED' | dd of="$file" conv=notrunc status=none
 touch -r "$t/time" "$file"
 reject --index "$idx" --strict-fast -j1 CHANGED "$file"
 
+# Numeric suffixes use the last two literal bytes and first digit as a key.
+# Exercise 0, 1 and 4 preceding bytes, missing lists, and both result modes.
+decimal() {
+    for pat in "$@"; do
+        check -j1 "$pat"
+        check -j1 -c "$pat"
+    done
+}
+numeric='TAGm.*ms=[89][0-9]{2}'
+{
+    printf 'TAGmms=800\nTAGms=899\nms=990 TAGm\nTAGm\nms=999\n'
+    printf 'TAGm TAGm ms=900 ms=801 ms=911\nTAGms=871 TAGmms=993\n'
+    printf 'TAGm xy0123 xy3123\nTAGm abcde=822 abcde=911\n'
+    printf 'TAGm%*sms=9123' 1050 ''
+} >"$t/uniform"
+build "$t/uniform" "$t/uniform.idx"
+decimal "$numeric" 'TAGm.*ms=[89]' 'TAGm.*xy[0-3][0-9]{3}' \
+    'TAGm.*abcde=[89][0-9]{2}' 'TAGm.*uv=[12][0-9]' 'TAGm.*ms=[89][0-4][0-9]'
+
+# A different preceding byte invalidates the whole s=9 list even when
+# the s=8 list is valid. A key at column zero has no preceding context.
+printf 'TAGm ms=900\nTAGm xs=999\nTAGm ms=800\ns=989\nTAGm ms=911' >"$t/mixed"
+build "$t/mixed" "$t/mixed.idx"
+decimal "$numeric" 'TAGm.*xs=[89][0-9]{2}' 'TAGm.*s=[89][0-9]{2}'
+
+# Short digit runs at a line boundary, before punctuation or at EOF
+# require checking the rest of the pattern on the actual input.
+printf 'TAGm ms=800\nTAGm ms=88\n9\nTAGm ms=8.0\nTAGm ms=901\nTAGm ms=8' >"$t/short"
+build "$t/short" "$t/short.idx"
+decimal "$numeric" 'TAGm.*ms=[89][0-9]' 'TAGm.*ms=[89]'
+
 # Cross vector, page, refill and larger block boundaries. Include short
 # literals, unusual bytes, punctuation and the 96-byte eligibility edge.
 d="$t/with spaces"

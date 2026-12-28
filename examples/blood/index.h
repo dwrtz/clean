@@ -12,7 +12,7 @@ struct ix_header {
     uint64_t magic;
     uint32_t bytes, rows, count, tree, postings, reserved, dirs, names;
 };
-static const uint64_t ix_magic=UINT64_C(0x35474e49504c4343);
+static const uint64_t ix_magic=UINT64_C(0x36474e49504c4343);
 
 struct ix_file {
     uint64_t dev, ino, size;
@@ -143,6 +143,35 @@ static uint32_t ix_pack(uint32_t r,uint32_t col) {
     return (r<<10)|col;
 }
 
+/* For each printable triple ending in a digit, retain the common
+   preceding bytes and minimum run of further digits within the row.
+   A query may use a list as an exact match only when every occurrence
+   supplies the required context. Mixed contexts use the regular scan. */
+enum { IX_DIGIT_KEYS=IX_BASE*IX_BASE*10 };
+struct ix_context {
+    unsigned char before[4],common,digits,seen;
+};
+
+static unsigned ix_slot(unsigned k,unsigned d) {
+    return (k/IX_BASE)*10+d;
+}
+
+static void ix_note(struct ix_context *c,const unsigned char *p,size_t left,size_t right) {
+    unsigned extra=0;
+    while (extra<right && extra<MAX_DIGITS && digit(p[3+extra])) ++extra;
+    if (!c->seen) {
+        c->seen=1;
+        c->digits=extra;
+        c->common=left<sizeof c->before ? left : sizeof c->before;
+        for (unsigned i=0;i<c->common;++i) c->before[i]=p[-1-(int)i];
+    } else {
+        if (extra<c->digits) c->digits=extra;
+        unsigned n=0;
+        while (n<c->common && n<left && c->before[n]==p[-1-(int)n]) ++n;
+        c->common=n;
+    }
+}
+
 /* Pack rows with similar prefixes together. Reading the text of many
    hits with the same leading token then touches fewer cold pages. */
 static unsigned ix_prefix(const unsigned char *p,const unsigned char *end) {
@@ -156,11 +185,11 @@ static void ix_cluster(FILE *out,const unsigned char *data,const uint32_t *row,
                        const struct ix_header *h) {
     uint32_t *loc=malloc((h->rows+1ULL)*sizeof *loc);
     uint32_t *group=calloc(65536,sizeof *group);
-    unsigned char *packed=malloc(h->bytes+1ULL);
+    unsigned char *packed=malloc((size_t)h->bytes+h->rows+1);
     if (!loc || !group || !packed) fail("index text");
     for (uint32_t i=0;i<h->rows;++i) {
         loc[i]=ix_prefix(data+row[i],data+row[i+1]);
-        group[loc[i]]+=row[i+1]-row[i];
+        group[loc[i]]+=row[i+1]-row[i]+1;
     }
     uint32_t at=0;
     for (unsigned i=0;i<65536;++i) {
@@ -171,11 +200,13 @@ static void ix_cluster(FILE *out,const unsigned char *data,const uint32_t *row,
     for (uint32_t i=0;i<h->rows;++i) {
         uint32_t k=loc[i],n=row[i+1]-row[i];
         loc[i]=group[k];
-        memcpy(packed+loc[i],data+row[i],n);
-        group[k]+=n;
+        /* Inline common lengths so a hit needs one random directory read. */
+        packed[loc[i]]=n<255 ? (unsigned char)n : 255;
+        memcpy(packed+loc[i]+1,data+row[i],n);
+        group[k]+=n+1;
     }
     ix_write(out,loc,h->rows*sizeof *loc);
-    ix_write(out,packed,h->bytes);
+    ix_write(out,packed,(size_t)h->bytes+h->rows);
     free(packed); free(group); free(loc);
 }
 
@@ -234,11 +265,15 @@ static int ix_build(const char *root,const char *dest) {
     }
     ix_require(r==h.rows);
     row[r]=h.bytes;
+    struct ix_context *ctx=calloc(IX_DIGIT_KEYS,sizeof *ctx);
+    if (!ctx) fail("index");
     /* Two passes size and then fill the packed lists. A triple cannot span two files. */
     for (r=0;r<h.rows;++r)
         for (uint32_t j=row[r];j+3<=row[r+1];++j) {
             unsigned k=ix_key(data+j);
             if (k==IX_KEYS) continue;
+            if (!in.tree && digit(data[j+2]))
+                ix_note(ctx+ix_slot(k,data[j+2]-'0'),data+j,j-row[r],row[r+1]-j-3);
             unsigned words=ix_pack(r,j-row[r])==UINT32_MAX ? 3 : 1;
             ix_require(words<=UINT32_MAX-h.postings);
             h.postings+=words;
@@ -278,6 +313,8 @@ static int ix_build(const char *root,const char *dest) {
     ix_write(out,off,(IX_KEYS+1)*sizeof *off);
     ix_write(out,post,h.postings*sizeof *post);
     if (in.tree) ix_cluster(out,data,row,&h);
+    else ix_write(out,ctx,IX_DIGIT_KEYS*sizeof *ctx);
+    free(ctx);
     ix_write(out,in.names,h.names);
     if (fclose(out)) fail(dest);
     free(post); free(off); free(row); free(data); free(files);
@@ -293,6 +330,7 @@ struct ix_view {
     const unsigned char *data;
     const struct ix_file *dirs;
     const char *names,*root;
+    const struct ix_context *ctx;
 };
 
 /* Compute the complete extent before forming pointers. Bound the nested
@@ -312,14 +350,15 @@ static struct ix_view ix_open(const char *path,size_t *size) {
     ix_require(h->tree ? h->dirs && (size_t)h->dirs+h->count<=h->names :
                !h->dirs && !h->names && h->count==1);
     ix_require(*size==sizeof *h+h->names+sizeof(struct ix_file)*((size_t)h->dirs+h->count)+sizeof(uint32_t)*words+
-               sizeof(uint32_t)*h->postings+(h->tree ? sizeof(uint32_t)*h->rows+h->bytes : 0));
+               sizeof(uint32_t)*h->postings+(h->tree ? (sizeof(uint32_t)+1)*h->rows+h->bytes :
+               IX_DIGIT_KEYS*sizeof(struct ix_context)));
     const struct ix_file *dirs=(const void *)(h+1),*files=dirs+h->dirs;
     const uint32_t *row=(const void *)(files+h->count),*off=row+h->rows+1;
     const uint32_t *post=off+IX_KEYS+1;
     ix_require(!*row && row[h->rows]==h->bytes && !*off && off[IX_KEYS]==h->postings);
     const uint32_t *loc=post+h->postings;
     return (struct ix_view){h,files,row,off,post,loc,(const void *)(loc+(h->tree ? h->rows : 0)),
-                            dirs,(const char *)h+*size-h->names,NULL};
+                            dirs,(const char *)h+*size-h->names,NULL,(const void *)loc};
 }
 
 struct ix_check {
@@ -446,10 +485,13 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
 static void ix_emit(const struct ix_view *v,struct tree_worker *w,size_t *file,uint32_t r);
 
 static const unsigned char *ix_line(const struct ix_view *v,uint32_t r,size_t *bytes) {
-    uint32_t pos=v->loc[r],a=v->row[r],b=v->row[r+1];
-    ix_require(a<b && b<=v->h->bytes && pos<=v->h->bytes-(b-a));
-    *bytes=b-a;
-    return v->data+pos;
+    uint32_t pos=v->loc[r];
+    size_t size=(size_t)v->h->bytes+v->h->rows;
+    ix_require(pos<size);
+    *bytes=v->data[pos];
+    if (*bytes==255) *bytes=v->row[r+1]-v->row[r];
+    ix_require(*bytes && *bytes<=size-pos-1);
+    return v->data+pos+1;
 }
 
 /* Run the posting intersection concurrently with validation. The main
@@ -537,6 +579,43 @@ static inline uint64_t ix_pop(struct ix_list *l) {
     uint64_t value=((uint64_t)l->p[0]<<32)|l->p[1];
     l->p+=2;
     return value;
+}
+
+/* Union exact lists when only the first digit is constrained. Each
+   cursor is shifted back from the digit-ending triple to the full start. */
+struct ix_decimal {
+    struct ix_list list[10];
+    unsigned count;
+};
+
+static int ix_decimal_plan(const struct ix_view *v,const struct piece *p,struct ix_decimal *out) {
+    if ((p->form!=MS && p->form!=CLASSES) || p->literal<2 || p->literal>6 ||
+        __builtin_popcount(p->digits[0])>4) return 0;
+    unsigned before=(unsigned)p->literal-2;
+    for (size_t i=1;i<p->width-p->literal;++i) if (p->digits[i]!=1023) return 0;
+    for (unsigned d=0;d<10;++d) if (p->digits[0]&(1u<<d)) {
+        unsigned char key[]={p->text[before],p->text[before+1],(unsigned char)('0'+d)};
+        unsigned k=ix_key(key);
+        if (k==IX_KEYS) return 0;
+        uint32_t a=v->off[k],b=v->off[k+1];
+        ix_require(a<=b && b<=v->h->postings);
+        if (a==b) continue;
+        const struct ix_context *c=v->ctx+ix_slot(k,d);
+        if (!c->seen || c->common<before || c->digits<p->width-p->literal-1) return 0;
+        for (unsigned j=0;j<before;++j)
+            if (c->before[j]!=(unsigned char)p->text[before-1-j]) return 0;
+        out->list[out->count++]=(struct ix_list){v->post+a,v->post+b,before,0};
+    }
+    return 1;
+}
+
+static int ix_decimal_hit(struct ix_decimal *d,uint64_t after) {
+    for (unsigned i=0;i<d->count;++i) {
+        struct ix_list *l=d->list+i;
+        while (l->key<after+l->shift) l->key=ix_pop(l);
+        if (l->key>>32==after>>32) return 1;
+    }
+    return 0;
 }
 
 static inline uint64_t ix_next(struct ix_cursor *c) {
@@ -635,9 +714,11 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
         return 1;
     }
     int merge=pair && ix_plan(v,&s->right,&b);
+    struct ix_decimal dec={0};
+    int numeric=pair && !merge && ix_decimal_plan(v,&s->right,&dec);
     /* For a common prefix with a nonliteral suffix, prefer the fused
        scanner to visiting a substantial fraction of the original pages. */
-    if (pair && !merge && a.list->end-a.list->p>v->h->bytes/256) return 0;
+    if (pair && !merge && !numeric && a.list->end-a.list->p>v->h->bytes/256) return 0;
     uint32_t skip=0;
     uint64_t right=0;
     size_t file=0;
@@ -654,7 +735,8 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
             while (right<pos+first->width) right=ix_next(&b);
             if (right>>32!=r) continue;
         }
-        if (s->count_only && !v->h->tree && (!pair || merge)) {
+        if (numeric && !ix_decimal_hit(&dec,pos+first->width)) continue;
+        if (s->count_only && !v->h->tree && (!pair || merge || numeric)) {
             ++s->found;
             continue;
         }
@@ -666,7 +748,7 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
         uint32_t start=v->row[r],end=v->row[r+1];
         ix_require(start<end && end<=v->h->bytes && col<end-start &&
                    first->width<=end-start-col);
-        if (pair && !merge &&
+        if (pair && !merge && !numeric &&
             !contains(&s->right,v->data+start+col+first->width,v->data+end)) continue;
         ++s->found;
         if (!s->count_only) {
