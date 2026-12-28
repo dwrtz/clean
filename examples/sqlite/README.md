@@ -1,0 +1,81 @@
+# Tuning SQLite’s text length scan with CLean
+
+This example patches the built-in `length(TEXT)` function in [SQLite 3.55.0](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip). The C tuner tries different vector widths and compiler unroll hints. CLean checks the search space before timing, then checks the chosen source against the proof inputs. The timed queries use two complete SQLite libraries and the public SQLite API.
+
+## Measured results
+
+The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.
+
+| SQL workload | Stock µs | Tuned µs | Paired speedup | Q1–Q3 | CPU ratio | Stock vs stock |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Filter 272 API documents | 454.39 | 83.14 | **5.19×** | 4.66–5.91 | 5.18× | 1.01× |
+| One bound 1 MiB value | 774.87 | 146.31 | **5.20×** | 4.85–5.70 | 5.18× | 0.97× |
+| Source in 8 KiB chunks | 8994.56 | 2385.72 | **3.93×** | 3.51–4.66 | 3.93× | 1.02× |
+| 8,192 multilingual rows | 9517.97 | 2792.80 | **3.56×** | 3.03–4.07 | 3.56× | 0.99× |
+| 276,609 source lines | 41835.85 | 35695.80 | **1.15×** | 1.07–1.25 | 1.16× | 1.00× |
+| 131,072 strings of 0–15 bytes | 9756.20 | 10606.05 | **0.93×** | 0.87–1.01 | 0.93× | 1.00× |
+| BLOB control | 85.30 | 84.90 | **1.01×** | 0.96–1.12 | 1.01× | 1.00× |
+
+All 12 kernels passed 219,322 direct cases each. The complete libraries agreed on 113,988 rows and 482,430 typed cells. Both negative tests failed at the expected proof. The selected kernel also passed ASan and UBSan with leak detection disabled because LeakSanitizer could not run under the host tracer.
+
+The API filter, the bound string, 8 KiB chunks and multilingual rows all improved in 36 of 36 comparisons. Tiny rows took about 8% longer in the median pair despite using SQLite’s scalar loop. The BLOB control was close to parity. Include the short-string case when deciding whether to use this patch.
+
+These numbers describe warm, in-memory queries on one CPU. Workloads dominated by I/O, joins or other SQLite functions may see little effect. The patch is a host-specific experiment. It has no runtime ISA dispatch and has not been submitted to SQLite.
+
+## Reproduce
+
+Start at the repository root with the [normal build prerequisites](../../README.md#quick-start), x86-64 Linux, GCC, curl, unzip, diff and GNU patch. The CLean backend defaults to FTLC. GCC builds the SIMD code and both SQLite libraries with identical flags. For an offline run, put the pinned archive in `examples/sqlite/build/sqlite.zip`.
+
+```sh
+make
+make -C examples/sqlite -j2 repeat
+```
+
+Use `demo` instead of `repeat` for one benchmark run. Run `make -C examples/sqlite report` to recompute the table directly from the checked-in samples without downloading SQLite or running Lean. The public project recipes expect staged inputs, so use the following targets from this directory.
+
+| Command | What runs |
+| --- | --- |
+| `make verify` | Check the archive and amalgamation digests, generate all headers, snapshot the inputs and audit the candidate proofs |
+| `make search` | Verify, test each supported kernel, time the survivors and generate a standalone patch |
+| `make certify` | Search, replay the proof project with the actual winner and check the assembled function |
+| `make demo` | Certify, build both SQLite libraries, compare SQL results and measure seven workloads |
+| `make repeat` | Run the demo, two additional comparisons and an independent stock-versus-stock control |
+| `make mutations` | Confirm that corrupting a carry or changing a width to 128 fails verification |
+| `make sanitize` | Run the selected kernel’s direct tests with AddressSanitizer and UndefinedBehaviorSanitizer |
+
+Each invocation that searches can choose a different winner. To test one selection throughout, pass the targets together, for example `make -j3 repeat sanitize mutations`. Use `make clean` to remove the downloaded source, temporary proofs and local measurements. The SQLite source tree and compiled libraries stay in the ignored build directory.
+
+The locally generated patch is `build/winner.diff`. [The measured patch](results/winner.diff) applies to the unmodified amalgamation with `patch -p1 < /path/to/winner.diff` from the directory containing `sqlite3.c`. It requires GCC and AVX-512BW. Regenerate on the deployment host to select among supported instruction sets. The build replays the patch without fuzz and compares the reconstructed source byte for byte.
+
+## What changed
+
+SQLite’s [length function](https://www.sqlite.org/lang_corefunc.html#length) stops counting text at the first NUL. The original scanner counts each high byte once, then consumes the whole following run of continuation bytes. A tempting shortcut of counting only non-continuation bytes loses an isolated leading continuation. For example, the bytes `80 80 41 00 42` give **2** in the pinned implementation.
+
+[The mask calculation](src/tail.c) suppresses a continuation exactly when the preceding byte had its high bit set. The high bit of the last byte of one block becomes bit zero of the next block’s predecessor mask. The count increment is the number of live bytes minus the number of suppressed bits. A block containing NUL transfers to the scalar loop at its original address, preserving the incoming carry.
+
+The first search improved long strings but slowed tiny rows. The second revision added an AVX-512 masked load to handle a partial final vector. Inactive lanes contain `0x01`, which contributes to none of the three masks. The final [SQL patch](src/replacement.c) keeps SQLite’s original scan for strings shorter than 16 bytes. The NULL, numeric and BLOB paths are unchanged. The vector loop uses constant local storage, with no allocation or copying of the input.
+
+## What is proved
+
+| Evidence | Scope |
+| --- | --- |
+| [Scalar contracts](proof/Tail.lean) | CLean parses the real C definitions of `cl_step` and `cl_skip`, checks their translation and compares compiler listings. Both helpers in the patch come from its generated C. |
+| [Original loop](proof/Length.lean) | The two-pointer model agrees with a byte recurrence for every byte sequence, including malformed UTF-8 and embedded NULs. |
+| [Vector masks](proof/Masks.lean) and [partial loads](proof/Partial.lean) | Bit packing, suppression, carry, NUL detection, count arithmetic, the exact live-lane mask and the neutrality of padding. |
+| [Repeated scan](proof/Scan.lean) | The modeled result agrees with the original. Loads stay in the live span, accumulator updates fit and the signed return is exact for lengths below 2³¹. |
+| [Candidate profile](proof/Profile.lean) | The old and new SQL text share their surrounding code. Each header matches the width and hint grammar. Dispatch preserves the result for every admitted candidate. |
+| [Delivery](proof/Delivery.lean) | The recorded winner belongs to the checked space. Expanding its includes and giving the generated helpers internal linkage reproduces the delivered replacement exactly. |
+
+Inspect `build/release/Delivery.lean` for the assembled theorem and `build/release/Delivery.log` for the axiom audit. The [initial recipe](project.clean) and [delivery recipe](delivery.clean) use CLean’s existing public verification interface. The negative tests require both a failed theorem and an absent verification receipt.
+
+**Trust boundary.** The scanner proofs use models of the reviewed C loops. Their correspondence to C control flow, the intrinsic semantics in [lanes.h](src/lanes.h), compiler behavior and the SQLite API remain trusted. The project pins the intrinsic adapter by digest. It assumes a successful UTF-8 conversion gives a live, terminated span whose internal `n` is the byte count excluding the terminator. This depends on the pinned SQLite internals. The upstream model has a trailing NUL. The replacement kernel itself needs only the exact span. No claim is made about all SQLite behavior, optimality of the sampled winner or correctness of the final machine code.
+
+## Measurement protocol
+
+1. [Generate and tune](tools/tune.c) 16-, 32- and 64-byte scans, each with an unroll hint of 1, 2, 4 or 8. Compile only widths supported by the host. Every eligible kernel must pass [bounded tests](tests/edges.c), including page-boundary and malformed inputs, before timing begins.
+2. Rank by median thread CPU time over nine rotating trials per round on synthetic ASCII and mixed UTF-8 spans. Double the work per trial and retain the faster half each round. The training loop checks independent scalar checksums. It never reads the SQL benchmark data. See [all training samples](results/tuning.csv).
+3. Build stock and patched amalgamations with `-O3 -march=native -fno-semantic-interposition -DSQLITE_THREADSAFE=1 -fPIC -shared -Wl,-Bsymbolic`. Compare types and values with [differential SQL tests](tests/check.c) on UTF-8, UTF-16LE and UTF-16BE databases, including generated columns, expression indexes and overflow pages.
+4. [Benchmark](tools/bench.c) prepared statements on one pinned CPU. Alternate ABBA and BAAB order, with two half-samples per arm and 12 paired trials per workload per run. Calibrate query counts separately for about 100 ms per arm. Include stepping to completion, validating the returned integer and resetting. Exclude insertion, preparation and binding. Each query has an independent expected result.
+5. [Report](tools/report.c) the median of 36 paired wall-time ratios from [run one](results/sql.csv), [run two](results/repeat1.csv) and [run three](results/repeat2.csv). The time columns are independent medians. The speedup is computed within each pair before aggregation. Q1 and Q3 summarize the middle half of the ratios. The [control](results/control.csv) uses 12 pairs with two independent copies of the stock library. Raw samples also include CPU time.
+
+The table scans execute `SELECT sum(length(v)) FROM corpus`. Source rows contain the full SQLite amalgamation in chunks up to 8 KiB or split by line. Multilingual rows use nine language and emoji fragments. Tiny rows cycle through lengths 0–15. The BLOB control uses the same bytes as the 8 KiB case. The bound case runs `SELECT length(?1)` on an already-bound 1 MiB string. The filter runs `SELECT count(*) FROM corpus WHERE length(v) >= 512` on complete API comments from `sqlite3.h`. It returns 212 of 272 documents. The first six workloads informed the scalar and masked-tail revisions. The filter was added after the first search.

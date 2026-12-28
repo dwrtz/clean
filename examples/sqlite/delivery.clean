@@ -1,0 +1,13 @@
+module Delivery.lean
+append ImportProfile.lean
+source decision winner.txt
+source switches switches.inc
+source introLine intro.inc
+source intrinsics lanes.h
+source stepLine step.inc
+source skipLine skip.inc
+source loopBody loop.inc
+source delivered function.inc
+append Delivery.lean
+require SQLite.Delivery admitted expand result
+audit

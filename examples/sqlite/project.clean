@@ -1,0 +1,45 @@
+# Run the generator first, then verify this recipe in the staged directory.
+pin fb5f7e94e5edbd8cb10f9aca852d5f1baa01cca973277a14fe08a870f490e314 lanes.h
+unit Tail tail.c Tail.lean
+
+module Length.lean
+append Length.lean
+require SQLite.Length classify offsets equivalent pointerBounds terminator result append carry_append chunks partition firstNul truncate beforeNul_noZero bound
+audit
+
+module Masks.lean
+append Masks.lean
+require SQLite.Masks highBit continuationBit bounds zeroMask hasNul skipExact increment subtract carryOut correct append streamCorrect
+audit
+
+module Partial.lean
+append Partial.lean
+require SQLite.Partial live neutral conclude
+audit
+
+module Scan.lean
+append Scan.lean
+require SQLite.Scan scalarStep scalarCarry tailLoad progress correct bounds
+audit
+
+module Profile.lean
+append Imports.lean
+newline
+source original original.c
+source replacement replacement.c
+source kernel kernel.h
+source v16u1 v16u1.h
+source v16u2 v16u2.h
+source v16u4 v16u4.h
+source v16u8 v16u8.h
+source v32u1 v32u1.h
+source v32u2 v32u2.h
+source v32u4 v32u4.h
+source v32u8 v32u8.h
+source v64u1 v64u1.h
+source v64u2 v64u2.h
+source v64u4 v64u4.h
+source v64u8 v64u8.h
+append Profile.lean
+require SQLite.Profile sourceMatch dispatchCorrect eligible selection
+audit
