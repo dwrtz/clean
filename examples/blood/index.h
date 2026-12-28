@@ -752,7 +752,16 @@ static int ix_search(const struct ix_view *v,struct search *s,struct tree_worker
     int merge=pair && ix_plan(v,&s->right,&b);
     struct ix_decimal dec={0};
     int numeric=pair && !merge && ix_decimal_plan(v,&s->right,&dec,1);
-    if (probe && !numeric) return 0;
+    if (probe) {
+        if (!numeric) return 0;
+        /* A broad left probe loses to the contiguous byte scan. Estimate
+           its work directly from the stored list sizes before consuming
+           anything. Long positions cost three words instead of one. */
+        size_t words=0;
+        for (unsigned i=0;i<left.count;++i)
+            words+=(size_t)(left.list[i].end-left.list[i].p);
+        if (words>v->h->rows/2) return 0;
+    }
     /* For a common prefix with a nonliteral suffix, prefer the fused
        scanner to visiting a substantial fraction of the original pages. */
     if (pair && !merge && !numeric && a.list->end-a.list->p>v->h->bytes/256) return 0;

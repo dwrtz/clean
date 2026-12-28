@@ -4,6 +4,8 @@ Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and fi
 
 ## A per-workload 2× target
 
+For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
+
 [The latest experiment](lab/target/README.md) evaluates each command on its own against locally built Blood. It separates ordinary runs from repeated searches with preparation enabled for both search tools. Both suites include the same JSON programs in each mode. Use `make replay-target` to check the receipts, including the cases that missed 2×. Use `make require-target RESULTS=lab/target/plain` or `make require-target RESULTS=lab/target/indexed` to make any miss fail the command.
 
 ## Agent-directed directory optimization

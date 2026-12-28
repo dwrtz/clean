@@ -153,6 +153,13 @@ decimal "$numeric" 'TAGm.*ms=[89][0-9]' 'TAGm.*ms=[89]'
     printf 'svc-14 ms=833 svc-03 ms=958\nsvc-10ms=801\nsvc-01 ms=977'
 } >"$t/classes"
 build "$t/classes" "$t/classes.idx"
+decimal 'svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}'
+# Reduce probe density to exercise the alternative plan on the same hits.
+{
+    awk 'BEGIN { for (i=0; i<128; i++) print "ordinary text" }'
+    cat "$t/classes"  # Keep the final match unterminated for both paths.
+} >"$t/sparse"
+build "$t/sparse" "$t/sparse.idx"
 decimal 'svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}' 'c-[1][04].*ms=[9][0-9]' \
     'svc-[01][0-9].*ms=[89][0-9]{2}' 'svc-([0-1]0|09).*ms=[89][0-9]{2}'
 
