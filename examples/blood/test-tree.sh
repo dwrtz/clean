@@ -145,6 +145,10 @@ done
 check -n 'pub fn' "$d"
 check -j1 -n 'pub fn' "$d"
 check -c 'pub fn' "$d"
+# Leave little headroom for descriptor leaks across the full walk.
+(ulimit -n 16; "$tool" --strict-fast -c 'pub fn' "$d") >"$t/low-fd"
+sort "$t/low-fd" >"$t/out"
+cmp "$t/ref" "$t/out"
 # Produce more than a pipeful in one file. Wait for the producer as well
 # as the reader so that a short write cannot silently pass.
 awk 'BEGIN { for(i=0; i<24000; ++i) print "pub fn 123456789 abcdefghi payload",i }' >"$d/main/1/many"

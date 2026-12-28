@@ -368,24 +368,26 @@ finish:
    suffix for the next read. Grow only when one line fills the buffer.
    A short read is not EOF. Only the start of the file can contain a BOM. */
 static int tree_read(struct tree_worker *w,struct tree_file *file) {
-    int fd=openat(file->dir,file->name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+    /* Workers run to completion without pthread cancellation. Use the
+       Linux calls directly, checking each read and close independently. */
+    int fd=(int)syscall(SYS_openat,file->dir,file->name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
     if (fd<0) return -1;
     size_t used=0,offset=1;
     int first_chunk=1;
     for (;;) {
         if (used==w->capacity) {
-            if (used>PTRDIFF_MAX/2) { close(fd); return -1; }
+            if (used>PTRDIFF_MAX/2) { syscall(SYS_close,fd); return -1; }
             size_t cap=used ? 2*used : TREE_CHUNK;
             unsigned char *next=w->data ? realloc(w->data,cap) : aligned_alloc(64,cap);
-            if (!next) { close(fd); return -1; }
+            if (!next) { syscall(SYS_close,fd); return -1; }
             w->capacity=cap;
             w->data=next;
         }
-        ssize_t got=read(fd,w->data+used,w->capacity-used);
+        ssize_t got=syscall(SYS_read,fd,w->data+used,w->capacity-used);
         if (got==0) break;
         if (got<0) {
             if (errno==EINTR) continue;
-            close(fd);
+            syscall(SYS_close,fd);
             return -1;
         }
         used+=(size_t)got;
@@ -393,13 +395,13 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
             const unsigned char *last=memrchr(w->data,'\n',used);
             if (!last) continue;
             size_t length=(size_t)(last-w->data)+1;
-            if (tree_scan(w,file,length,&offset,first_chunk,0)) { close(fd); return -1; }
+            if (tree_scan(w,file,length,&offset,first_chunk,0)) { syscall(SYS_close,fd); return -1; }
             first_chunk=0;
             used-=length;
             memmove(w->data,w->data+length,used);
         }
     }
-    if (close(fd)) return -1;
+    if (syscall(SYS_close,fd)) return -1;
     if (used && tree_scan(w,file,used,&offset,first_chunk,1)) return -1;
     if (w->plan->split && !w->plan->numbers && file->hits)
         return tree_emit(w,file->path,file->hits,NULL,0);

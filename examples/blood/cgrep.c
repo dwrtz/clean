@@ -434,6 +434,40 @@ static enum direction choose_scan(const struct search *s, const unsigned char *p
     return last > 2 * first + 4 ? LEFT_FIRST : RIGHT_FIRST;
 }
 
+/* Equal first and last words cover the whole literal when their
+   lengths add to at least the width. memcpy permits unaligned inputs. */
+static inline int equal_literal(const char *key, const unsigned char *p, size_t n) {
+    if (n >= 8 && n <= 16) {
+        uint64_t a, b, c, d;
+        memcpy(&a, key, 8); memcpy(&b, p, 8);
+        memcpy(&c, key + n - 8, 8); memcpy(&d, p + n - 8, 8);
+        return !((a ^ b) | (c ^ d));
+    }
+    if (n >= 4 && n < 8) {
+        uint32_t a, b, c, d;
+        memcpy(&a, key, 4); memcpy(&b, p, 4);
+        memcpy(&c, key + n - 4, 4); memcpy(&d, p + n - 4, 4);
+        return !((a ^ b) | (c ^ d));
+    }
+    return !memcmp(key, p, n);
+}
+
+/* Count a single literal per matching line. The caller supplies only
+   legal starts, including room for both overlapping words. */
+static inline void literal_hits(struct search *s, const unsigned char *p,
+                                uint64_t hits, size_t width) {
+    const char *key = s->right.text;
+    while (hits) {
+        const unsigned char *q = p + __builtin_ctzll(hits);
+        hits &= hits-1;
+        if (q < s->seen || !equal_literal(key, q, width)) continue;
+        const unsigned char *after = q + width;
+        const unsigned char *lf = memchr(after, '\n', (size_t)(s->end - after));
+        ++s->found;
+        s->seen = lf ? lf + 1 : s->end;
+    }
+}
+
 /* Interleave independent regions on ONE CPU. Prefetch two 256-byte
    groups ahead in each region to overlap unrelated cache misses.
    Cut only after LF. A missing cut declines the plan before scanning.
@@ -489,7 +523,10 @@ static int interleave(struct search *s, const unsigned char *base, size_t n,
                 } else {
                     uint64_t hits = _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k), a);
                     hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k+f->offset), b);
-                    if (hits) visit(&part[j], p+k, hits);
+                    if (hits) {
+                        if (s->forward) visit(&part[j], p+k, hits);
+                        else literal_hits(&part[j], p+k, hits, width);
+                    }
                 }
             }
         }
@@ -515,9 +552,24 @@ static int interleave(struct search *s, const unsigned char *base, size_t n,
     return 1;
 }
 
-static void scan(struct search *s, const unsigned char *p, size_t length) {
+/* A filter consists solely of necessary byte comparisons. Use the
+   sample to select it once, even when we count separate input tiles. */
+struct plan {
+    enum direction direction;
+    struct filter filter;
+};
+
+static void prepare(struct plan *plan, const struct search *s, const unsigned char *p, size_t n) {
+    plan->direction = s->count_only && s->left.width ? choose_scan(s, p, n) : RIGHT_FIRST;
+    const struct piece *probe = plan->direction == LEFT_FIRST ? &s->left : &s->right;
+    if (plan->direction != DENSE_PAIR)
+        plan->filter = select_filter(probe, p, n - probe->width + 1);
+}
+
+static void scan_range(struct search *s, const unsigned char *p, size_t length, const struct plan *cached) {
     if (length < s->right.width || length - s->right.width < s->left.width) return;
-    enum direction plan = s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST;
+    enum direction plan = cached ? cached->direction :
+        (s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST);
     if (plan == DENSE_PAIR) {
         s->found += __builtin_cpu_supports("avx512bw") ? count_pair_wide(s, p, length)
             : count_pair(s, p, length, 0);
@@ -533,7 +585,7 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     if (CGREP_PLAN == 3 && s->count_only && (!s->left.width || s->forward) &&
         probe->form == LITERAL && (width == 3 || width >= 5) && width <= 64 &&
         length >= 8*1024*1024 && __builtin_cpu_supports("avx512bw")) {
-        const struct filter f = select_filter(probe, p, left);
+        const struct filter f = cached ? cached->filter : select_filter(probe, p, left);
         if (interleave(s, p, length, &f, width)) return;
     }
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
@@ -541,7 +593,7 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
         else count_short(s, p, left, 0);
         return;
     }
-    const struct filter f = select_filter(probe, p, left);
+    const struct filter f = cached ? cached->filter : select_filter(probe, p, left);
     /* Two independent masks hide load latency. Issue prefetches only
        while both addresses are themselves legal starts in the mapping. */
     while (left >= PREFETCH + 128) {
@@ -560,6 +612,10 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
         left -= 64;
     }
     for (size_t i = 0; i < left; ++i) candidate(s, p + i);
+}
+
+static void scan(struct search *s, const unsigned char *p, size_t n) {
+    scan_range(s, p, n, NULL);
 }
 
 /* A raw count has no per-line output to order. Divide the mapping at
@@ -641,7 +697,98 @@ static int fallback(int strict, char **argv) {
 
 #include "index.h"
 
+static unsigned char *map_input(int fd, size_t length, const char *path) {
+    int flags = MAP_PRIVATE;
+    if (CGREP_PLAN >= 1 && length <= 128 * 1024 * 1024) flags |= MAP_POPULATE;
+    unsigned char *base = mmap(NULL, length, PROT_READ, flags, fd, 0);
+    if (base == MAP_FAILED) fail(path);
+    return base;
+}
+
+static int expression(struct search *s, const char *pat, int fixed) {
+    const char *end = pat + strlen(pat);
+    const char *gap = fixed ? NULL : strstr(pat, ".*");
+    return (!gap || parse(&s->left, pat, gap, 0)) &&
+        parse(&s->right, gap ? gap + 2 : pat, end, fixed);
+}
+
+/* The query set is known at launch. Keep the current tile hot for the
+   next query. Only split after LF so that the additive line-count
+   invariant holds independently for every pattern, including overlaps. */
+static void grouped(struct search *queries, size_t count, const unsigned char *p, size_t n) {
+    enum { TILE = 256 * 1024 };
+    if (count > SIZE_MAX / sizeof(struct plan)) { errno = EOVERFLOW; fail("plans"); }
+    struct plan *plans = aligned_alloc(_Alignof(struct plan), count * sizeof *plans);
+    if (!plans) fail("aligned_alloc");
+    for (size_t i = 0; i < count; ++i) {
+        const struct search *s = queries + i;
+        if (n >= s->right.width && n - s->right.width >= s->left.width)
+            prepare(plans+i, s, p, n);
+    }
+    while (n) {
+        size_t take = n;
+        if (n > TILE) {
+            const unsigned char *lf = memchr(p + TILE, '\n', n - TILE);
+            if (lf) take = (size_t)(lf - p) + 1;
+        }
+        for (size_t i = 0; i < count; ++i) scan_range(queries+i, p, take, plans+i);
+        p += take;
+        n -= take;
+    }
+    free(plans);
+}
+
+/* One exact count per argument, including zero. This mode always
+   uses one worker and refuses unsupported input before emitting output. */
+static int counts(int argc, char **argv) {
+    int first = argc > 1 && !strcmp(argv[1], "-j1") ? 2 : 1;
+    if (argc < first + 3 || strcmp(argv[argc-2], "--")) {
+        fputs("usage: cgrep --counts [-j1] PATTERN ... -- FILE\n", stderr);
+        return 2;
+    }
+    size_t count = (size_t)(argc - 2 - first);
+    struct search *queries = calloc(count, sizeof *queries);
+    if (!queries) fail("calloc");
+    for (size_t i = 0; i < count; ++i) {
+        queries[i].count_only = 1;
+        if (!expression(&queries[i], argv[first+i], 0)) {
+            fputs("cgrep: unsupported count pattern\n", stderr);
+            free(queries);
+            return 2;
+        }
+    }
+    const char *path = argv[argc-1];
+    int fd = open(path, O_RDONLY | O_NONBLOCK);
+    if (fd < 0) fail(path);
+    struct stat st;
+    if (fstat(fd, &st)) fail(path);
+    if (!S_ISREG(st.st_mode) || st.st_size < 0 || (uintmax_t)st.st_size > PTRDIFF_MAX) {
+        fputs("cgrep: --counts requires a regular file\n", stderr);
+        close(fd);
+        free(queries);
+        return 2;
+    }
+    if (st.st_size) {
+        size_t n = (size_t)st.st_size;
+        const unsigned char *base = map_input(fd, n, path);
+        grouped(queries, count, base, n);
+        if (munmap((void *)base,n)) fail(path);
+    }
+    if (close(fd)) fail(path);
+    int status = 1;
+    for (size_t i = 0; i < count; ++i) {
+        if (queries[i].found) status = 0;
+        if (printf("%zu\n", queries[i].found) < 0) fail("stdout");
+    }
+    free(queries);
+    if (fflush(stdout) || ferror(stdout)) fail("stdout");
+    return status;
+}
+
 int main(int argc, char **argv) {
+    int first = argc > 1 && !strcmp(argv[1], "--strict-fast") ? 2 : 1;
+    if (argc > first && !strcmp(argv[first], "--counts"))
+        return counts(argc-first, argv+first);
     if (argc>1 && (!strcmp(argv[1],"--index") || !strcmp(argv[1],"--build-index") ||
                    !strcmp(argv[1],"--watch-index")))
         return ix_main(argc,argv);
@@ -669,11 +816,8 @@ int main(int argc, char **argv) {
     }
     if (other || argc - i != 2 || argv[i+1][0] == '-')
         return fallback(strict, argv);
-    const char *pat = argv[i], *end = pat + strlen(pat), *path = argv[i+1];
-    const char *gap = fixed ? NULL : strstr(pat, ".*");
-    if ((gap && !parse(&s.left, pat, gap, 0)) ||
-        !parse(&s.right, gap ? gap + 2 : pat, end, fixed))
-        return fallback(strict, argv);
+    const char *path = argv[i+1];
+    if (!expression(&s, argv[i], fixed)) return fallback(strict, argv);
     int fd = open(path, O_RDONLY | O_NONBLOCK);
     if (fd < 0) fail(path);
     struct stat st;
@@ -686,10 +830,7 @@ int main(int argc, char **argv) {
         size_t length = (size_t)st.st_size;
         /* Prefault small and medium files while retaining demand paging
            for larger mappings. MAP_POPULATE is a best-effort hint. */
-        int flags = MAP_PRIVATE;
-        if (CGREP_PLAN >= 1 && length <= 128 * 1024 * 1024) flags |= MAP_POPULATE;
-        unsigned char *base = mmap(NULL, length, PROT_READ, flags, fd, 0);
-        if (base == MAP_FAILED) fail(path);
+        unsigned char *base = map_input(fd, length, path);
         static char buffer[128 * 1024];
         setvbuf(stdout, buffer, _IOFBF, sizeof buffer);
         file_search(&s, base, length, single);

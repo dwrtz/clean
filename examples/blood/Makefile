@@ -14,7 +14,7 @@ TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
         train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
-        equivalence trace-predicates prove-access replay-native
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -64,8 +64,14 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-build/counts build/read build/controls: build/%: lab/%.c lab/command.h | build
+build/counts build/read build/controls build/groups: build/%: lab/%.c lab/command.h | build
 	$(HOST_CC) $(CFLAGS) $< -o $@
+
+compare-groups: target-tools build/groups
+	sh lab/groups.sh
+
+replay-groups: build/measure build/tune-replay
+	sh lab/replay-groups.sh
 
 diagnose-plain: target-tools build/counts build/read build/controls
 	sh lab/diagnose.sh

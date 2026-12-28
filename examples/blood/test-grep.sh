@@ -185,6 +185,69 @@ for pattern in abc abcde 'abc.*last' 'abcde.*last' absent; do
 done
 check -j1 -c 'abc' "$t/groups"
 
+# Counts are independent, including duplicates and misses. Compare the
+# ordered output with individual searches. rg omits the zero row.
+group() {
+    file=$1
+    shift
+    status=1
+    : >"$t/want"
+    for pat do
+        rc=0
+        "$rg" --text --no-unicode -j1 -c -- "$pat" "$file" >"$t/one" || rc=$?
+        case "$rc" in
+            0) cat "$t/one" >>"$t/want"; status=0 ;;
+            1) echo 0 >>"$t/want" ;;
+            *) exit 1 ;;
+        esac
+    done
+    rc=0
+    "$tool" --strict-fast --counts -j1 "$@" -- "$file" >"$t/got" || rc=$?
+    test "$rc" = "$status" && cmp "$t/want" "$t/got" || exit 1
+}
+: >"$t/empty"
+group "$t/empty" x abc absent
+# Only the leading worker flag and the final separator are options.
+printf '%s\n' '-j1' '--' 'x -j1' 'x' >"$t/flags"
+group "$t/flags" -j1 -- x
+"$tool" --counts x -- "$t/flags" >"$t/got"
+printf '2\n' | cmp - "$t/got"
+for invalid in "$t" "$t/missing" /dev/null; do
+    rc=0
+    "$tool" --counts x -- "$invalid" >"$t/got" 2>"$t/err" || rc=$?
+    test "$rc" = 2 && test ! -s "$t/got" || exit 1
+done
+group "$t/plain" missing none
+group "$t/input" "$error" ERROR "$service" absent ERROR
+group "$t/groups" abc 'abc.*abc' absent
+group "$t/rotation" abc 'abc.*last' abcde abc 'abcde.*last'
+# Vary probe density after the first sample, straddle two tile
+# boundaries and finish with a row shorter than the longest pattern.
+awk 'BEGIN {
+    for(i=0;i<14500;++i) print "INFOms=123 INFOms=456"
+    printf "abc%600000sbc\n",""
+    for(i=0;i<16000;++i) print "ms=123 INFO abc abc"
+    printf "a"
+}' >"$t/tiles"
+group "$t/tiles" 'INFO.*ms=[0-9]{3}' 'ab.*bc' INFO abc a
+group "$t/tiles" 'a.*b' 'a.*c' 'a.*bc' 'INFO.*ms=[89][0-9]{2}'
+# Validate the entire request before writing the first count.
+for bad in 'bad|pattern' 'x.*' ''; do
+    rc=0
+    "$tool" --counts ERROR "$bad" -- "$t/input" >"$t/got" 2>"$t/err" || rc=$?
+    test "$rc" = 2 && test ! -s "$t/got" || exit 1
+done
+# Check the overlapping-word case for all lengths and internal
+# mismatches in an interleaved region. Skip length four, which uses
+# the short mask path.
+printf 'xx abcdefghijklmnopq \nabcXefghijklmnopq\nabcdefghiXklmnopq\n' |
+    dd of="$t/rotation" conv=notrunc status=none
+for pat in abcde abcdef abcdefg abcdefgh abcdefghi abcdefghij abcdefghijk \
+           abcdefghijkl abcdefghijklm abcdefghijklmn abcdefghijklmno \
+           abcdefghijklmnop abcdefghijklmnopq; do
+    check -j1 -c "$pat" "$t/rotation"
+done
+
 if test -r build/corpus/log50m.txt; then
     check -j1 "$service" build/corpus/log50m.txt
     for pattern in "$service" "$error" ERROR; do

@@ -2,6 +2,18 @@
 
 Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and filter tasks. They compile the pattern or query from the command line on each invocation. The default commands read their inputs directly. A separate opt-in cgrep mode builds a positional index for repeated searches. Neither mode stores query results. These are specialized command-line tools. Both accept a range of inputs within the profiles below.
 
+## Independent counts on one live file
+
+Use `--counts` when several patterns are known before the command starts. Cgrep opens the file once and works on one chunk at a time. Every pattern sees the same rows. The results are independent, so a row can count toward several patterns.
+
+```sh
+build/cgrep --counts -j1 'Package: lib.*dev' 'Architecture: ' lib -- build/independent/Packages
+```
+
+Use one or more patterns followed by `--` and the regular file. The command writes a decimal count per pattern in order, including duplicates and zeroes. It returns 0 if any pattern matches, 1 if all miss, and 2 for invalid input. It accepts the fast pattern grammar below and always uses one worker. The optional `-j1` goes immediately after `--counts`. To search for the literal `-j1` in the first position, provide the worker flag first. The mode has no fallback or persistent state.
+
+[The live-input experiment](lab/grouped/README.md) measures the original workloads and the additional grouped counts separately. Use `make replay-groups` to check the saved results.
+
 ## Generated C and direct search
 
 [The native-code experiment](lab/native/README.md) compares complete executables built with either generated or handwritten predicates. With GCC 14.2 and the default profile training, the two builds were byte-identical for each tool. It also measures the effect of interleaved single-worker counts and streaming directory traversal, and checks which workloads reach the generated code. Run `make replay-native` to inspect the samples and audit results.

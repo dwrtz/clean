@@ -180,4 +180,41 @@ theorem rotate (a b c d : List Mark) :
   rw [append, append]
   omega
 
+/-- In the two-word literal check, both loads stay in the candidate
+    and their union covers every byte, even for overlapping words. -/
+theorem words (start len word stop : Nat)
+    (fits : start + len ≤ stop) (lower : word ≤ len) (upper : len ≤ 2 * word) :
+    start + word ≤ stop ∧ start ≤ start + len - word ∧
+    start + len - word + word ≤ stop ∧
+    ∀ i, i < len → i < word ∨ len - word ≤ i := by
+  refine ⟨by omega, by omega, by omega, ?_⟩
+  intro i hi
+  omega
+
+/-- Agreement of the prefix and suffix implies agreement of all lanes.
+    The native implementation uses memcpy to read unaligned words. -/
+theorem covered (input literal : Nat → UInt8) (len word : Nat)
+    (lower : word ≤ len) (upper : len ≤ 2 * word)
+    (front : ∀ i, i < word → input i = literal i)
+    (suffix : ∀ i, i < word → input (len-word+i) = literal (len-word+i)) :
+    ∀ i, i < len → input i = literal i := by
+  intro i hi
+  by_cases early : i < word
+  · exact front i early
+  · have h := suffix (i-(len-word)) (by omega)
+    rwa [show len-word+(i-(len-word)) = i by omega] at h
+
+/-- A tile ends either just after LF or at EOF. In the LF case, the
+    search span is in range and the remaining input strictly shrinks. -/
+theorem tile (n size delta : Nat) (within : size < n) (lf : delta < n - size) :
+    0 < size + delta + 1 ∧ size + delta + 1 ≤ n ∧
+    n - (size + delta + 1) < n := by omega
+
+/-- The ordered list of independent results, including repeated queries
+    and zero counts, is unchanged by splitting into complete-line tiles. -/
+theorem grouped {α : Type} (queries : List (α → Bool)) (tiles : List (List α)) :
+    (queries.map fun hit => (tiles.flatten.filter hit).length) =
+    queries.map fun hit => (tiles.map fun rows => (rows.filter hit).length).sum := by
+  simp only [regions]
+
 end CLean.Count
