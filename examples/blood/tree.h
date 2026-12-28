@@ -7,6 +7,10 @@
 #include <fcntl.h>
 #include <immintrin.h>
 #include <limits.h>
+#if __has_include(<linux/close_range.h>)
+#include <linux/close_range.h>
+#endif
+#include <sys/syscall.h>
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
@@ -31,7 +35,7 @@ struct tree_plan {
     int dirs[TREE_DIRS],ndirs;
     const char *pattern;
     size_t width;
-    int numbers,text,split;
+    int numbers,text,split,shallow,mapped;
     atomic_size_t next;
 };
 
@@ -89,7 +93,7 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
         if (path!=prefix) memcpy(path,prefix,len);
         if (start>len) path[len]='/';
         memcpy(path+start,name,n+1);
-        if (type==DT_DIR && (!p->split || w)) {
+        if (type==DT_DIR && !p->shallow && (!p->split || w)) {
             int sub=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
             int rc=sub<0 ? -1 : tree_collect(p,w,path,start+n,sub);
             if (!w) free(path);
@@ -173,8 +177,15 @@ static int tree_emit(struct tree_worker *w,const char *path,size_t line,
         if (!cap) cap=32768;
         else if (cap<=PTRDIFF_MAX/2) cap*=2;
         if (cap<needed) cap=needed;
-        char *next=realloc(w->output,cap);
-        if (!next) return -1;
+        char *next;
+        if (w->plan->mapped) {
+            next=w->room ? mremap(w->output,w->room,cap,MREMAP_MAYMOVE)
+                         : mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
+            if (next==MAP_FAILED) return -1;
+        } else {
+            next=realloc(w->output,cap);
+            if (!next) return -1;
+        }
         w->output=next;
         w->room=cap;
     }
@@ -300,6 +311,12 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
 
 static void *tree_run(void *arg) {
     struct tree_worker *w=arg;
+    /* Wide roots open many files in parallel. Detach each worker's
+       descriptor table before opening any file. UINT_MAX is outside
+       the valid fd range. A failed call keeps the shared table. */
+#if defined(SYS_close_range) && defined(CLOSE_RANGE_UNSHARE)
+    if (w->plan->split) (void)syscall(SYS_close_range,UINT_MAX,UINT_MAX,CLOSE_RANGE_UNSHARE);
+#endif
     struct tree_plan *p=w->plan;
     char scratch[PATH_MAX];
     w->scratch=scratch;

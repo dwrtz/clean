@@ -18,7 +18,7 @@ enum kind { GREP, JQ, TREE };
 struct workload {
     const char *id;
     enum kind kind;
-    const char *args[5];
+    const char *args[9]; /* indexed cgrep prepends up to four flags */
 };
 
 #define SERVICE "svc-(0[0-9]|1[0-5]).*ms=[89][0-9]{2}"
@@ -89,7 +89,7 @@ static void set_cpu(void) {
 
 static struct observation execute(const struct workload *w, const char *binary,
                                   int strict, char *dst) {
-    const char *args[8] = {binary};
+    const char *args[10] = {binary};
     int k = 1, fd[2], status;
     if (strict) args[k++] = "--strict-fast";
     for (int j = 0; w->args[j]; j++) args[k++] = w->args[j];

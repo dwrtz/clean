@@ -1,0 +1,21 @@
+Linux 6.18.64 x86_64
+model name	: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+Cpus_allowed_list:	0-8
+Single-threaded child CPU 2
+Grep runs use unindexed before, --index after (trees also --watched), --cache Blood (directory cache)
+gcc (Debian 14.2.0-19) 14.2.0
+bgrep 0.1.9
+bjq 0.1.2
+ripgrep 14.1.0
+jq-1.7
+270b0850d9d1da5581b0c0ace75737462650a94d2e55e7de607dfbd8a1314205  before/cgrep
+8632674b24734a07c8d45a28489410f2ef8cd502816b17744ff8ec1970612733  before/cjq
+270b0850d9d1da5581b0c0ace75737462650a94d2e55e7de607dfbd8a1314205  cgrep
+8632674b24734a07c8d45a28489410f2ef8cd502816b17744ff8ec1970612733  cjq
+e061f4da4139a492fd3a368001a1d7e559c9c5078e5b33075e8e1a92ca9e1487  upstream/bgrep
+54ba64aa4bf511c3c34fac982ed71202154852330f68f11f7d362f6fc20b3cd6  upstream/bjq
+be2fbcdd985161603bfa268c7647eec670b9e94374f0e972da708d7de670a8fb  bin/rg
+59cfd58d7e470b103aede0e7589cfea929e45ee27f5471f08aa9676ac7bfc566  bin/jq
+d6bfa56d14d4de92d1349af3b8ea93bafc13f508038e55908c81c278a12c96a4  measure
+Initial load 1.25 0.83 0.83
+Final load 1.28 0.98 0.89

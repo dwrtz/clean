@@ -38,8 +38,33 @@ static const char *binaries[][NTOOLS] = {
     {"before/cgrep", "./cgrep", "upstream/bgrep", "bin/rg"},
     {"before/cjq", "./cjq", "upstream/bjq", "bin/jq"}
 };
+/* Indexed runs use the same tasks, timer, reference and command order.
+   Only the after and Blood grep invocations opt into persistent state. */
+static const char *index_dir;
 static struct observation run(const struct workload *w, int tool, char *dst) {
-    return execute(w, binaries[w->kind == JQ][tool], tool == BEFORE || tool == AFTER, dst);
+    const char *binary = binaries[w->kind == JQ][tool];
+    if (index_dir && w->kind != JQ && (tool == AFTER || tool == BLOOD)) {
+        struct workload indexed = {.id=w->id, .kind=w->kind};
+        char path[4096];
+        size_t count = 0, k = 0;
+        while (count <= 4 && w->args[count]) ++count;
+        require(count > 0 && count <= 4, "indexed workload arguments");
+        if (tool == AFTER) {
+            const char *base = strrchr(w->args[count-1], '/');
+            require(base != NULL, "indexed input name");
+            int n = snprintf(path,sizeof path,"%s/%s.idx",index_dir,base+1);
+            require(n > 0 && (size_t)n < sizeof path, "index path");
+            indexed.args[k++] = "--index";
+            indexed.args[k++] = path;
+            if (w->kind == TREE) indexed.args[k++] = "--watched";
+            indexed.args[k++] = "--strict-fast";
+        } else {
+            indexed.args[k++] = "--cache";
+        }
+        for (size_t i = 0; i < count; ++i) indexed.args[k++] = w->args[i];
+        return execute(&indexed, binary, 0, dst);
+    }
+    return execute(w, binary, tool == BEFORE || tool == AFTER, dst);
 }
 
 static void measure(const struct workload *w, int rounds) {
@@ -113,7 +138,16 @@ static void report(void) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1],"--report")) { report(); return 0; }
     set_cpu();
-    require(argc == 1 || (argc == 2 && !strcmp(argv[1], "--smoke")), "usage: measure [--smoke]");
+    if (argc >= 3 && !strcmp(argv[1],"--index-dir")) {
+        index_dir = argv[2];
+        const char *cache = getenv("BGREP_CACHE_DIR");
+        require(*index_dir == '/' && cache && *cache == '/' && !getenv("BGREP_NO_CACHE"),
+                "indexed mode needs absolute index and Blood cache directories, cache enabled");
+        argv += 2;
+        argc -= 2;
+    }
+    require(argc == 1 || (argc == 2 && !strcmp(argv[1],"--smoke")),
+            "usage: measure [--index-dir DIR] [--smoke]");
     puts(header);
     for (size_t i = 0; i < sizeof tasks/sizeof *tasks; i++)
         measure(tasks+i, argc == 2 ? 0 : ROUNDS);

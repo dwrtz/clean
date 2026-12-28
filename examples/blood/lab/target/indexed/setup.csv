@@ -1,0 +1,11 @@
+program,input,action,wall_ns,index_bytes,rows,slots
+cgrep,Packages,build,3018320158,234973836,,
+cgrep,edge.log,build,1413519200,227858084,,
+cgrep,log50m.txt,build,2044725864,200818320,,
+cgrep,tree,build,168278533,5615619,,
+cgrep,compiler,build,6864942681,515807271,,
+bgrep,tree,tree,51881272,912032,10000,2
+bgrep,compiler,code,73341352,243506,2388,2
+bgrep,compiler,name,66088997,243506,2388,4
+bgrep,compiler,rare,63097486,243506,2388,6
+cgrep,tree+compiler,watch,78192702,0,,

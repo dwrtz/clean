@@ -22,7 +22,7 @@ oracle() {
 
 snapshot() {
     (cd build/verified/source; sha256sum --quiet -c ../../inputs.sha256)
-    for f in *.lean *.c tree.h; do
+    for f in *.lean *.c tree.h index.h; do
         test "$f" = corpus.c || cmp "$f" "build/verified/source/$f"
     done
 }

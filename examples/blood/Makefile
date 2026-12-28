@@ -9,11 +9,11 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 -march=x86-64-v3 -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c tree.h cjq.c query.c search.c policy.c
+NATIVE := cgrep.c tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned check-tree replay-tree
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -55,6 +55,26 @@ check-tree: check build/tune-loop
 replay-tree: build/tune-replay build/measure
 	sh lab/replay-tree.sh lab/trees/workers lab/trees/aligned
 
+# Preserve the original no-index protocol and measure warm queries separately.
+target-tools: check independent rivals build/measure
+	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }
+	sh compiler.sh
+
+compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
+	sh lab/plain.sh
+
+compare-indexed: target-tools
+	sh lab/index.sh
+	sh lab/threshold.sh build/indexed
+
+replay-target: build/measure build/tune-replay
+	sh lab/threshold.sh lab/target/plain
+	build/tune-replay report tree holdout <lab/target/plain/pairs.csv
+	sh lab/threshold.sh lab/target/indexed
+
+require-target: build/measure
+	sh lab/threshold.sh $(or $(RESULTS),build/indexed) --require
+
 compare-tuned: independent corpus rivals build/measure
 	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }
 	sh compiler.sh
@@ -80,6 +100,7 @@ check: all corpus
 	sh test-grep.sh ./build/cgrep
 	sh test-jq.sh ./build/cjq
 	sh test-tree.sh ./build/cgrep
+	sh test-index.sh ./build/cgrep
 
 rivals: | build
 	sh rivals.sh
@@ -137,6 +158,7 @@ sanitize: verify corpus
 	sh test-grep.sh ./build/cgrep-san
 	sh test-jq.sh ./build/cjq-san
 	sh test-tree.sh ./build/cgrep-san
+	sh test-index.sh ./build/cgrep-san
 
 clean:
 	rm -rf build

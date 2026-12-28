@@ -22,6 +22,11 @@ append Tree.lean
 require CLean.Tree zeroLane zeroBlock block lines refill resume
 audit
 
+module Index.lean
+append Index.lean
+require CLean.Index cover bounds keyRange unique literal retain cursor advance pair
+audit
+
 module Tuning.lean
 source g0 g0.c
 source g1 g1.c

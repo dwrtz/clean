@@ -12,9 +12,15 @@ unset RIPGREP_CONFIG_PATH BGREP_CONFIG_PATH BGREP_CACHE
 variant=${RIVALS:-release}
 runs=10
 if test "${1-}" = --confirm; then variant=confirm; runs=30; fi
+if test "${1-}" = --indexed; then variant=indexed; fi
 case "$variant" in
     release) bin=../bin ;;
     source|confirm) bin=../upstream ;;
+    indexed)
+        unset BGREP_NO_CACHE
+        export BGREP_CACHE_DIR="${INDEX_JOB:?run lab/index.sh}/blood"
+        bin=../upstream
+        ;;
     *) echo 'RIVALS must be release or source' >&2; exit 2 ;;
 esac
 cpu=${PIN_CPU:-2}
@@ -22,7 +28,12 @@ taskset -c "$cpu" true
 tmp=$(mktemp -d "$PWD/build/bench.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 results="../results/$variant"
-mkdir -p "build/results/$variant"
+if test "$variant" = indexed; then
+    results=$INDEX_JOB/results/bbench
+    mkdir -p "$results"
+else
+    mkdir -p "build/results/$variant"
+fi
 cd build/corpus
 
 workload() {
@@ -39,8 +50,24 @@ workload() {
         source) sorted=--verify-sort ;;
     esac
     printf '\n%s (%s)\n' "$name" "$output"
-    "$bin/$blood" "$@" > "$tmp/blood"
-    ../"$ours" --strict-fast "$@" > "$tmp/ours"
+    cache= index=
+    if test "$variant" = indexed && test "$kind" = grep; then
+        # The last operand in every grep task is the input basename.
+        for input do :; done
+        path="$INDEX_JOB/data/$input.idx"
+        cache=" --cache"
+        index=" --index '$path'"
+        "$bin/$blood" --cache "$@" > "$tmp/blood"
+        if test -n "$sorted"; then
+            index="$index --watched"
+            ../"$ours" --index "$path" --watched --strict-fast "$@" > "$tmp/ours"
+        else
+            ../"$ours" --index "$path" --strict-fast "$@" > "$tmp/ours"
+        fi
+    else
+        "$bin/$blood" "$@" > "$tmp/blood"
+        ../"$ours" --strict-fast "$@" > "$tmp/ours"
+    fi
     ../bin/"$stock" "$@" > "$tmp/stock"
     if test -n "$sorted"; then
         for file in blood ours stock; do sort -o "$tmp/$file" "$tmp/$file"; done
@@ -54,8 +81,8 @@ workload() {
     for arg do args="$args '$arg'"; done
     "$runner" --lock --warmup 3 --runs "$runs" --order abba --verify --verify-hash sha256 \
         $sorted --output "$output" --json "$tmp/$name.json" --quiet \
-        --bin "$bin/$blood" -n "$blood" "${pin}$bin/$blood$args" \
-        --bin "../$ours" -n "$ours" "${pin}../$ours --strict-fast$args" \
+        --bin "$bin/$blood" -n "$blood" "${pin}$bin/$blood$cache$args" \
+        --bin "../$ours" -n "$ours" "${pin}../$ours$index --strict-fast$args" \
         --bin "../bin/$stock" -n "$stock" "${pin}../bin/$stock$args"
     ../bin/jq -e --argjson runs "$runs" '.parity_ok and .parity_checked and
         all(.results[]; .disqualified == false and (.samples_s | length) == $runs)' "$tmp/$name.json" >/dev/null
@@ -73,7 +100,7 @@ if test "$variant" != confirm; then
     workload error_latency grep null single -j1 -c 'ERROR.*ms=[89][0-9]{2}' log50m.txt
     workload literal grep pipe single -j1 -c ERROR log50m.txt
     workload tree grep null tree -c NEEDLE_A tree
-    if test "${1-}" = --source; then
+    if test "${1-}" = --source || test "$variant" = indexed; then
         workload compiler grep pipe source -j1 -n 'pub fn' compiler
         workload code grep null tree -n 'pub fn' compiler
         workload name grep null tree -n Lineage compiler

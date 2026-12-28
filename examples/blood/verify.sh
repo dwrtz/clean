@@ -2,7 +2,7 @@
 # Stage one snapshot for verification and all native builds.
 set -eu
 dir=$(mktemp -d build/verify.XXXXXXXX)
-cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h "$dir/"
+cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
 (
     cd "$dir"
     for n in 0 1 2 3; do
@@ -11,7 +11,7 @@ cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h "$dir/"
     for n in 0 1 2 3 4 5 6 7; do
         printf '#define CJQ_PLAN %s\n#include "cjq.c"\n' "$n" >"j$n.c"
     done
-    sha256sum *.lean *.c tree.h >inputs.sha256
+    sha256sum *.lean *.c tree.h index.h >inputs.sha256
     digest=$(sha256sum inputs.sha256)
     printf 'manifest %s inputs.sha256\n' "${digest%% *}" >run.clean
 )

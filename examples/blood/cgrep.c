@@ -344,12 +344,29 @@ static int simple_piece(const struct piece *pat) {
     return 1;
 }
 
+/* Use the same 64 legal starts as block_mask, with one AVX-512BW
+   comparison per byte in the pattern. No native v4 requirement. */
+__attribute__((target("avx512f,avx512bw")))
+static inline uint64_t wide_mask(const struct piece *pat, const unsigned char *p, uint64_t *lf) {
+    __m512i x = _mm512_loadu_si512(p);
+    *lf = _mm512_cmpeq_epi8_mask(x, _mm512_set1_epi8('\n'));
+    uint64_t mask = _mm512_cmpeq_epi8_mask(x, _mm512_set1_epi8(pat->text[0]));
+    for (size_t i = 1; i < pat->literal; ++i)
+        mask &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p + i), _mm512_set1_epi8(pat->text[i]));
+    for (size_t i = pat->literal; i < pat->width; ++i) {
+        x = _mm512_add_epi8(_mm512_loadu_si512(p + i), _mm512_set1_epi8(80));
+        mask &= _mm512_cmplt_epi8_mask(x, _mm512_set1_epi8(-118));
+    }
+    return mask;
+}
+
 /* Align the last byte of each left piece with the first byte of each
    right piece and its line feed. Subtraction produces the incoming
    borrow at each lane by XOR with the two masks. This bit says a left
    piece already ended strictly before this position on the same line.
    Count only right starts at these positions using the same LF trick. */
-static size_t count_pair(const struct search *s, const unsigned char *p, size_t length) {
+__attribute__((always_inline))
+static inline size_t count_pair(const struct search *s, const unsigned char *p, size_t length, int wide) {
     const size_t shift = s->left.width - 1;
     size_t left = length - shift - s->right.width + 1;
     unsigned char ready = 0, found = 0;
@@ -358,8 +375,8 @@ static size_t count_pair(const struct search *s, const unsigned char *p, size_t 
         if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
         const unsigned char *q = p + shift;
         uint64_t lines, unused;
-        uint64_t ends = block_mask(&s->left, p, &unused, 1);
-        uint64_t hits = block_mask(&s->right, q, &lines, 1);
+        uint64_t ends = wide ? wide_mask(&s->left, p, &unused) : block_mask(&s->left, p, &unused, 1);
+        uint64_t hits = wide ? wide_mask(&s->right, q, &lines) : block_mask(&s->right, q, &lines, 1);
         unsigned long long diff;
         ready = _subborrow_u64(ready, lines, ends, &diff);
         hits &= lines ^ ends ^ diff;
@@ -379,6 +396,11 @@ static size_t count_pair(const struct search *s, const unsigned char *p, size_t 
         }
     }
     return total + found;
+}
+
+__attribute__((target("avx512f,avx512bw")))
+static size_t count_pair_wide(const struct search *s, const unsigned char *p, size_t length) {
+    return count_pair(s, p, length, 1);
 }
 
 enum direction { RIGHT_FIRST, LEFT_FIRST, DENSE_PAIR };
@@ -407,7 +429,8 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     if (length < s->right.width || length - s->right.width < s->left.width) return;
     enum direction plan = s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST;
     if (plan == DENSE_PAIR) {
-        s->found += count_pair(s, p, length);
+        s->found += __builtin_cpu_supports("avx512bw") ? count_pair_wide(s, p, length)
+            : count_pair(s, p, length, 0);
         return;
     }
     s->forward = plan == LEFT_FIRST;
@@ -453,7 +476,12 @@ static int fallback(int strict, char **argv) {
     return 2;
 }
 
+#include "index.h"
+
 int main(int argc, char **argv) {
+    if (argc>1 && (!strcmp(argv[1],"--index") || !strcmp(argv[1],"--build-index") ||
+                   !strcmp(argv[1],"--watch-index")))
+        return ix_main(argc,argv);
     struct search s = {0};
     int fixed = 0, strict = 0, other = 0, i = 1;
     for (int j = 1; j < argc && argv[j][0] == '-' && strcmp(argv[j], "--"); ++j) {
