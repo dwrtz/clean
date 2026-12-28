@@ -17,7 +17,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-enum { TREE_THREADS=16, TREE_DIRS=256, TREE_BATCH=8 };
+enum { TREE_THREADS=6, TREE_WIDE=16, TREE_DIRS=256, TREE_BATCH=4, TREE_CHUNK=32768 };
 struct tree_file {
     char *path;
     const char *name;
@@ -52,14 +52,14 @@ static int tree_read(struct tree_worker *w,struct tree_file *file);
 static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *prefix,size_t len,int fd) {
     DIR *dir=fdopendir(fd);
     if (!dir) { close(fd); return -1; }
-    /* For wide, unsorted roots, assign whole subtrees to workers. A flat
+    /* For wide, unsorted counts, assign whole subtrees to workers. A flat
        or narrow root still uses the shared file list for load balancing. */
     if (!w && p->split) {
         int count=0;
         struct dirent *probe;
-        while (count<TREE_THREADS && (probe=readdir(dir)))
+        while (count<TREE_WIDE && (probe=readdir(dir)))
             if (probe->d_type==DT_DIR && probe->d_name[0]!='.') ++count;
-        p->split=count>=TREE_THREADS;
+        p->split=count>=TREE_WIDE;
         rewinddir(dir);
     }
     int base=AT_FDCWD,ok=0;
@@ -177,31 +177,49 @@ static int tree_emit(struct tree_worker *w,const char *path,size_t line,
     return 0;
 }
 
-static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n) {
+/* Validate the first 32 bytes while comparing the two mandatory bytes.
+   A lane's unsigned minimum is zero exactly when that lane saw a NUL. */
+static inline __m256i tree_hit_mask(const unsigned char *s,size_t offset,
+                                    __m256i first,__m256i last,__m256i *minima) {
+    __m256i a=_mm256_loadu_si256((const __m256i_u *)s);
+    __m256i b=_mm256_loadu_si256((const __m256i_u *)(s+offset));
+    *minima=_mm256_min_epu8(*minima,a);
+    return _mm256_and_si256(_mm256_cmpeq_epi8(a,first),_mm256_cmpeq_epi8(b,last));
+}
+
+static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
+                     size_t *offset,int first_chunk,int last_chunk) {
     const struct tree_plan *p=w->plan;
     const unsigned char *data=w->data,*end=data+n,*seen=data;
     const size_t width=p->width;
-    if ((n>=3 && !memcmp(data,"\xef\xbb\xbf",3)) ||
-        (n>=2 && (!memcmp(data,"\xfe\xff",2) || !memcmp(data,"\xff\xfe",2)))) return -1;
-    if (!p->text && memchr(data,0,n)) return -1;
-    if (n<width) return 0;
-    if (n-width<31 && !memchr(data,p->pattern[0],n-width+1)) return 0;
+    if (first_chunk && ((n>=3 && !memcmp(data,"\xef\xbb\xbf",3)) ||
+        (n>=2 && (!memcmp(data,"\xfe\xff",2) || !memcmp(data,"\xff\xfe",2))))) return -1;
+    if (n<width) {
+        if (p->numbers) *offset+=tree_newlines(data,n);
+        return !p->text && memchr(data,0,n) ? -1 : 0;
+    }
     const __m256i first=_mm256_set1_epi8(p->pattern[0]);
     const __m256i last=_mm256_set1_epi8(p->pattern[width-1]);
-    size_t line=1,starts=n-width+1;
-    for (size_t i=0;i<starts;i+=32) {
+    __m256i minima=_mm256_set1_epi8(-1);
+    size_t line=*offset,starts=n-width+1;
+    size_t i=0;
+    while (starts) {
         const unsigned char *s=data+i;
-        unsigned mask;
-        if (starts-i>=32) {
-            __m256i x=_mm256_loadu_si256((const __m256i_u *)s);
-            __m256i y=_mm256_loadu_si256((const __m256i_u *)(s+width-1));
-            mask=(unsigned)_mm256_movemask_epi8(_mm256_and_si256(
-                _mm256_cmpeq_epi8(x,first),_mm256_cmpeq_epi8(y,last)));
+        uint64_t mask;
+        if (starts>=64) {
+            if (starts>2048) __builtin_prefetch(s+2048,0,3);
+            __m256i a=tree_hit_mask(s,width-1,first,last,&minima);
+            __m256i b=tree_hit_mask(s+32,width-1,first,last,&minima);
+            mask=(unsigned)_mm256_movemask_epi8(a) | (uint64_t)(unsigned)_mm256_movemask_epi8(b)<<32;
+            i+=64;
+            starts-=64;
         } else {
-            mask=(1u<<(starts-i))-1;
+            if (!memchr(s,p->pattern[0],starts)) break;
+            mask=(1ULL<<starts)-1;
+            starts=0;
         }
         while (mask) {
-            const unsigned char *at=s+__builtin_ctz(mask);
+            const unsigned char *at=s+__builtin_ctzll(mask);
             mask&=mask-1;
             if (at<seen || *at!=(unsigned char)p->pattern[0] || memcmp(at,p->pattern,width)) continue;
             const unsigned char *after=at+width;
@@ -215,22 +233,31 @@ static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n) {
                 size_t bytes=(size_t)((nl ? nl : end)-begin);
                 if (tree_emit(w,file->path,line++,begin,bytes)) return -1;
             }
-            if (!nl) return 0;
+            if (!nl) goto finish;
             seen=nl+1;
         }
     }
+finish:
+    /* i counts only complete SIMD blocks. Inspect the entire suffix,
+       even after a match on the last unterminated line. */
+    if (p->numbers && !last_chunk) *offset=line+tree_newlines(seen,(size_t)(end-seen));
+    if (!p->text && (_mm256_movemask_epi8(_mm256_cmpeq_epi8(minima,_mm256_setzero_si256())) ||
+                      memchr(data+i,0,n-i))) return -1;
     return 0;
 }
 
-/* One reusable read buffer per worker. Short reads are not EOF. */
+/* Scan complete lines while the data is hot. Preserve the unfinished
+   suffix for the next read. Grow only when one line fills the buffer.
+   A short read is not EOF. Only the start of the file can contain a BOM. */
 static int tree_read(struct tree_worker *w,struct tree_file *file) {
     int fd=openat(file->dir,file->name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
     if (fd<0) return -1;
-    size_t used=0;
+    size_t used=0,offset=1;
+    int first_chunk=1;
     for (;;) {
         if (used==w->capacity) {
             if (used>PTRDIFF_MAX/2) { close(fd); return -1; }
-            size_t cap=used ? 2*used : 1024*1024;
+            size_t cap=used ? 2*used : TREE_CHUNK;
             unsigned char *next=realloc(w->data,cap);
             if (!next) { close(fd); return -1; }
             w->capacity=cap;
@@ -244,9 +271,18 @@ static int tree_read(struct tree_worker *w,struct tree_file *file) {
             return -1;
         }
         used+=(size_t)got;
+        if (used==w->capacity) {
+            const unsigned char *last=memrchr(w->data,'\n',used);
+            if (!last) continue;
+            size_t length=(size_t)(last-w->data)+1;
+            if (tree_scan(w,file,length,&offset,first_chunk,0)) { close(fd); return -1; }
+            first_chunk=0;
+            used-=length;
+            memmove(w->data,w->data+length,used);
+        }
     }
     if (close(fd)) return -1;
-    if (tree_scan(w,file,used)) return -1;
+    if (used && tree_scan(w,file,used,&offset,first_chunk,1)) return -1;
     if (w->plan->split && !w->plan->numbers && file->hits)
         return tree_emit(w,file->path,file->hits,NULL,0);
     return 0;
@@ -349,7 +385,10 @@ static int tree_search(int argc,char **argv) {
     if (!len || len>=PATH_MAX || root[0]=='-') return -1;
     int fd=open(root,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
     if (fd<0) return -1;
-    p.split=!single && !sort;
+    /* Numbered searches often mix very different file and subtree sizes.
+       Issue small batches from the file list. Counts on wide trees still
+       benefit from parallel directory traversal and private path buffers. */
+    p.split=!single && !sort && !p.numbers;
     int rc=tree_collect(&p,NULL,root,len,fd);
     if (!rc) {
         if (sort && p.numbers && p.count) qsort(p.files,p.count,sizeof *p.files,tree_order);

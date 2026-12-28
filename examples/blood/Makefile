@@ -13,7 +13,7 @@ NATIVE := cgrep.c tree.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -47,6 +47,13 @@ train: build/tune-data corpus
 
 tune: check train build/tune-loop
 	sh tune/sweep.sh
+
+check-tree: check build/tune-loop
+	sh compiler.sh
+	sh tune/check-tree.sh
+
+replay-tree: build/tune-replay build/measure
+	sh lab/replay-tree.sh lab/trees/workers
 
 compare-tuned: independent corpus rivals build/measure
 	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }
@@ -112,7 +119,7 @@ independent: build/inputs
 build/measure: lab/measure.c lab/command.h | build
 	$(HOST_CC) $(CFLAGS) $< -o $@
 
-compare: check independent baseline rivals build/measure
+compare: check independent $(if $(COMPARE_BEFORE),,baseline) rivals build/measure
 	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }
 	sh compiler.sh
 	sh lab/run.sh

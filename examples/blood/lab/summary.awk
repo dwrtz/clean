@@ -13,18 +13,19 @@ function med(id,tool, k) {
     k=id SUBSEP tool
     return (t[k,middle]+t[k,middle+1])/2
 }
-function group(label,lo,hi, i,id,r,a,b,c,w) {
+function group(label,lo,hi, i,id,r,a,b,c,w,bloodWins) {
     for (i=lo;i<=hi;i++) {
         id=name[i]
         r=med(id,"before") / med(id,"after")
         w+=r>1
         a+=log(r)
+        bloodWins+=med(id,"blood")>med(id,"after")
         b+=log(med(id,"blood") / med(id,"after"))
         c+=log(med(id,"reference") / med(id,"after"))
     }
     r=hi-lo+1
-    printf "%-16s %2d/%d improved  vs previous %.2fx  vs Blood %.2fx  vs rg/jq %.2fx\n",
-           label,w,r,exp(a/r),exp(b/r),exp(c/r)
+    printf "%-16s %2d/%d improved  vs previous %.2fx  vs Blood %.2fx (%d/%d faster)  vs rg/jq %.2fx\n",
+           label,w,r,exp(a/r),exp(b/r),bloodWins,r,exp(c/r)
 }
 END {
     if (diagnostic) {

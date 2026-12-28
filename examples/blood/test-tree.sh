@@ -56,6 +56,27 @@ check -F -c -- '--fixed' "$d"
 check -j1 -n absent "$d"
 check -c absent "$t/empty"
 
+# Literal and LF boundaries across the 32 KiB refill. Exercise several
+# complete blocks, partial rows, a line larger than the worker buffer and
+# a final line without LF. Include a literal longer than the first chunk's
+# completed prefix.
+r=$t/refill
+mkdir "$r"
+for cut in 32764 32767 32768 32769 65534 65536; do
+    {
+        printf 'pub fn row\nrow two\n'
+        printf '%*spub fn split\n' "$((cut-19))" ''
+        printf '%32767s\npub fn aligned\n' ''
+        printf '%131072spub fn wide\npub fn end' ''
+    } >"$r/$cut"
+done
+printf 'a\n%32766spub fn\nend\npub fn' '' >"$r/short"
+printf '%32767s\n\357\273\277pub fn middle\n' '' >"$r/mark"
+check -n 'pub fn' "$r"
+check -j1 -c 'pub fn' "$r"
+check --sort path -n 'pub fn' "$r"
+check -n 'pub fn' "$r/"
+
 # Ignore files and binary autodetection are outside the plain-tree subset.
 # A fallback must not duplicate output already matched in another file.
 reject() {
@@ -63,6 +84,15 @@ reject() {
     "$tool" --strict-fast -n 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
     test "$rc" = 2 && test ! -s "$t/actual" || exit 1
 }
+# A NUL after the final match must still force fallback. Cover the SIMD
+# block, the unchecked suffix and a file shorter than the literal.
+for n in 0 1 15 31 32 57 58 63 64 65 32767 32768; do
+    printf 'pub fn%*s\000%90s' "$n" '' '' >"$d/z/reject"
+    reject
+done
+printf '\000' >"$d/z/reject"
+reject
+rm "$d/z/reject"
 printf 'long\n' >"$d/.ignore"
 reject
 rm "$d/.ignore"
@@ -73,7 +103,7 @@ printf 'pub fn\000pub fn\n' >"$d/z/binary"
 reject
 check -a -n 'pub fn' "$d"
 
-# A wide root enables parallel subtree jobs. Check nested path reuse,
+# A wide root enables parallel subtree jobs for counts. Check path reuse,
 # mixed top-level files, output growth and fallback after late rejection.
 d=$t/wide
 mkdir "$d"

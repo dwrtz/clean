@@ -21,6 +21,8 @@ reject judge <"$tmp/order"
 sed '2s/,0,0,[0-9]*,/,0,0,0,/' "$file" >"$tmp/zero"
 reject judge <"$tmp/zero"
 reject ./build/tune-loop profile cgrep holdout /bin/true
+reject ./build/tune-loop profile tree screen /bin/true
+reject ./build/tune-loop judge tree holdout <"$file"
 reject sh tune/build.sh cgrep 4-o3 "$tmp/invalid"
 
 # Even a noisy win by a byte-identical rebuild cannot advance it.

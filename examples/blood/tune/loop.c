@@ -132,17 +132,28 @@ static void judge(const struct workload *cases, int pairs, int verbose) {
                 pairs != HOLDOUT ? "TRAIN" : accept ? "PROMOTE" : "KEEP");
 }
 
+/* New queries for checking agent-directed tree optimizations. Keep them
+   out of both the compiler profiles and the single-file plan search. */
+static const struct workload trees[NCASE] = {
+    {"structures", TREE, {"-n", "pub struct ", "corpus/compiler"}},
+    {"unreachable", TREE, {"-n", "unreachable", "corpus/compiler"}},
+    {"returns", TREE, {"-c", "return ", "corpus/compiler"}},
+    {"tiny-common", TREE, {"-c", "gamma ", "corpus/tree"}}
+};
+
 int main(int argc, char **argv) {
     require(argc >= 4, "expected action, tool, phase");
     int jq = !strcmp(argv[2],"cjq");
-    require(jq || !strcmp(argv[2],"cgrep"), "tool");
+    int tree = !strcmp(argv[2],"tree");
+    require(tree || jq || !strcmp(argv[2],"cgrep"), "tool");
     int n = !strcmp(argv[3],"screen") ? SCREEN : !strcmp(argv[3],"race") ? RACE :
             !strcmp(argv[3],"holdout") ? HOLDOUT : 0;
-    require(n, "phase");
+    require(n && (!tree || n == HOLDOUT), "phase");
     const char *set = getenv("TUNE_SET");
     int latest = !set || !strcmp(set,"latest");
     require(latest || !strcmp(set,"initial"), "TUNE_SET");
     const struct workload *cases = jq && latest ? refined[n == HOLDOUT] : tasks[n == HOLDOUT][jq];
+    if (tree) cases = trees;
     if (!strcmp(argv[1],"profile") && n == SCREEN && argc == 5)
         prepare(cases,argv[4],NULL,1);
     else if (!strcmp(argv[1],"oracle") && argc == 6)

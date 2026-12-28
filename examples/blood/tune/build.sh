@@ -34,7 +34,11 @@ case "$recipe" in
     *-pgo)
         compile "-fprofile-generate=$tmp"
         (cd build; ./tune-loop profile "$tool" screen "$tmp/tool")
-        compile "-fprofile-use=$tmp" -Werror=missing-profile
+        # Single-file training does not exercise the directory walker.
+        # Optimize unvisited tree functions normally instead of for size.
+        partial=
+        if test "$tool" = cgrep; then partial=-fprofile-partial-training; fi
+        compile "-fprofile-use=$tmp" $partial -Werror=missing-profile
         ;;
 esac
 mv "$tmp/tool" "$output"
