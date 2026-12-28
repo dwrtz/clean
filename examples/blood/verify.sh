@@ -1,17 +1,24 @@
 #!/bin/sh
-# Build from the same files CLean captured, including the native wrappers.
+# Stage one snapshot for verification and all native builds.
 set -eu
 dir=$(mktemp -d build/verify.XXXXXXXX)
-sha256sum *.lean query.c search.c cgrep.c cjq.c tree.h > build/inputs.sha256
-digest=$(sha256sum build/inputs.sha256)
-printf 'manifest %s build/inputs.sha256\n' "${digest%% *}" > "$dir/run.clean"
+cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h "$dir/"
+(
+    cd "$dir"
+    for n in 0 1 2 3; do
+        printf '#define CGREP_PLAN %s\n#include "cgrep.c"\n' "$n" >"g$n.c"
+    done
+    for n in 0 1 2 3 4 5 6 7; do
+        printf '#define CJQ_PLAN %s\n#include "cjq.c"\n' "$n" >"j$n.c"
+    done
+    sha256sum *.lean *.c tree.h >inputs.sha256
+    digest=$(sha256sum inputs.sha256)
+    printf 'manifest %s inputs.sha256\n' "${digest%% *}" >run.clean
+)
 cat project.clean >> "$dir/run.clean"
-# Project paths are relative to the recipe. Stage every input in the fresh directory.
-mkdir "$dir/build"
-cp build/inputs.sha256 "$dir/build/"
-cp *.lean query.c search.c cgrep.c cjq.c tree.h "$dir/"
 "${CLEAN:-../../build/clean}" verify "$dir/run.clean" "$dir/out"
 test -f "$dir/out/verified"
 cmp "$dir/out/Search/input.c" "$dir/out/source/search.c"
 cmp "$dir/out/Query/input.c" "$dir/out/source/query.c"
+cmp "$dir/out/Policy/input.c" "$dir/out/source/policy.c"
 ln -sfn "${dir#build/}/out" build/verified

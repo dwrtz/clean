@@ -9,10 +9,11 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 -march=x86-64-v3 -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c tree.h cjq.c query.c search.c
+NATIVE := cgrep.c tree.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
-.PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay
+.PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
+        train tune replay-tune test-tune compare-tuned
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -22,11 +23,45 @@ build:
 $(D)/verified: $(CLEAN) project.clean verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh
 
-build/cgrep: $(D)/verified
-	$(HOST_CC) $(CFLAGS) -I$(D) $(D)/source/cgrep.c -pthread -o $@
+# Only PGO defaults require training inputs for an ordinary build.
+ifneq ($(findstring -pgo,$(shell cat tune/defaults)),)
+$(TOOLS): build/tune-loop tune/workloads.h tune/generate.c tune/inputs.sha256 | train
+endif
+recipe = $(shell awk -v tool=$(1) '$$1 == tool {print $$2}' tune/defaults)
 
-build/cjq: $(D)/verified
-	$(HOST_CC) $(CFLAGS) -I$(D) $(D)/source/cjq.c -o $@
+$(TOOLS): $(D)/verified tune/defaults tune/build.sh
+	sh tune/build.sh $(@F) $(call recipe,$(@F)) $@
+
+build/tune-loop: tune/loop.c tune/workloads.h lab/command.h $(D)/verified | build
+	$(HOST_CC) $(CFLAGS) -I$(D) $< -lm -o $@
+
+build/tune-replay: tune/loop.c tune/workloads.h lab/command.h policy.c | build
+	$(HOST_CC) $(CFLAGS) -DREPLAY $< -lm -o $@
+
+build/tune-data: tune/generate.c | build
+	$(HOST_CC) $(CFLAGS) $< -o $@
+
+train: build/tune-data corpus
+	sh tune/data.sh train
+	sh tune/data.sh review
+
+tune: check train build/tune-loop
+	sh tune/sweep.sh
+
+compare-tuned: independent corpus rivals build/measure
+	@test -x build/upstream/bgrep && test -x build/upstream/bjq || { echo "Run make upstream first"; exit 2; }
+	sh compiler.sh
+	sh tune/evaluate.sh
+
+replay-tune: build/tune-replay build/measure
+	sh tune/replay.sh tune/results/initial
+	sh tune/replay.sh tune/results/latest
+	cd tune/results && sha256sum -c --quiet manifest.sha256
+	build/measure --report <tune/results/evaluation.csv
+	LC_ALL=C awk -f lab/summary.awk tune/results/evaluation.csv
+
+test-tune: replay-tune train build/tune-loop
+	sh tune/test.sh
 
 build/generate: corpus.c | build
 	$(HOST_CC) $(CFLAGS) $< -o $@
@@ -74,7 +109,7 @@ build/inputs: lab/inputs.c | build
 independent: build/inputs
 	sh lab/inputs.sh
 
-build/measure: lab/measure.c | build
+build/measure: lab/measure.c lab/command.h | build
 	$(HOST_CC) $(CFLAGS) $< -o $@
 
 compare: check independent baseline rivals build/measure
@@ -90,10 +125,8 @@ replay: build/measure
 	LC_ALL=C awk -v diagnostic=1 -f lab/summary.awk lab/results/planner.csv
 
 sanitize: verify corpus
-	$(HOST_CC) $(CFLAGS) -O1 -g -I$(D) -fsanitize=address,undefined -fno-sanitize-recover=all \
-	    -fno-omit-frame-pointer $(D)/source/cgrep.c -pthread -o build/cgrep-san
-	$(HOST_CC) $(CFLAGS) -O1 -g -I$(D) -fsanitize=address,undefined -fno-sanitize-recover=all \
-	    -fno-omit-frame-pointer $(D)/source/cjq.c -o build/cjq-san
+	sh tune/build.sh cgrep $(firstword $(subst -, ,$(call recipe,cgrep)))-san build/cgrep-san
+	sh tune/build.sh cjq $(firstword $(subst -, ,$(call recipe,cjq)))-san build/cjq-san
 	sh test-grep.sh ./build/cgrep-san
 	sh test-jq.sh ./build/cjq-san
 	sh test-tree.sh ./build/cgrep-san

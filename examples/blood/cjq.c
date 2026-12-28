@@ -15,6 +15,22 @@
 #endif
 #include "Query/checked.c"
 
+#ifndef CJQ_PLAN
+#define CJQ_PLAN 0
+#endif
+#if CJQ_PLAN < 0 || CJQ_PLAN > 7
+#error Unsupported CJQ_PLAN
+#endif
+
+/* All plans validate the same fields and call the same checked kernels.
+   0 = original four-row parser
+   1 = predict the next three closing braces using the first row width
+   2 = 1 with per-lane whitespace recovery
+   3 = direct brace search, whitespace recovery and learned scalar types
+   4..7 = handle gaps between rows and resume batches after a scalar row.
+   Even plans use the hint. Plans 6 and 7 prepack short output keys. */
+#define HINT_ROWS (CJQ_PLAN==1 || CJQ_PLAN==2 || CJQ_PLAN==4 || CJQ_PLAN==6)
+
 enum { MAX_FIELDS=32 };
 struct span { const char *p; size_t n; };
 struct query {
@@ -28,11 +44,22 @@ struct column {
 #ifdef __AVX2__
     __m128i bytes;
     unsigned mask;
+#if CJQ_PLAN==3
+    unsigned kind;
+#endif
 #endif
 };
 struct layout {
     struct column cols[MAX_FIELDS];
     unsigned count,filter,fields[MAX_FIELDS];
+#if CJQ_PLAN>=6
+    const char *end;
+    char heads[MAX_FIELDS][16];
+    unsigned lengths[MAX_FIELDS];
+#endif
+#if HINT_ROWS && defined(__AVX2__)
+    size_t width;
+#endif
 };
 struct buffer { char *data; size_t size,used; };
 
@@ -111,7 +138,7 @@ static int parse(struct query *q,const char *flag,const char *p) {
 static inline const char *quoted(const char *p,const char *end) {
 #ifdef __AVX2__
     while (end-p>=32) {
-        __m256i v=_mm256_loadu_si256((const __m256i *)p);
+        __m256i v=_mm256_loadu_si256((const __m256i_u *)p);
         /* Adding one wraps DEL to -128. A signed comparison against 33
            then flags DEL, control characters and all non-ASCII bytes. */
         __m256i control=_mm256_cmpgt_epi8(_mm256_set1_epi8(33),_mm256_add_epi8(v,_mm256_set1_epi8(1)));
@@ -169,6 +196,9 @@ static unsigned find(const struct layout *l,struct span key) {
 }
 
 static int learn(struct layout *l,const struct query *q,const char *p,const char *end) {
+#if HINT_ROWS && defined(__AVX2__)
+    const char *first=p;
+#endif
     for (;;) {
         if (l->count==MAX_FIELDS) return 0;
         struct column *c=&l->cols[l->count];
@@ -177,7 +207,10 @@ static int learn(struct layout *l,const struct query *q,const char *p,const char
         c->prefix=(struct span){p,(size_t)(v-p)};
 #ifdef __AVX2__
         if (c->prefix.n<=16 && end-p>=16) {
-            c->bytes=_mm_loadu_si128((const __m128i *)p);
+#if CJQ_PLAN==3
+            c->kind=v==end ? 0 : digit(*v) ? 1 : *v=='"' ? 2 : 0;
+#endif
+            c->bytes=_mm_loadu_si128((const __m128i_u *)p);
             c->mask=(1u<<c->prefix.n)-1;
         }
 #endif
@@ -186,7 +219,12 @@ static int learn(struct layout *l,const struct query *q,const char *p,const char
         if (!p) return 0;
         const char *tail=skip(p,end);
         if (tail==end) return 0;
-        if (*tail=='}') break;
+        if (*tail=='}') {
+#if HINT_ROWS && defined(__AVX2__)
+            l->width=(size_t)(tail-first);
+#endif
+            break;
+        }
     }
     if (q->filter.n) {
         l->filter=find(l,q->filter);
@@ -195,19 +233,34 @@ static int learn(struct layout *l,const struct query *q,const char *p,const char
     for (unsigned i=0;i<q->count;++i) {
         l->fields[i]=find(l,q->fields[i]);
         if (l->fields[i]==l->count) return 0;
+#if CJQ_PLAN>=6
+        l->end=end;
+        if (q->object && q->fields[i].n<=12) {
+            char *head=l->heads[i];
+            size_t n=q->fields[i].n;
+            head[0]=i ? ',' : '{';
+            head[1]='"';
+            memcpy(head+2,q->fields[i].p,n);
+            head[2+n]='"';
+            head[3+n]=':';
+            l->lengths[i]=(unsigned)n+4;
+        }
+#endif
     }
     return 1;
 }
 
+/* A shorter cached spelling can match a longer one. Always skip the
+   remaining whitespace, including when replaying a failed batch. */
 static inline const char *match(struct column *c,const char *p,const char *end,char sep) {
 #ifdef __AVX2__
     if (c->mask && end-p>=16) {
-        __m128i eq=_mm_cmpeq_epi8(c->bytes,_mm_loadu_si128((const __m128i *)p));
-        if (((unsigned)_mm_movemask_epi8(eq)&c->mask)==c->mask) return p+c->prefix.n;
+        __m128i eq=_mm_cmpeq_epi8(c->bytes,_mm_loadu_si128((const __m128i_u *)p));
+        if (((unsigned)_mm_movemask_epi8(eq)&c->mask)==c->mask) return skip(p+c->prefix.n,end);
     } else
 #endif
     if ((size_t)(end-p)>=c->prefix.n && !memcmp(p,c->prefix.p,c->prefix.n))
-        return p+c->prefix.n;
+        return skip(p+c->prefix.n,end);
     /* Whitespace can vary between records. Recheck the same key. */
     struct span key;
     const char *v=key_at(p,end,sep,&key);
@@ -230,15 +283,40 @@ static inline int put(struct buffer *b,const char *s,size_t n) {
     return 1;
 }
 
+#if CJQ_PLAN>=6
+/* A short value can use one fixed-size copy within both live buffers.
+   Only the logical length is committed. Later writes cover any padding. */
+static inline int append_value(struct buffer *b,struct span v,const char *end) {
+    if (v.n<=16 && end-v.p>=16 && b->size-b->used>=16) {
+        memcpy(b->data+b->used,v.p,16);
+        b->used+=v.n;
+        return 1;
+    }
+    return put(b,v.p,v.n);
+}
+#endif
+
 static int emit(struct buffer *out,const struct query *q,const struct layout *l,
                 const struct span *values) {
     if (!q->object) {
         struct span v=values[l->fields[0]];
         if (q->raw && *v.p=='"') { ++v.p; v.n-=2; }
+#if CJQ_PLAN>=6
+        return append_value(out,v,l->end) && put(out,"\n",1);
+#else
         return put(out,v.p,v.n) && put(out,"\n",1);
+#endif
     }
     for (unsigned j=0;j<q->count;++j) {
         struct span v=values[l->fields[j]],key=q->fields[j];
+#if CJQ_PLAN>=6
+        if (l->lengths[j] && out->size-out->used>=16) {
+            memcpy(out->data+out->used,l->heads[j],16);
+            out->used+=l->lengths[j];
+            if (!append_value(out,v,l->end)) return 0;
+            continue;
+        }
+#endif
         if (!put(out,j ? ",\"" : "{\"",2) || !put(out,key.p,key.n) ||
             !put(out,"\":",2) || !put(out,v.p,v.n)) return 0;
     }
@@ -250,19 +328,62 @@ static int emit(struct buffer *out,const struct query *q,const struct layout *l,
    loads. A brace inside a string may mispredict a boundary. Every field
    must still validate and end at the predicted closing brace before emit. */
 enum { LANES=4 };
-static const char *batch(const struct query *q,const struct layout *l,
+#if HINT_ROWS
+/* The first row width predicts a 32-byte search window. If its position
+   is unsuitable, or if no brace is found, use the normal search. Any
+   wrong guess must fail the full row-end check in batch. */
+static inline const char *close_hint(const char *p,const char *end,size_t width) {
+    if (width>=16 && (size_t)(end-p)>=width+16) {
+        const char *window=p+(width-16);
+        __m256i bytes=_mm256_loadu_si256((const __m256i_u *)window);
+        unsigned hits=(unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(bytes,_mm256_set1_epi8('}')));
+        if (hits) return window+__builtin_ctz(hits);
+    }
+    return memchr(p,'}',(size_t)(end-p));
+}
+#endif
+
+#if CJQ_PLAN>=4
+/* A hint locates a possible brace only. batch still checks that the
+   validated record ends exactly there, including on the final lane. */
+static inline const char *next_record(const char *p,const char *end,int array) {
+    if (end-p<3 || *p!='}') return NULL;
+    if (p[1]==(array ? ',' : '\n') && p[2]=='{') return p+2;
+    p=skip(p+1,end);
+    if (array) {
+        if (p==end || *p++!=',') return NULL;
+        p=skip(p,end);
+    }
+    return p<end && *p=='{' ? p : NULL;
+}
+#endif
+
+static const char *batch(const struct query *q,struct layout *l,
                          const char *p,const char *end,struct buffer *out) {
     const char *cursor[LANES],*stop[LANES];
     struct span values[LANES][MAX_FIELDS];
     for (unsigned j=0;j<LANES;j++) {
         cursor[j]=p;
+#if CJQ_PLAN
+        /* The parser itself will locate the fourth closing brace. */
+        if (j+1==LANES) break;
+#endif
+#if HINT_ROWS
+        p=close_hint(p,end,l->width);
+#else
         p=memchr(p,'}',(size_t)(end-p));
+#endif
+#if CJQ_PLAN>=4
+        stop[j]=p;
+        if (!p || !(p=next_record(p,end,q->array))) return NULL;
+#else
         if (!p || end-p<3 || p[1]!=(q->array ? ',' : '\n') || p[2]!='{') return NULL;
         stop[j]=p;
         p+=2;
+#endif
     }
     for (unsigned i=0;i<l->count;i++) {
-        const struct column *c=&l->cols[i];
+        struct column *c=&l->cols[i];
         if (!c->mask) return NULL;
         unsigned bad=0;
 #pragma GCC unroll 4
@@ -274,8 +395,26 @@ static const char *batch(const struct query *q,const struct layout *l,
             bad|=~(unsigned)_mm_movemask_epi8(eq);
             cursor[j]=s+c->prefix.n;
         }
-        if (bad&c->mask) return NULL;
+        if (bad&c->mask) {
+#if CJQ_PLAN>=2
+            /* A different spelling can still be the same key. Restore
+               every original position using the old prefix length, since
+               match may change that cached length between lanes. */
+            size_t old=c->prefix.n;
+            for (unsigned j=0;j<LANES;j++) {
+                const char *v=match(c,cursor[j]-old,end,i ? ',' : '{');
+                if (!v || end-v<16) return NULL;
+                cursor[j]=v;
+            }
+#else
+            return NULL;
+#endif
+        }
+#if CJQ_PLAN==3
+        if (c->kind==1) {
+#else
         if (digit(*cursor[0])) {
+#endif
 #pragma GCC unroll 4
             for (unsigned j=0;j<LANES;j++) {
                 const char *v=cursor[j];
@@ -291,7 +430,11 @@ static const char *batch(const struct query *q,const struct layout *l,
             }
             continue;
         }
+#if CJQ_PLAN==3
+        if (c->kind==2) {
+#else
         if (*cursor[0]=='"') {
+#endif
 #pragma GCC unroll 4
             for (unsigned j=0;j<LANES;j++) {
                 const char *v=cursor[j];
@@ -312,6 +455,16 @@ static const char *batch(const struct query *q,const struct layout *l,
             values[j][i]=(struct span){v,(size_t)(a-v)};
         }
     }
+#if CJQ_PLAN>=4
+    stop[LANES-1]=cursor[LANES-1];
+    p=next_record(stop[LANES-1],end,q->array);
+    if (!p) return NULL;
+#elif CJQ_PLAN
+    p=cursor[LANES-1];
+    if (end-p<3 || *p!='}' || p[1]!=(q->array ? ',' : '\n') || p[2]!='{') return NULL;
+    stop[LANES-1]=p;
+    p+=2;
+#endif
     for (unsigned j=0;j<LANES;j++) if (cursor[j]!=stop[j]) return NULL;
     for (unsigned j=0;j<LANES;j++) {
         if (q->filter.n) {
@@ -336,6 +489,11 @@ static int run(const struct query *q,const char *p,const char *end,struct buffer
     }
     if (p==end) return !q->array;
     if (!learn(&l,q,p,end)) return 0;
+#if defined(__AVX2__) && CJQ_PLAN>=4
+    /* Bound repeated speculation when the layout is consistently unsuitable. */
+    unsigned backoff=0;
+again:
+#endif
 #ifdef __AVX2__
     for (;;) {
         size_t mark=out->used;
@@ -343,6 +501,9 @@ static int run(const struct query *q,const char *p,const char *end,struct buffer
         /* Roll back the whole batch before resuming the scalar parser.
            This also covers output capacity failures and mixed field types. */
         if (!a) { out->used=mark; break; }
+#if CJQ_PLAN>=4
+        backoff=0;
+#endif
         p=a;
     }
 #endif
@@ -368,6 +529,9 @@ static int run(const struct query *q,const char *p,const char *end,struct buffer
             if (*p++!=',') return 0;
             p=skip(p,end);
         } else if (p==end) return 1;
+#if defined(__AVX2__) && CJQ_PLAN>=4
+        if (++backoff<=2) goto again;
+#endif
     }
 }
 

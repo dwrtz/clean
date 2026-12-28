@@ -131,4 +131,29 @@ theorem batch {α β : Type} (key : α → List UInt8) (project : α → β)
         (fun r => decide (decimal cutoff ≤ decimal (key r)))).map project := by
   exact ordered key project cutoff (a :: b :: c :: d :: rest) prior hc ok
 
+/-- A 32-byte brace probe centered on the first row's learned width
+    fits entirely in the remaining input under the two window guards. -/
+theorem hint (pos width n lane : Nat) (wide : 16 ≤ width)
+    (live : pos + width + 16 ≤ n) (index : lane < 32) :
+    pos ≤ pos + (width - 16) + lane ∧ pos + (width - 16) + lane < n := by omega
+
+/-- Each lane can recover its own original position even if a preceding
+    lane changed the cached prefix length after whitespace repair. -/
+theorem recover (start oldWidth resolved n : Nat)
+    (live : start + 32 ≤ n) (width : oldWidth ≤ 16)
+    (fresh : resolved + 16 ≤ n) :
+    start + oldWidth - oldWidth = start ∧ start + oldWidth ≤ n ∧
+    ∀ lane < 16, resolved + lane < n := by
+  refine ⟨by omega, by omega, ?_⟩
+  intro lane near
+  omega
+
+/-- With both 16-byte spans live, an overlapping sequence of short
+    appends can advance by the logical length without exposing padding. -/
+theorem shortCopy (src input used capacity width lane : Nat)
+    (live : src + 16 ≤ input) (room : used + 16 ≤ capacity)
+    (short : width ≤ 16) (index : lane < 16) :
+    src + lane < input ∧ used + lane < capacity ∧ used + width ≤ capacity ∧
+    (used + lane < used + width ↔ lane < width) := by omega
+
 end CLean.Projection

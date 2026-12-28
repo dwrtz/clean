@@ -17,6 +17,13 @@
 #include "Search/checked.c"
 #include "tree.h"
 
+#ifndef CGREP_PLAN
+#define CGREP_PLAN 0
+#endif
+#if CGREP_PLAN < 0 || CGREP_PLAN > 3
+#error Invalid CGREP_PLAN
+#endif
+
 enum { MAX_DIGITS = 16, PREFETCH = 4096 };
 enum form { LITERAL, CLASSES, PAIRS, SERVICE, MS };
 struct piece {
@@ -234,31 +241,44 @@ static inline uint32_t starts(const struct filter *f, const unsigned char *p) {
     return (uint32_t)_mm256_movemask_epi8(hits);
 }
 
-/* For a short literal, compute every exact match and LF bit before
-   consuming lines. Within a line's bit range, subtracting its match bits
-   from its terminating LF clears that LF iff the line has a match. Any
-   borrow out of the word is precisely an unfinished matching line. */
-static inline unsigned literal_mask(const struct piece *pat, const unsigned char *p,
-                                    unsigned *lf) {
+/* Form one exact bit per legal start. The optional decimal path is
+   only for pieces admitted by simple_piece below. */
+static inline unsigned piece_mask(const struct piece *pat, const unsigned char *p,
+                                    unsigned *lf, int digits) {
     __m256i x = _mm256_loadu_si256((const __m256i_u *)p);
     *lf = (unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x, _mm256_set1_epi8('\n')));
     __m256i m = _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[0]));
-    for (size_t i = 1; i < pat->width; ++i) {
+    for (size_t i = 1; i < (digits ? pat->literal : pat->width); ++i) {
         x = _mm256_loadu_si256((const __m256i_u *)(p + i));
         m = _mm256_and_si256(m, _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[i])));
+    }
+    /* Adding 80 maps ASCII 0 through 9 to signed bytes -128 through -119. */
+    for (size_t i = pat->literal; digits && i < pat->width; ++i) {
+        x = _mm256_loadu_si256((const __m256i_u *)(p + i));
+        x = _mm256_add_epi8(x, _mm256_set1_epi8(80));
+        m = _mm256_and_si256(m, _mm256_cmpgt_epi8(_mm256_set1_epi8(-118), x));
     }
     return (unsigned)_mm256_movemask_epi8(m);
 }
 
+static inline uint64_t block_mask(const struct piece *pat, const unsigned char *p,
+                                  uint64_t *lines, int digits) {
+    unsigned lo, hi;
+    uint64_t hits = piece_mask(pat, p, &lo, digits);
+    hits |= (uint64_t)piece_mask(pat, p + 32, &hi, digits) << 32;
+    *lines = lo | ((uint64_t)hi << 32);
+    return hits;
+}
+
+/* Subtracting hits from LF clears exactly one LF per matching line.
+   A borrow out is an unfinished matching line. */
 static inline void count_short(struct search *s, const unsigned char *p, size_t left) {
     unsigned char carry = 0;
     size_t total = 0;
     while (left >= 64) {
         if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
-        unsigned lo, hi;
-        uint64_t hits = literal_mask(&s->right, p, &lo);
-        hits |= (uint64_t)literal_mask(&s->right, p + 32, &hi) << 32;
-        uint64_t nl = lo | ((uint64_t)hi << 32);
+        uint64_t nl;
+        uint64_t hits = block_mask(&s->right, p, &nl, 0);
         unsigned long long diff;
         carry = _subborrow_u64(carry, nl, hits, &diff);
         total += __builtin_popcountll(nl & ~diff);
@@ -286,10 +306,87 @@ static inline void visit(struct search *s, const unsigned char *p, uint64_t hits
     }
 }
 
+/* Compare the default two-byte probe with other mandatory literal
+   positions. Every candidate is necessary even when the sample differs
+   from later data. Keep the checked folded digit probe unchanged. */
+static unsigned rank_filter(const struct filter *f, const unsigned char *p) {
+    unsigned hits = 0;
+    for (size_t i = 0; i < 16384; i += 64)
+        hits += __builtin_popcountll(probes(f, p + i));
+    return hits;
+}
+
+static struct filter select_filter(const struct piece *pat, const unsigned char *p, size_t n) {
+    struct filter best = compile(pat);
+    if (CGREP_PLAN < 2 || pat->literal < 3 || n < 16384 || best.offset == pat->literal)
+        return best;
+    unsigned score = rank_filter(&best, p);
+    size_t positions[] = {pat->literal / 2, 1, pat->literal - 2};
+    for (unsigned i = 0; i < 3 && score > 4; ++i) {
+        struct filter f = best;
+        f.offset = positions[i];
+        f.other = _mm256_set1_epi8(pat->text[f.offset]);
+        unsigned count = rank_filter(&f, p);
+        if (count < score) {
+            score = count;
+            best = f;
+        }
+    }
+    return best;
+}
+
+static int simple_piece(const struct piece *pat) {
+    if (pat->width > 8) return 0;
+    if (pat->form == LITERAL) return 1;
+    if (pat->form != CLASSES) return 0;
+    for (size_t i = 0; i < pat->width - pat->literal; ++i)
+        if (pat->digits[i] != 0x3ff) return 0;
+    return 1;
+}
+
+/* Align the last byte of each left piece with the first byte of each
+   right piece and its line feed. Subtraction produces the incoming
+   borrow at each lane by XOR with the two masks. This bit says a left
+   piece already ended strictly before this position on the same line.
+   Count only right starts at these positions using the same LF trick. */
+static size_t count_pair(const struct search *s, const unsigned char *p, size_t length) {
+    const size_t shift = s->left.width - 1;
+    size_t left = length - shift - s->right.width + 1;
+    unsigned char ready = 0, found = 0;
+    size_t total = 0;
+    while (left >= 64) {
+        if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
+        const unsigned char *q = p + shift;
+        uint64_t lines, unused;
+        uint64_t ends = block_mask(&s->left, p, &unused, 1);
+        uint64_t hits = block_mask(&s->right, q, &lines, 1);
+        unsigned long long diff;
+        ready = _subborrow_u64(ready, lines, ends, &diff);
+        hits &= lines ^ ends ^ diff;
+        found = _subborrow_u64(found, lines, hits, &diff);
+        total += __builtin_popcountll(lines & ~diff);
+        p += 64;
+        left -= 64;
+    }
+    for (; left; --left, ++p) {
+        const unsigned char *q = p + shift;
+        if (*q == '\n') {
+            total += found;
+            ready = found = 0;
+        } else {
+            if (ready && matches(&s->right, q)) found = 1;
+            if (matches(&s->left, p)) ready = 1;
+        }
+    }
+    return total + found;
+}
+
+enum direction { RIGHT_FIRST, LEFT_FIRST, DENSE_PAIR };
+
 /* On two-piece counts, sample at most 64 KiB of legal starts for both
    filters. A clear difference in probe density pays for a forward scan.
    The sample selects a plan only. The scan always starts at byte zero. */
-static int prefer_left(const struct search *s, const unsigned char *p, size_t length) {
+static enum direction choose_scan(const struct search *s, const unsigned char *p, size_t length) {
     size_t max = s->left.width > s->right.width ? s->left.width : s->right.width;
     size_t n = length - max + 1;
     if (n > 65536) n = 65536;
@@ -299,23 +396,32 @@ static int prefer_left(const struct search *s, const unsigned char *p, size_t le
         first += __builtin_popcountll(probes(&a, p+i));
         last += __builtin_popcountll(probes(&b, p+i));
     }
-    return last > 2 * first + 4;
+    /* Group two frequent probes in one pass. For a rare side the cost
+       of producing both exact masks is higher than checking a few hits. */
+    if (CGREP_PLAN == 3 && simple_piece(&s->left) && simple_piece(&s->right) &&
+        first >= 240 && last >= 240 && last <= 2 * first) return DENSE_PAIR;
+    return last > 2 * first + 4 ? LEFT_FIRST : RIGHT_FIRST;
 }
 
 static void scan(struct search *s, const unsigned char *p, size_t length) {
     if (length < s->right.width || length - s->right.width < s->left.width) return;
-    s->forward = s->count_only && s->left.width && prefer_left(s, p, length);
+    enum direction plan = s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST;
+    if (plan == DENSE_PAIR) {
+        s->found += count_pair(s, p, length);
+        return;
+    }
+    s->forward = plan == LEFT_FIRST;
     const struct piece *probe = s->forward ? &s->left : &s->right;
     size_t width = probe->width;
     s->end = p + length;
     s->line = s->seen = s->unchecked = p;
-    const struct filter f = compile(probe);
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
         count_short(s, p, left);
         return;
     }
+    const struct filter f = select_filter(probe, p, left);
     /* Two independent masks hide load latency. Issue prefetches only
        while both addresses are themselves legal starts in the mapping. */
     while (left >= PREFETCH + 128) {
@@ -386,7 +492,11 @@ int main(int argc, char **argv) {
     }
     if (st.st_size) {
         size_t length = (size_t)st.st_size;
-        unsigned char *base = mmap(NULL, length, PROT_READ, MAP_PRIVATE, fd, 0);
+        /* Prefault small and medium files while retaining demand paging
+           for larger mappings. MAP_POPULATE is a best-effort hint. */
+        int flags = MAP_PRIVATE;
+        if (CGREP_PLAN >= 1 && length <= 128 * 1024 * 1024) flags |= MAP_POPULATE;
+        unsigned char *base = mmap(NULL, length, PROT_READ, flags, fd, 0);
         if (base == MAP_FAILED) fail(path);
         static char buffer[128 * 1024];
         setvbuf(stdout, buffer, _IOFBF, sizeof buffer);

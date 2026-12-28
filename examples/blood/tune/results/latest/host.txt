@@ -1,0 +1,13 @@
+TUNE_SET latest
+baseline previous
+PIN_CPU 2
+Linux 6.18.64 x86_64
+model name	: Intel(R) Xeon(R) Platinum 8370C CPU @ 2.80GHz
+Cpus_allowed_list:	0-8
+gcc (Debian 14.2.0-19) 14.2.0
+ripgrep 14.1.0
+jq-1.7
+b7c6a594a4e32fa05ba3c3eb32c80bfef4986ac34b8d69288100f782794de547  build/verified/../inputs.sha256
+77f54744cf9dd598c49e6810483bfddf733915e975431bee4fa1b2cacc4b9a8b  tune/workloads.h
+bd417a8034aad762da252c76de21e73244137ae65af24a3e8eccbd1b3a2b925a  tune/inputs.sha256
+82d693185c8fa9bcfb5bdfb668fd372764afcee5460aea5a1b48a966b7bd27f4  corpus.sha256

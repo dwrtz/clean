@@ -1,6 +1,6 @@
 # Measuring CLean’s search and JSON optimizations
 
-We compared [the first version](https://github.com/dwrtz/clean/commit/f705adf231f2db045095471a1776ad24c980514f) with the optimized code in this checkout. Both versions use the same compiler, flags and generated C predicates. The previous executables rebuilt byte-for-byte. For context the experiment also times [Blood built from source](https://github.com/anomalyco/blood/tree/be7b171416f1bac87becd98a04b8500d7f0d89c7), ripgrep 14.1.0 and jq 1.7. See the [binary hashes and host](results/host.txt).
+We compared [the first version](https://github.com/dwrtz/clean/commit/f705adf231f2db045095471a1776ad24c980514f) with [the first optimized version](https://github.com/dwrtz/clean/commit/6b00b58f8450c5307ba2a7cd4c36b9b0fb458292). Those two builds used the same compiler, flags and generated C predicates. For the next experiment see [automatic tuning](../tune/README.md). The previous executables rebuilt byte-for-byte. For context the experiment also times [Blood built from source](https://github.com/anomalyco/blood/tree/be7b171416f1bac87becd98a04b8500d7f0d89c7), ripgrep 14.1.0 and jq 1.7. See the [binary hashes and host](results/host.txt).
 
 ## Results
 

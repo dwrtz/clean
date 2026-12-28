@@ -55,6 +55,7 @@ For instruction-level checking on x86-64 Linux, `./build/clean bootstrap --machi
 | [Audio](examples/audio/README.md) | Multicore 48 kHz to 44.1 kHz conversion with independent clocks and a jitter buffer | `make audio-demo` |
 | [SQLite](examples/sqlite/README.md) | Prove and tune SIMD implementations of `length(TEXT)` in the SQLite amalgamation | `make -C examples/sqlite -j2 demo` |
 | [Grep and jq](examples/blood/README.md) | Verify and time SIMD log search and JSON filtering against Blood, ripgrep and jq | `make -C examples/blood check` |
+| [Automatic tuning](examples/blood/tune/README.md) | Select C and compiler variants on training data and check promotion on separate inputs | `make -C examples/blood tune` |
 | [Channel](examples/channel/README.md) | C11 ring buffer with verified guards and wraparound addressing | `make project-test` |
 | [Concurrent map](examples/map/README.md) | Incremental resizing and reader-safe reclamation | `make demo` |
 

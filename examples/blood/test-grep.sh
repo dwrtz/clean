@@ -102,6 +102,30 @@ for pat in 'rare.*end' 'rare[01][0-9].*end' 'rare(01|02).*end' 'rare02.*end' 'ra
     check -j1 "$pat" "$t/forward"
 done
 
+# The initial 64 KiB has hundreds of both probes for each pair. This
+# selects the dense path in plan 3. A left end and a right start at the
+# same byte must not match ("abc" versus "abbc"). Exercise a carry over
+# multiple blocks and a tail, invalid digits and repeated starts.
+{
+    i=0
+    while test "$i" -lt 1800; do
+        printf 'abc abbc A12B09 INFOms=129 axxxxa\n'
+        i=$((i+1))
+    done
+    i=0
+    while test "$i" -lt 130; do
+        printf '%*sabc\nabbc\nbcab\nab\nbc\n' "$i" ''
+        printf 'A00%*sB99\nA/5B99\nA99B:0\nA99B\3779\n' "$i" ''
+        printf 'INFO%*sms=123ms=123\nms=000 INFO\nINFOms=99/\n' "$i" ''
+        i=$((i+1))
+    done
+    printf 'azzzza\nINFO A19 ab%*sbc B32 ms=301' 9000 ''
+} >"$t/paired"
+for pat in 'ab.*bc' 'A[0-9]{2}.*B[0-9]{2}' 'INFO.*ms=[0-9]{3}' 'azzzza'; do
+    check -j1 -c "$pat" "$t/paired"
+    check -j1 "$pat" "$t/paired"
+done
+
 # Unsupported regex syntax must not silently turn into a literal.
 for pattern in 'ERROR|WARN' 'svc-[9-0]' 'ms=[89]{17}' 'a.*b.*c' 'x.*' 'x[0-9]{' '^ERROR' 'A(01|)'; do
     result=0

@@ -105,6 +105,54 @@ check -r '.code' "$tmp/spaced"
 sed '5s/"code"/"CoDe"/' "$tmp/spaced" > "$doc"
 delegate -r '.name' "$doc"
 
+# Vary row widths around the probe's two ends. Subsequent rows change
+# the length of a cached key prefix independently in each batch lane.
+for width in 15 16 17 46 47 48 4097; do
+    {
+        printf '{"text":"%32s","n":100}\n' a
+        printf '{"text":"%*s","n":101}\n' "$width" x
+        printf '{"text":"%32s","n":102}\n' b
+        printf '{"text":"suffix },{ in fourth row","n":103}\n'
+        printf '{"text":"one", "n":104}\n{"text":"two",   "n" :105}\n'
+        printf '{"text":"three","n":      106}\n{"text":"four", "n":107}\n'
+        printf '{"text":"long enough for the last prefix and digit probes","n":108}\n'
+    } > "$doc"
+    check -c 'select(.n>=100)|{n,text}' "$doc"
+done
+sed '8s/107}/107,/' "$doc" > "$tmp/badend"
+delegate -r '.text' "$tmp/badend"
+sed '7s/"n"/"m"/' "$doc" > "$tmp/badkey"
+delegate -r '.text' "$tmp/badkey"
+sed '7s/106/"different type"/' "$doc" > "$tmp/change"
+check -r '.n' "$tmp/change"
+
+# Repair shrinks the prefix before a mixed field type forces scalar replay.
+printf '%s\n' '{"n": 1,"x":0}' '{"n":2,"x":"a"}' '{"n":3,"x":0}' \
+    '{"n":4,"x":0}' '{"n":5,"x":"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ"}' > "$doc"
+check -r '.n' "$doc"
+printf '%s\n' '{"n":1}' '{"n":     2}' > "$doc"
+check -r '.n' "$doc"
+
+# Exercise 16-byte appends, the generic long-key path, separator gaps
+# and a batch that falls back to a scalar row and resumes.
+{
+    printf '['
+    for i in 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18; do
+        if test "$i" -gt 0; then printf ' \t,\r\n '; fi
+        v=$i
+        if test "$i" = 4; then v=null; fi
+        printf '{"abcdefghijkl":"%*s","abcdefghijklm":%s,"empty":""}' "$i" x "$v"
+    done
+    printf ']'
+} > "$doc"
+check -c '.[] | {abcdefghijklm,abcdefghijkl,empty}' "$doc"
+check -r '.[] | .abcdefghijkl' "$doc"
+check -r '.[] | .empty' "$doc"
+
+# Delete a required separator without touching any object.
+sed '1s/,//3' "$doc" > "$tmp/missing-comma"
+delegate -r '.[] | .empty' "$tmp/missing-comma"
+
 # A problematic second record must never cause the first output twice.
 for tail in \
     '{"level":"a\"b","extra":2}' \

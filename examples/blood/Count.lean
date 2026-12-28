@@ -98,4 +98,46 @@ theorem pair (n pos width distance shift lane : Nat)
     pos + distance < n ∧ pos + distance + 64 < n ∧
     pos + lane + shift < n ∧ pos + lane + width ≤ n := by omega
 
+/-- A hit marks the final byte of the left piece. The pending bit
+    before each lane determines whether a right piece can start there. -/
+def ready (p : Bool) : List Mark → List Bool
+  | [] => []
+  | .other :: xs => p :: ready p xs
+  | .hit :: xs => p :: ready true xs
+  | .lf :: xs => p :: ready false xs
+
+/-- XOR of the line-end, left-end and subtraction result bits. -/
+def incoming : List Mark → Nat → List Bool
+  | [], _ => []
+  | m :: ms, d =>
+    (decide (m = .lf) ^^ decide (m = .hit) ^^ decide (d % 2 = 1)) :: incoming ms (d/2)
+
+theorem eligible (xs : List Mark) (p b : Bool) (d : Nat)
+    (small : d < 2^xs.length)
+    (sub : d + mask .hit xs + p.toNat = mask .lf xs + 2^xs.length * b.toNat) :
+    incoming xs d = ready p xs := by
+  induction xs generalizing p d with
+  | nil => rfl
+  | cons m ms ih =>
+    simp only [List.length_cons, Nat.pow_succ] at small sub
+    rw [Nat.mul_right_comm (2^ms.length) 2 b.toNat] at sub
+    have bound : d/2 < 2^ms.length := by omega
+    cases m with
+    | other =>
+      simp [mask] at sub
+      have h := ih p (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      cases p <;> simp [incoming, ready, h] at sub ⊢ <;> omega
+    | hit =>
+      simp [mask] at sub
+      have h := ih true (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      cases p <;> simp [incoming, ready, h] at sub ⊢ <;> omega
+    | lf =>
+      simp [mask] at sub
+      have h := ih false (d/2) bound (by cases p <;> simp at sub ⊢ <;> omega)
+      cases p <;> simp [incoming, ready, h] at sub ⊢ <;> omega
+
+theorem aligned (n pos a b lane : Nat) (left : 0 < a) (right : 0 < b)
+    (fits : pos + (a-1) + b + 63 ≤ n) (index : lane < 64) :
+    pos + lane + a ≤ n ∧ pos + lane + (a-1) + b ≤ n := by omega
+
 end CLean.Count

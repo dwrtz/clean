@@ -2,7 +2,18 @@
 
 Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and filter tasks. They compile the pattern or query from the command line on each invocation. Neither tool uses a saved index, a corpus identifier or precomputed answers. These are specialized command-line tools. Both accept a range of inputs within the profiles below.
 
-## Independent measurements
+## Automatic optimization
+
+[The tuning experiment](tune/README.md) searches C implementations and GCC settings. It checks strict-mode outputs against ripgrep and jq and uses a CLean-verified rule to choose between a finalist and the incumbent on separate workloads.
+
+```sh
+make -C examples/blood tune
+make -C examples/blood replay-tune
+```
+
+The second search selected profile-guided builds for both programs. The [broader evaluation](tune/README.md#broader-evaluation) improved 16 of 20 workloads over the previous release. The geometric mean speedups were 1.09× for cgrep and 1.05× for cjq. Two package queries regressed. The ordinary build generates training data locally and uses the [selected recipes](tune/defaults). Set `PIN_CPU` to an allowed CPU if CPU 2 is unavailable.
+
+## Independent measurements at 6b00b58
 
 [The follow-up experiment](lab/README.md) compares the optimized tools with the original CLean commit, rebuilt Blood, and ripgrep or jq. It includes the Debian package index, variable-width logs and JSON exports. Across twelve new workloads, geometric mean speedups were 1.16× over the previous CLean tools and 2.26× over rebuilt Blood. Both parallel compiler searches still favored Blood. Run `make replay` in this directory to recompute the results from the captured samples. Use `make compare` to measure on your machine after building the upstream tools.
 
@@ -86,11 +97,11 @@ The fast path accepts up to 32 unique keys in a consistent order. Values can be 
 
 ## What CLean checks
 
-[verify.sh](verify.sh) binds the native wrappers and proof inputs to one SHA-256 manifest, runs the public verifier on [project.clean](project.clean) and compares both C sources with the captured inputs. GCC 14.2 compiled the captured wrappers with `-O3 -march=x86-64-v3` and the generated `Search/checked.c` and `Query/checked.c` included directly. FTLC 0.4.28 and Lean 4.24.0 were used for verification.
+[verify.sh](verify.sh) binds the native wrappers and proof inputs to one SHA-256 manifest, runs the public verifier on [project.clean](project.clean) and compares all three scalar C sources with the captured inputs. GCC 14.2 compiled the captured wrappers with `-O3 -march=x86-64-v3` and the generated `Search/checked.c` and `Query/checked.c` included directly. The current defaults add a separate instrumented training build and compile with GCC profile feedback. FTLC 0.4.28 and Lean 4.24.0 were used for verification.
 
 - [Search.lean](Search.lean) proves the generated unsigned predicates accept exactly decimal pairs 00–15 and triples 800–999. [Prefilter.lean](Prefilter.lean) proves the folded digit check preserves all valid suffixes, the suffix-first model selects exactly the specified lines in order, and legal full batches and tails stay within bounds.
 - [Query.lean](Query.lean) and [Projection.lean](Projection.lean) prove exact decimal accumulation on valid spans, agreement with the natural-number comparison, ordered projection for parsed records and bounds for guarded buffer appends with live source spans.
-- The proofs stop at those functions and models. They assume correct span and field selection. [Count.lean](Count.lean) additionally proves the short-literal count model, including the carry between blocks. The optimized JSON model covers the signed byte tests, probe bounds and input-order commitment of a four-row batch. The native parsers, traversal, intrinsics, OS interfaces, rendering and generated machine code remain outside the proofs. The differential tests exercise those boundaries, including rejected queries, malformed JSON, late fallback, overlaps, read and vector boundaries and missing final newlines. AddressSanitizer and UBSan passed with `ASAN_OPTIONS=detect_leaks=0` here because this sandbox prevents LeakSanitizer from tracing processes.
+- [Policy.lean](Policy.lean) verifies the four promotion conditions. [Tuning.lean](Tuning.lean) checks the plan definitions used for compilation. The proofs assume correct span and field selection. [Count.lean](Count.lean) additionally proves the short-literal count model, including the carry between blocks, and eligibility of suffixes using the incoming borrow. The optimized JSON model covers the signed byte tests, probe bounds and input-order commitment of a four-row batch. The native parsers, traversal, intrinsics, OS interfaces, rendering and generated machine code remain outside the proofs. The differential tests exercise those boundaries, including rejected queries, malformed JSON, late fallback, overlaps, read and vector boundaries and missing final newlines. AddressSanitizer and UBSan passed with `ASAN_OPTIONS=detect_leaks=0` here because this sandbox prevents LeakSanitizer from tracing processes.
 
 ## Measurement details
 
