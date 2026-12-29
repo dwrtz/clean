@@ -66,3 +66,6 @@ attempt dead adaptive endpoints.h 's/incoming = pending;/incoming = 0;/' 'invali
 for variant in adaptive brief wide ends hybrid; do
     attempt "$variant" "$variant"
 done
+case $(uname -m) in
+    arm64|aarch64) sh adaptive/routes.sh "$root" ;;
+esac

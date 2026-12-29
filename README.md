@@ -89,6 +89,7 @@ export LEAN="$(elan which lean)"
 make
 make short-check
 make five-check
+make adaptive-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -102,6 +103,12 @@ The [separate five-byte trial](examples/blood/five/README.md) checks
 reordered comparisons and selective early exits on NEON. Build the trial
 CLI with `make -C examples/blood five-candidate`. The default CLI retains
 its previous five-byte path after a regression on sparse logs.
+
+The [adaptive follow-up](examples/blood/adaptive/README.md) proves every
+dispatch choice and the bounds of the NEON prefix sample. Its CLI won
+35/36 fresh pairs, but a short-input regression kept it out of production.
+Use `make -C examples/blood adaptive-candidate` to build the isolated
+trial or `make -C examples/blood replay-adaptive` to replay both votes.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,

@@ -5,11 +5,13 @@ import sys
 from pathlib import Path
 from statistics import median
 
-if sys.argv[1:] not in ([], ["--fused"], ["--five"]):
-    raise SystemExit("usage: report.py [--fused | --five]")
+if sys.argv[1:] not in ([], ["--fused"], ["--five"], ["--adaptive"]):
+    raise SystemExit("usage: report.py [--fused | --five | --adaptive]")
 archive = Path(__file__).resolve().parent
 root = archive / sys.argv[1][2:] if sys.argv[1:] else archive
-label = "Trial" if sys.argv[1:] == ["--five"] else "Verified"
+adaptive = sys.argv[1:] == ["--adaptive"]
+prior = "Production" if adaptive else "Main port"
+label = "Trial" if adaptive or sys.argv[1:] == ["--five"] else "Verified"
 
 
 def read(name):
@@ -27,7 +29,7 @@ with (root / "plain/samples.csv").open() as f:
         task = process.setdefault(row["workload"], {})
         task.setdefault(row["tool"], []).append(int(row["wall_ns"]))
 
-print(f"| Process workload | Main port ms | {label} ms | Blood ms | Blood / {label.lower()} |")
+print(f"| Process workload | {prior} ms | {label} ms | Blood ms | Blood / {label.lower()} |")
 print("| --- | ---: | ---: | ---: | ---: |")
 for name, task in process.items():
     old, new, blood = [median(task[c])/1e6 for c in ("before", "after", "blood")]
@@ -42,8 +44,9 @@ expected += [line for line in host if "  before/" in line]
 require(expected == (root / "with-main/binaries.sha256").read_text().splitlines(),
         "bbench control used different binaries")
 
+control_name = "production" if adaptive else "main"
 print(f"\n| bbench task | Sink | {label} ms | Blood ms | Blood / {label.lower()} |"
-      f" Control main ms | Control {label.lower()} ms | Control Blood ms |")
+      f" Control {control_name} ms | Control {label.lower()} ms | Control Blood ms |")
 print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
 for base, control in zip(original, extra):
     for key in ("id", "version", "output", "config", "parity"):
@@ -88,6 +91,14 @@ def reads():
                 times.extend(median(int(r[k]) for r in data)/1e6 for k in fields)
             print("| `" + name + "` | " + " | ".join(f"{v:.3f}" for v in times) + " |")
 
+
+if adaptive:
+    freeze = archive.parents[1] / "adaptive/results/apple/cli-freeze.json"
+    trial = json.loads(freeze.read_text())["binaries"]
+    installed = binaries(host)
+    require(installed["cgrep"] == trial["after"] and installed["before/cgrep"] == trial["before"]
+            and installed["cjq"] == installed["before/cjq"],
+            "different executables in the adaptive holdout and Blood runs")
 
 if sys.argv[1:] == ["--five"]:
     freeze = archive.parents[1] / "five/results/apple/cli-freeze.json"

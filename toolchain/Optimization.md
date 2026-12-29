@@ -135,6 +135,16 @@ against the production CLI. It improved aggregate time but regressed
 on sparse logs. Neither proposal shipped. The two sets of raw samples,
 proof logs and replay commands are in the [experiment report](../examples/blood/five/README.md).
 
+The [adaptive experiment](../examples/blood/adaptive/README.md) freezes
+all four verified loops and lets the agent write the selector. Each C
+proposal can change the sample length, second probe, ordered threshold
+rules, short-input path and fallback. [The proof](../examples/blood/AdaptiveProof.lean)
+checks sampling bounds separately from the theorem that any choice
+gives the reference answer. Even unreachable callees must verify.
+The optimizer compares the chosen selector with the direct kernel.
+A separate [CLI runner](../examples/blood/adaptive/process.py) compares
+the same finalist with production. Either stage can veto shipping.
+
 ## Fused NEON scan
 
 **PROMOTE.** The [new cgrep kernel](../examples/blood/short_neon.h) won

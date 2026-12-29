@@ -1,0 +1,72 @@
+"""Replay decisions and detect stale evidence without timing any commands."""
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from process import PAIRS, TASKS, TOOLS, policy, report, result
+from stage import ARCHIVE, digest, finalist
+
+
+def pairs():
+    rows = []
+    for task in TASKS:
+        for i in range(PAIRS):
+            n = len(rows)
+            rows.append(dict(task=task, order=TOOLS if i % 2 else TOOLS[::-1], seed=n,
+                             sha256=str(n), count=1, outputs=dict(before=1, after=1),
+                             ns=dict(before=100, after=85)))
+    return rows
+
+
+class Votes(unittest.TestCase):
+    def test_both_votes_required(self):
+        self.assertEqual(result(pairs(), "PROMOTE")["decision"], "PROMOTE")
+        self.assertEqual(result(pairs(), "KEEP")["decision"], "KEEP")
+        rows = pairs()
+        for row in rows[:7]:
+            row["ns"]["after"] = 101
+        self.assertEqual(result(rows, "PROMOTE")["decision"], "KEEP")
+
+    def test_missing_pair(self):
+        with self.assertRaisesRegex(ValueError, "incomplete"):
+            result(pairs()[:-1], "PROMOTE")
+
+    def test_frozen_choice(self):
+        run, name = finalist(ARCHIVE, False)
+        selected, _ = policy(ARCHIVE, False)
+        self.assertEqual(selected["finalist"], name)
+        self.assertEqual(run["frozen"][name], run["attempts"][name]["artifact"])
+
+    def test_stale_binary_identifier(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            shutil.copytree(ARCHIVE, folder, dirs_exist_ok=True)
+            freeze = folder / "cli-freeze.json"
+            old = json.loads(freeze.read_text())
+            old["binaries"]["after"] = old["binaries"]["before"]
+            freeze.write_text(json.dumps(old))
+            with self.assertRaisesRegex(ValueError, "changed CLI inputs"):
+                report(folder)
+
+    def test_substitution_with_new_ledger(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            shutil.copytree(ARCHIVE, folder, dirs_exist_ok=True)
+            path = folder / "run.json"
+            run = json.loads(path.read_text())
+            name = run["result"]["challenger"]
+            record = run["attempts"][name]
+            record["inputs"]["adaptive.h"] = record["snapshot"]["adaptive.h"] = \
+                run["attempts"]["incumbent"]["inputs"]["adaptive.h"]
+            path.write_text(json.dumps(run))
+            (folder / "run.sha256").write_text(digest(path)+"  run.json\n")
+            with self.assertRaisesRegex(ValueError, "changed candidate"):
+                finalist(folder, False)
+
+
+if __name__ == "__main__":
+    unittest.main()

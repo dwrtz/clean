@@ -79,14 +79,22 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple five-candidate adaptive-candidate
+.PHONY: replay-apple replay-adaptive five-candidate adaptive-candidate
 five-candidate: $(CLEAN)
 	sh five/stage.sh
 
 adaptive-candidate: $(CLEAN)
 	python3 adaptive/stage.py $(if $(ADAPTIVE_RUN),--kernel "$(ADAPTIVE_RUN)")
 
-replay-apple: build/measure
+replay-adaptive: build/measure
+	cd adaptive/results/apple && sha256sum --quiet --strict -c manifest.sha256
+	python3 adaptive/test_process.py
+	python3 adaptive/process.py --report adaptive/results/apple
+	cd lab/apple/adaptive && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/adaptive/plain
+	python3 lab/apple/report.py --adaptive
+
+replay-apple: build/measure replay-adaptive
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

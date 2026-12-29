@@ -21,6 +21,13 @@ Its separate [Blood tables](lab/apple/five/README.md) record 2/20
 and 0/12 at 2×. Use `make five-candidate` here to build that trial
 without replacing production.
 
+The [adaptive selector](adaptive/README.md) improved all three fresh
+CLI workloads and won 35/36 pairs. The kernel lost 2.05% on the tail
+workload, so the combined decision was **KEEP**. In the [new direct
+comparison](lab/apple/adaptive/README.md), the trial reached 2× against
+Blood on 2/20 process workloads and 1/12 bbench tasks. Run
+`make adaptive-candidate` to build the separate CLI.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
