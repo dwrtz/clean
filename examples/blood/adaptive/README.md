@@ -74,6 +74,13 @@ The production source and binary were unchanged.
 
 ### Kernel
 
+The [development runs](results/apple/pilot.jsonl) used eleven shuffled
+rounds with the same C sources and headers. The order and seeds were
+reconstructed from the recorded Python generator seed. These timings
+are excluded from the votes. Replay checks that the kernel confirmation
+seeds are disjoint from development, screening and the prior five-byte
+experiment. It also checks the CLI file hashes against that earlier run.
+
 Each row of the [screen](results/apple/run.json) uses identical tasks
 and input seeds. Screen time sums the six median batch times. Apple
 Clang 21.0.0 used `-O3 -fno-lto -mcpu=native` on macOS 26.5.2 arm64.

@@ -41,6 +41,20 @@ class Votes(unittest.TestCase):
         self.assertEqual(selected["finalist"], name)
         self.assertEqual(run["frozen"][name], run["attempts"][name]["artifact"])
 
+    def test_fresh_confirmation(self):
+        run, _ = finalist(ARCHIVE, False)
+        previous = ARCHIVE.parents[2] / "five/results/apple"
+        earlier = json.loads((previous / "run.json").read_text())
+        pilot = [json.loads(s) for s in (ARCHIVE / "pilot.jsonl").read_text().splitlines()[1:]]
+        self.assertEqual(len(pilot), 11 * len(run["policy"]["tasks"]))
+        known = pilot + earlier["screen"] + earlier["confirmation"] + run["screen"]
+        self.assertTrue({r["seed"] for r in run["confirmation"]}.isdisjoint(
+            r["seed"] for r in known))
+        old = json.loads((previous / "cli.json").read_text())["rows"]
+        new = json.loads((ARCHIVE / "cli.json").read_text())["rows"]
+        for key in ("seed", "sha256"):
+            self.assertTrue({r[key] for r in new}.isdisjoint(r[key] for r in old))
+
     def test_stale_binary_identifier(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)
