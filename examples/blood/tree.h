@@ -31,13 +31,33 @@ struct tree_file {
     size_t hits;
 };
 
+/* A worker publishes only unclaimed regular files from a live directory
+   batch. Leaf offsets are relative to buf. The immutable prefix includes
+   the slash. No directory descriptor crosses worker tables. */
+enum { TREE_BYTES=16384, TREE_LEAVES=TREE_BYTES/(offsetof(struct dirent64,d_name)+1) };
+_Static_assert(TREE_BATCH==4 && TREE_BYTES==16384 && offsetof(struct dirent64,d_name)==19,
+               "Tree.lean path slots and record layout");
+struct tree_leaf { uint16_t at,len; };
+struct tree_offer {
+    const char *prefix,*buf;
+    size_t start,lo,hi;
+    const struct tree_leaf *names;
+};
+struct tree_claim { char paths[TREE_BATCH][PATH_MAX]; };
+
 /* Store paths instead of directory descriptors. Each worker may have a
    separate descriptor table, and the producing worker reuses its scratch
    path immediately. The number of outstanding directories is bounded. */
 struct tree_pending {
     pthread_mutex_t lock;
+    pthread_cond_t ready;
+    unsigned workers;
+    int share;
+    atomic_uint waiting;
     char *dirs[TREE_DIRS];
     size_t count;
+    struct tree_offer *offers[TREE_THREADS];
+    size_t active;
 };
 
 struct tree_plan {
@@ -63,6 +83,66 @@ struct tree_worker {
 
 static int tree_read(struct tree_worker *w,struct tree_file *file);
 
+/* With q locked, take a suffix from the longest available interval.
+   A thief leaves the lock with complete private strings, never references
+   into the owner's path or getdents buffer. */
+static size_t tree_steal(struct tree_pending *q,struct tree_claim *claim) {
+    struct tree_offer *best=NULL;
+    size_t left=0;
+    for (size_t i=0;i<q->active;++i) {
+        struct tree_offer *o=q->offers[i];
+        if (o->hi-o->lo>left) {
+            left=o->hi-o->lo;
+            best=o;
+        }
+    }
+    if (!left) return 0;
+    size_t n=left<TREE_BATCH ? left : TREE_BATCH;
+    best->hi-=n;
+    for (size_t i=0;i<n;++i) {
+        struct tree_leaf leaf=best->names[best->hi+i];
+        memcpy(claim->paths[i],best->prefix,best->start);
+        memcpy(claim->paths[i]+best->start,best->buf+leaf.at,leaf.len+1);
+    }
+    return n;
+}
+
+/* Each worker publishes at most one offer, outside recursive descent.
+   The owner claims the front and can still open relative to its dirfd.
+   All I/O happens outside the lock. Withdraw even on read failure. */
+static int tree_drain(struct tree_worker *w,int fd,const char *buf,size_t start,
+                      const struct tree_leaf *names,size_t count) {
+    struct tree_pending *q=w->plan->pending;
+    struct tree_offer o={w->scratch,buf,start,0,count,names};
+    int share=count>TREE_BATCH,failed=0;
+    if (share) {
+        pthread_mutex_lock(&q->lock);
+        q->offers[q->active++]=&o;
+        if (q->waiting) pthread_cond_broadcast(&q->ready);
+    }
+    while (!failed) {
+        size_t lo=o.lo,hi=o.hi-lo>TREE_BATCH ? lo+TREE_BATCH : o.hi;
+        o.lo=hi;
+        if (lo==hi) break;
+        if (share) pthread_mutex_unlock(&q->lock);
+        for (size_t i=lo;i<hi;++i) {
+            const char *name=buf+names[i].at;
+            memcpy(w->scratch+start,name,names[i].len+1);
+            struct tree_file file={w->scratch,name,fd,0,0};
+            if (tree_read(w,&file)) { failed=1; break; }
+        }
+        if (share) pthread_mutex_lock(&q->lock);
+    }
+    if (share) {
+        size_t i=0;
+        while (q->offers[i]!=&o) ++i;
+        q->offers[i]=q->offers[--q->active];
+        q->offers[q->active]=NULL;
+        pthread_mutex_unlock(&q->lock);
+    }
+    return failed ? -1 : 0;
+}
+
 /* A Linux directory record has a variable-length, NUL-terminated name.
    Check the extent before accessing it or advancing to the next header. */
 static inline const struct dirent64 *tree_entry(const char *at,size_t remaining) {
@@ -78,20 +158,36 @@ static inline const struct dirent64 *tree_entry(const char *at,size_t remaining)
 static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *prefix,size_t len,int fd) {
     /* Each level keeps its batch until recursive children return. Inspect
        the first batch for fanout without rewinding or reading it twice. */
-    enum { DIRECTORY_BYTES=16384 };
-    char *buf=malloc(DIRECTORY_BYTES);
+    int defer=w && p->pending;
+    size_t start=len+(prefix[len-1]!='/');
+    char *buf=malloc(TREE_BYTES+(defer ? TREE_LEAVES*sizeof(struct tree_leaf) : 0));
     if (!buf) { close(fd); return -1; }
+    struct tree_leaf *names=(void *)(buf+TREE_BYTES);
+    size_t files=0;
+    if (w) {
+        if (w->scratch!=prefix) memcpy(w->scratch,prefix,len);
+        if (start>len) w->scratch[len]='/';
+    }
     int base=AT_FDCWD,ok=0,probe=p->discover && !p->split;
     size_t pos=0,end=0;
     for (;;) {
         if (pos==end) {
-            ssize_t got=getdents64(fd,buf,DIRECTORY_BYTES);
+            if (files && tree_drain(w,fd,buf,start,names,files)) break;
+            files=0;
+            ssize_t got=getdents64(fd,buf,TREE_BYTES);
             if (got<=0) {
                 if (got<0 && errno==EINTR) continue;
                 ok=got==0;
                 break;
             }
             end=(size_t)got;
+            /* Metadata can miss large or deeply nested directories.
+               A nearly full batch can itself indicate another refill. */
+            if (defer && TREE_BYTES-end<sizeof(struct dirent64)) {
+                pthread_mutex_lock(&p->pending->lock);
+                p->pending->share=1;
+                pthread_mutex_unlock(&p->pending->lock);
+            }
             pos=0;
             if (probe) {
                 int dirs=0;
@@ -127,16 +223,26 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
             type=IFTODT(st.st_mode);
         }
         if (type!=DT_DIR && type!=DT_REG) continue;
-        size_t start=len+(prefix[len-1]!='/');
         if (start+n>=PATH_MAX) break;
+        /* Until a peer requests work, open files inline. A stale hint
+           here only changes which worker eventually reads a file. */
+        if (defer && type==DT_REG &&
+            (files || atomic_load_explicit(&p->pending->waiting,memory_order_relaxed))) {
+            /* Each validated record consumes at least header + 1 bytes. */
+            size_t at=pos-space;
+            names[files++]=(struct tree_leaf){(uint16_t)at,(uint16_t)n};
+            continue;
+        }
         /* Each worker reuses a single path while descending. Children
            overwrite only bytes beyond the parent prefix and never retain it. */
         char *path=w ? w->scratch : malloc(start+n+1);
         if (!path) break;
-        if (path!=prefix) memcpy(path,prefix,len);
-        if (start>len) path[len]='/';
+        if (!w) {
+            memcpy(path,prefix,len);
+            if (start>len) path[len]='/';
+        }
         memcpy(path+start,name,n+1);
-        /* Let other workers help with mixed-size numbered searches. If
+        /* Let other workers help with mixed-size subtrees. If
            there is no room, walk this subtree synchronously as usual. */
         if (w && type==DT_DIR && p->pending) {
             char *dirpath=strdup(path);
@@ -144,7 +250,10 @@ static int tree_collect(struct tree_plan *p,struct tree_worker *w,const char *pr
                 struct tree_pending *q=p->pending;
                 pthread_mutex_lock(&q->lock);
                 int queued=q->count<TREE_DIRS;
-                if (queued) q->dirs[q->count++]=dirpath;
+                if (queued) {
+                    q->dirs[q->count++]=dirpath;
+                    if (q->waiting) pthread_cond_signal(&q->ready);
+                }
                 pthread_mutex_unlock(&q->lock);
                 if (queued) continue;
                 free(dirpath);
@@ -451,23 +560,18 @@ static void *tree_run(void *arg) {
     if (w->plan->split) (void)syscall(SYS_close_range,UINT_MAX,UINT_MAX,CLOSE_RANGE_UNSHARE);
 #endif
     struct tree_plan *p=w->plan;
+    struct tree_pending *q=p->pending;
+    if (q) {
+        pthread_mutex_lock(&q->lock);
+        ++q->workers;
+        pthread_mutex_unlock(&q->lock);
+    }
     char scratch[PATH_MAX];
     w->scratch=scratch;
     size_t batch=p->split ? 1 : TREE_BATCH;
     while (!w->failed) {
         size_t i=atomic_fetch_add_explicit(&p->next,batch,memory_order_relaxed);
-        if (i>=p->count) {
-            struct tree_pending *q=p->pending;
-            if (!q) break;
-            pthread_mutex_lock(&q->lock);
-            char *path=q->count ? q->dirs[--q->count] : NULL;
-            pthread_mutex_unlock(&q->lock);
-            if (!path) break;
-            int sub=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
-            if (sub<0 || tree_collect(p,w,path,strlen(path),sub)) w->failed=1;
-            free(path);
-            continue;
-        }
+        if (i>=p->count) break;
         size_t limit=p->count-i<batch ? p->count : i+batch;
         for (;i<limit;++i) {
             struct tree_file *f=&p->files[i];
@@ -478,6 +582,42 @@ static void *tree_run(void *arg) {
                 if (sub<0 || tree_collect(p,w,f->path,strlen(f->path),sub)) { w->failed=1; break; }
             }
         }
+    }
+    /* Only wait for file work if a large directory was observed.
+       Between batches, wait while another worker can still publish.
+       The last worker wakes its peers even after a failed read. */
+    while (q) {
+        struct tree_claim claim;
+        size_t stolen=0;
+        char *path=NULL;
+        pthread_mutex_lock(&q->lock);
+        while (!w->failed) {
+            if (q->count) { path=q->dirs[--q->count]; break; }
+            if (!q->share) break;
+            stolen=tree_steal(q,&claim);
+            if (stolen || q->waiting+1==q->workers) break;
+            ++q->waiting;
+            pthread_cond_wait(&q->ready,&q->lock);
+            --q->waiting;
+        }
+        if (!path && !stolen) {
+            --q->workers;
+            if (q->waiting) pthread_cond_broadcast(&q->ready);
+            pthread_mutex_unlock(&q->lock);
+            break;
+        }
+        pthread_mutex_unlock(&q->lock);
+        if (!path) {
+            for (size_t j=0;j<stolen;++j) {
+                char *name=claim.paths[j];
+                struct tree_file f={name,name,AT_FDCWD,0,0};
+                if (tree_read(w,&f)) { w->failed=1; break; }
+            }
+            continue;
+        }
+        int sub=open(path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+        if (sub<0 || tree_collect(p,w,path,strlen(path),sub)) w->failed=1;
+        free(path);
     }
     w->scratch=NULL;
     free(w->data);
@@ -517,8 +657,9 @@ static int tree_transfer(const struct tree_worker *w) {
 
 /* On filesystems with ordinary Unix link counts, directories with
    many child directories tend to have more work. Start those first.
-   Hints never suppress a visit or affect sorted, single-worker or
-   index walks. Bound metadata requests even for enormous roots. */
+   A directory at least as large as a read buffer is a hint to keep
+   idle workers available between batches. Neither hint filters files.
+   Bound metadata requests even for enormous roots. */
 static void tree_prioritize(struct tree_plan *p) {
     nlink_t weight[TREE_DIRS];
     size_t n=p->count<TREE_DIRS ? p->count : TREE_DIRS;
@@ -526,8 +667,10 @@ static void tree_prioritize(struct tree_plan *p) {
         struct tree_file job=p->files[i];
         struct stat st;
         nlink_t links=0;
-        if (job.directory && !fstatat(job.dir,job.name,&st,AT_SYMLINK_NOFOLLOW))
+        if (job.directory && !fstatat(job.dir,job.name,&st,AT_SYMLINK_NOFOLLOW)) {
             links=st.st_nlink;
+            if (st.st_size>=TREE_BYTES) p->pending->share=1;
+        }
         size_t j=i;
         while (j && weight[j-1]<links) {
             p->files[j]=p->files[j-1];
@@ -547,10 +690,10 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     int jobs=1;
     cpu_set_t cpus;
     if (!single && !sched_getaffinity(0,sizeof cpus,&cpus)) jobs=CPU_COUNT(&cpus);
-    struct tree_pending pending={.lock=PTHREAD_MUTEX_INITIALIZER};
-    if (p->split && p->numbers && jobs>1) {
-        tree_prioritize(p);
+    struct tree_pending pending={.lock=PTHREAD_MUTEX_INITIALIZER,.ready=PTHREAD_COND_INITIALIZER};
+    if (p->split && jobs>1) {
         p->pending=&pending;
+        tree_prioritize(p);
     }
     int active=1;
     size_t batch=p->split ? 1 : TREE_BATCH;
@@ -563,6 +706,7 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     tree_run(worker);
     for (int i=1;i<active;++i) pthread_join(threads[i],NULL);
     while (pending.count) free(pending.dirs[--pending.count]);
+    pthread_cond_destroy(&pending.ready);
     pthread_mutex_destroy(&pending.lock);
     p->pending=NULL;
     int status=1;

@@ -80,7 +80,7 @@ check -n 'pub fn' "$r/"
 # Ignore files and binary autodetection are outside the plain-tree subset.
 # A fallback must not duplicate output already matched in another file.
 reject() {
-    for args in '-n' '-j1 -n' '-j1 -c'; do
+    for args in '-n' '-c' '-j1 -n' '-j1 -c'; do
         rc=0
         "$tool" --strict-fast $args 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
         test "$rc" = 2 && test ! -s "$t/actual" || exit 1
@@ -155,6 +155,28 @@ printf 'pub fn\000' >"$d/src/bad"
 reject
 rm "$d/src/bad"
 printf '*\n' >"$d/sibling/.ignore"
+reject
+
+# Concentrate many batches of long names under one directory. Owners
+# refill their directory buffers while peers read already claimed files.
+d=$t/skew
+mkdir -p "$d/full"
+(cd "$d" && seq 1 19 | xargs mkdir)
+(
+    cd "$d/full"
+    awk 'BEGIN {for(i=0;i<577;++i) {
+        path=sprintf("%04d-%0128d",i,0)
+        printf "pub fn repeated\npub fn repeated\npub fn tail" >path
+        close(path)
+    }}'
+)
+for pass in 1 2 3; do
+    check -n 'pub fn' "$d"
+    check -c 'pub fn' "$d/"
+done
+check --sort path -n 'pub fn' "$d"
+check --sort path -c 'pub fn' "$d"
+printf 'pub fn\000late' >"$d/full/bad"
 reject
 
 # More directories than the queue can hold. With one owner the queue

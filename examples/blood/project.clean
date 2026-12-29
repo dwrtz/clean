@@ -19,7 +19,7 @@ audit
 
 module Tree.lean
 append Tree.lean
-require CLean.Tree zeroLane zeroBlock block lines refill resume capacity partialBlock rank directoryRecord moveJob placePerm schedule
+require CLean.Tree zeroLane zeroBlock block lines refill resume capacity partialBlock rank directoryRecord moveJob placePerm schedule leafSlot claimPerm claimOnce claimRanges pathSlot copiedPath
 audit
 
 module Index.lean

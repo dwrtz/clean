@@ -32,8 +32,16 @@ static const struct workload mixed[] = {
     {"mixed_lines", TREE, {"-n", "Lineage", "corpus"}}
 };
 
+/* Deliberately skewed synthetic tree. No nested directory jobs can
+   explain a speedup once a worker enters the one populated directory. */
+static const struct workload skew[] = {
+    {"skew_count", TREE, {"-c", "NEEDLE_A", "skew"}},
+    {"skew_lines", TREE, {"-n", "Lineage", "skew"}}
+};
+
 enum { BEFORE, AFTER, BLOOD, REF, NTOOLS };
-enum { ROUNDS = 16, NTASKS = sizeof tasks/sizeof *tasks, NMIXED = sizeof mixed/sizeof *mixed };
+enum { ROUNDS = 16, NTASKS = sizeof tasks/sizeof *tasks, NMIXED = sizeof mixed/sizeof *mixed,
+       NSKEW = sizeof skew/sizeof *skew };
 static const char header[] = "workload,round,position,tool,wall_ns,cpu_us,bytes";
 
 static int slot(int r, int pos) {
@@ -145,12 +153,16 @@ static void report(const struct workload *suite, int count) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1],"--report")) { report(tasks, NTASKS); return 0; }
     if (argc == 2 && !strcmp(argv[1],"--report-mixed")) { report(mixed, NMIXED); return 0; }
-    if (argc == 3 && !strcmp(argv[1],"--mixed")) {
+    if (argc == 2 && !strcmp(argv[1],"--report-skew")) { report(skew, NSKEW); return 0; }
+    if (argc == 3 && (!strcmp(argv[1],"--mixed") || !strcmp(argv[1],"--skew"))) {
+        int synthetic = !strcmp(argv[1],"--skew");
         require(getenv("BGREP_NO_CACHE") && !strcmp(getenv("BGREP_NO_CACHE"),"1"),
                 "disable the Blood cache");
         binaries[GREP][BEFORE] = argv[2];
         puts(header);
-        for (int i = 0; i < NMIXED; ++i) measure(mixed+i, ROUNDS);
+        const struct workload *suite = synthetic ? skew : mixed;
+        int count = synthetic ? NSKEW : NMIXED;
+        for (int i = 0; i < count; ++i) measure(suite+i, ROUNDS);
         return 0;
     }
     set_cpu();

@@ -18,6 +18,26 @@ ln -s "$previous" "$dir/previous"
 for name in cgrep measure bin upstream; do ln -s "../$name" "$dir/$name"; done
 check
 ./measure --mixed "$previous" >"$dir/mixed.csv"
+if test "${1:-}" = --skew; then
+    # Keep this synthetic diagnostic outside the benchmark inputs. Its
+    # only populated directory spans several getdents batches.
+    (
+        cd "$dir"
+        mkdir -p skew/full
+        seq 1 19 | xargs -I% mkdir skew/%
+        awk 'BEGIN {
+            row=sprintf("%0127d\n",0)
+            for(i=0;i<768;++i) {
+                file=sprintf("skew/full/%04d",i)
+                printf "Lineage NEEDLE_A %d\n",i >file
+                for(j=0;j<512;++j) printf "%s",row >file
+                close(file)
+            }
+        }'
+        ./measure --skew "$previous" >skew.csv
+        ./measure --report-skew <skew.csv
+    )
+fi
 check
 ./measure --report-mixed <"$dir/mixed.csv"
 ln -s "$dir" "$dir/current"

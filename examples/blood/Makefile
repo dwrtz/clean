@@ -14,7 +14,7 @@ TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
         train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
-        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk compare-steal replay-steal
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -76,6 +76,17 @@ replay-walk: build/measure build/tune-replay
 	sh lab/threshold.sh lab/walk
 	sh lab/replay-tree.sh lab/walk
 	build/measure --report-mixed <lab/walk/mixed.csv
+
+compare-steal: target-tools
+	@test -n "$(COMPARE_BEFORE)" || { echo "Set COMPARE_BEFORE to the previous build directory"; exit 2; }
+	sh lab/plain.sh
+	sh lab/walk.sh --skew
+	sh tune/check-tree.sh
+	sh tune/check-tree.sh cgrep
+	sh lab/handoffs.sh
+
+replay-steal: build/measure build/tune-replay
+	sh lab/replay-steal.sh
 
 compare-groups: target-tools build/groups
 	sh lab/groups.sh
