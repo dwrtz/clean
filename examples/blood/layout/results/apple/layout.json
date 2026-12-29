@@ -1,0 +1,645 @@
+{
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-D_DARWIN_C_SOURCE",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Ibuild/verified",
+    "build/verified/source/g3.c",
+    "-pthread"
+  ],
+  "assembly": "eaee4a68d944db1067cfbaf52e2ee38240eedd4cc8f6a266596093aaf48d7ec4",
+  "function": "fa101e4c9e67e269250f47d4bb9b5077db14f20d0003e829a17102c99c640188",
+  "pc": {
+    "previous": "0x1000040e8",
+    "compact": "0x10000410c",
+    "pad0": "0x10000410c",
+    "pad92": "0x100004168",
+    "pad20": "0x100004120",
+    "pad52": "0x100004140",
+    "pad84": "0x100004160",
+    "pad116": "0x100004180"
+  },
+  "binaries": {
+    "previous": "7c623e9d978896bd54e5e2bf45b3d027fa874eb3e9b0edccea64b6849ca4d7a3",
+    "compact": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e",
+    "pad0": "e4b3b4c3430742cf95d7741affc2df4b028565ecd8e92f3d7821522bc524e568",
+    "pad92": "988338be9c15fbd946d66a8662c70a5940ff2340078469f187008a1f3edd64bf",
+    "pad20": "5a04f0460e4607037fb7f4e614fa314fdba22a7f32a32c1b3f3efdd3896f2b40",
+    "pad52": "6a35dabe66a731d3314b289732aa11525296bcc5cd651c9abbe01eb44910f0a8",
+    "pad84": "1296eb840881f1e2630991c2bcb79bd6822679d86bc947e8d3a189ee247b2dd9",
+    "pad116": "c2e78dbc5aa96a4145c225bf2ac1cfc972fc636ee4d9c236d869dca45fa385b9"
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "script": "1699a2a23231a4c4a3baa04fc3998ca18f50460f2219d367c48f98170178ba04",
+  "args": [
+    "--strict-fast",
+    "-j1",
+    "-c",
+    "lib"
+  ],
+  "rows": [
+    {
+      "order": [
+        "pad20",
+        "pad0",
+        "previous",
+        "pad84",
+        "pad92",
+        "pad52",
+        "compact",
+        "pad116"
+      ],
+      "seed": 12946855559434422138,
+      "count": 176165,
+      "sha256": "9805401803aac8798d8311a6ae6d2cc70cf632c5c3b2901d697ae5dd4aa49e1a",
+      "ns": {
+        "pad20": 6008250,
+        "pad0": 5121625,
+        "previous": 4890167,
+        "pad84": 5128084,
+        "pad92": 4843334,
+        "pad52": 5152583,
+        "compact": 5254709,
+        "pad116": 4705667
+      }
+    },
+    {
+      "order": [
+        "pad0",
+        "previous",
+        "pad84",
+        "pad92",
+        "pad52",
+        "compact",
+        "pad116",
+        "pad20"
+      ],
+      "seed": 16026929666469904479,
+      "count": 182450,
+      "sha256": "51a7375114873a7a78d70ef1f3a229db7b2ccae01d1b388d465d558c41d3fcb1",
+      "ns": {
+        "pad0": 5640833,
+        "previous": 4895333,
+        "pad84": 4963250,
+        "pad92": 4862542,
+        "pad52": 4731875,
+        "compact": 5054500,
+        "pad116": 5137042,
+        "pad20": 4796500
+      }
+    },
+    {
+      "order": [
+        "previous",
+        "pad84",
+        "pad92",
+        "pad52",
+        "compact",
+        "pad116",
+        "pad20",
+        "pad0"
+      ],
+      "seed": 3173443220700846799,
+      "count": 177064,
+      "sha256": "80d8b31d529ddea5a4638be4cdb4ca1c4825ed454f55c64639409ad718f5c3fe",
+      "ns": {
+        "previous": 5588167,
+        "pad84": 4886083,
+        "pad92": 5356166,
+        "pad52": 5178250,
+        "compact": 4802709,
+        "pad116": 5136417,
+        "pad20": 5031708,
+        "pad0": 4698041
+      }
+    },
+    {
+      "order": [
+        "pad84",
+        "pad92",
+        "pad52",
+        "compact",
+        "pad116",
+        "pad20",
+        "pad0",
+        "previous"
+      ],
+      "seed": 13151620696677322142,
+      "count": 178513,
+      "sha256": "9e415f769c2c041515e0424a31409bdbbbf56b2501f3c80e657a7729694d8994",
+      "ns": {
+        "pad84": 5748958,
+        "pad92": 4814792,
+        "pad52": 4703833,
+        "compact": 4875834,
+        "pad116": 4847000,
+        "pad20": 4589167,
+        "pad0": 5001208,
+        "previous": 4986375
+      }
+    },
+    {
+      "order": [
+        "pad92",
+        "pad52",
+        "compact",
+        "pad116",
+        "pad20",
+        "pad0",
+        "previous",
+        "pad84"
+      ],
+      "seed": 5995050526857729754,
+      "count": 175266,
+      "sha256": "c088bc6d6bcf3e3e4a449575a09efb45ed3fb5447f1d5e5712645dded1966253",
+      "ns": {
+        "pad92": 5431125,
+        "pad52": 5167625,
+        "compact": 5079375,
+        "pad116": 4707834,
+        "pad20": 4615750,
+        "pad0": 4828333,
+        "previous": 4746459,
+        "pad84": 4578291
+      }
+    },
+    {
+      "order": [
+        "pad52",
+        "compact",
+        "pad116",
+        "pad20",
+        "pad0",
+        "previous",
+        "pad84",
+        "pad92"
+      ],
+      "seed": 5265816562104345964,
+      "count": 181246,
+      "sha256": "8818bc8aef7511637d1337f185684d19cbe1576d75635e3e2c3cffefbbf8c0b6",
+      "ns": {
+        "pad52": 5783834,
+        "compact": 4898250,
+        "pad116": 5423958,
+        "pad20": 5365208,
+        "pad0": 4762459,
+        "previous": 5580167,
+        "pad84": 5101500,
+        "pad92": 4732875
+      }
+    },
+    {
+      "order": [
+        "compact",
+        "pad116",
+        "pad20",
+        "pad0",
+        "previous",
+        "pad84",
+        "pad92",
+        "pad52"
+      ],
+      "seed": 10298177846416752766,
+      "count": 180913,
+      "sha256": "3ebefd6d935bcfb6aaee64ec41c35c90b28373574264bd83b18a899e970f823c",
+      "ns": {
+        "compact": 5874333,
+        "pad116": 5043083,
+        "pad20": 4730667,
+        "pad0": 5251375,
+        "previous": 4768875,
+        "pad84": 4606667,
+        "pad92": 5062541,
+        "pad52": 5141916
+      }
+    },
+    {
+      "order": [
+        "pad116",
+        "pad20",
+        "pad0",
+        "previous",
+        "pad84",
+        "pad92",
+        "pad52",
+        "compact"
+      ],
+      "seed": 17853562091349241627,
+      "count": 186337,
+      "sha256": "c7db0aac1d98f379f73cde9f69e1d2e0d458684e0df18f7f948a875b7aa63408",
+      "ns": {
+        "pad116": 5727500,
+        "pad20": 5371500,
+        "pad0": 4850542,
+        "previous": 4619375,
+        "pad84": 5179209,
+        "pad92": 5382792,
+        "pad52": 4831417,
+        "compact": 5141208
+      }
+    },
+    {
+      "order": [
+        "pad52",
+        "pad0",
+        "previous",
+        "pad116",
+        "pad20",
+        "pad92",
+        "pad84",
+        "compact"
+      ],
+      "seed": 16072675095364324161,
+      "count": 181898,
+      "sha256": "921511e2a178cabb4e997d4b4d96390c54f0bb00bfcc9325109e59c77b4ce7ca",
+      "ns": {
+        "pad52": 5550292,
+        "pad0": 5157084,
+        "previous": 5289000,
+        "pad116": 4745084,
+        "pad20": 4752750,
+        "pad92": 5252500,
+        "pad84": 4891125,
+        "compact": 4615375
+      }
+    },
+    {
+      "order": [
+        "pad0",
+        "previous",
+        "pad116",
+        "pad20",
+        "pad92",
+        "pad84",
+        "compact",
+        "pad52"
+      ],
+      "seed": 3032790988676813460,
+      "count": 180299,
+      "sha256": "087e33072b76648562e2d8b0eaf3623ff39890f8f3d7afb29b707ffef5e862d9",
+      "ns": {
+        "pad0": 5932709,
+        "previous": 4929500,
+        "pad116": 4812375,
+        "pad20": 5298125,
+        "pad92": 4982416,
+        "pad84": 4718042,
+        "compact": 5213750,
+        "pad52": 5083667
+      }
+    },
+    {
+      "order": [
+        "previous",
+        "pad116",
+        "pad20",
+        "pad92",
+        "pad84",
+        "compact",
+        "pad52",
+        "pad0"
+      ],
+      "seed": 1659156392479766647,
+      "count": 177676,
+      "sha256": "0e826c833b414c5fc044a2217b5014c4958f71c1649894b6daea75837aeecca4",
+      "ns": {
+        "previous": 5949458,
+        "pad116": 5485417,
+        "pad20": 4808708,
+        "pad92": 4963250,
+        "pad84": 5337584,
+        "compact": 4867209,
+        "pad52": 4752959,
+        "pad0": 5379375
+      }
+    },
+    {
+      "order": [
+        "pad116",
+        "pad20",
+        "pad92",
+        "pad84",
+        "compact",
+        "pad52",
+        "pad0",
+        "previous"
+      ],
+      "seed": 1035305734385047173,
+      "count": 187640,
+      "sha256": "05cba0c7f28cf41162bc473305b1a5f3587d4e85ca6d913cfcbd4b1cd5b86bf8",
+      "ns": {
+        "pad116": 5505833,
+        "pad20": 5236584,
+        "pad92": 5374625,
+        "pad84": 4828416,
+        "compact": 4945917,
+        "pad52": 5349875,
+        "pad0": 4850166,
+        "previous": 4679375
+      }
+    },
+    {
+      "order": [
+        "pad20",
+        "pad92",
+        "pad84",
+        "compact",
+        "pad52",
+        "pad0",
+        "previous",
+        "pad116"
+      ],
+      "seed": 5844501409393180576,
+      "count": 164048,
+      "sha256": "68d1cf08fe82c104cbbfa8c489eba13fe52900e1549e411b8728622ea9117c34",
+      "ns": {
+        "pad20": 5768292,
+        "pad92": 4849834,
+        "pad84": 5135416,
+        "compact": 5342084,
+        "pad52": 4908458,
+        "pad0": 4966750,
+        "previous": 5354917,
+        "pad116": 5019125
+      }
+    },
+    {
+      "order": [
+        "pad92",
+        "pad84",
+        "compact",
+        "pad52",
+        "pad0",
+        "previous",
+        "pad116",
+        "pad20"
+      ],
+      "seed": 13156311468446559171,
+      "count": 161293,
+      "sha256": "84cf5bc85dba38d0fecbafdff96fbc50d170af82b9b941ba91eae3290ebb187a",
+      "ns": {
+        "pad92": 5769833,
+        "pad84": 5352792,
+        "compact": 4964583,
+        "pad52": 4713750,
+        "pad0": 5358333,
+        "previous": 5100083,
+        "pad116": 4816500,
+        "pad20": 5114916
+      }
+    },
+    {
+      "order": [
+        "pad84",
+        "compact",
+        "pad52",
+        "pad0",
+        "previous",
+        "pad116",
+        "pad20",
+        "pad92"
+      ],
+      "seed": 723545641149770390,
+      "count": 179342,
+      "sha256": "cb7f2c3a91fed42bd72c0f072412cc5d6bdc4a170eebc2b915e81ff29241960d",
+      "ns": {
+        "pad84": 5643167,
+        "compact": 5099625,
+        "pad52": 5345417,
+        "pad0": 4908958,
+        "previous": 4782417,
+        "pad116": 5025333,
+        "pad20": 4972625,
+        "pad92": 4622042
+      }
+    },
+    {
+      "order": [
+        "compact",
+        "pad52",
+        "pad0",
+        "previous",
+        "pad116",
+        "pad20",
+        "pad92",
+        "pad84"
+      ],
+      "seed": 928407542125169007,
+      "count": 184403,
+      "sha256": "691f3ad0107d202f1cc4f257a66ecc81431bdadb80530b9d7f87f399d1c2e798",
+      "ns": {
+        "compact": 5593833,
+        "pad52": 6117333,
+        "pad0": 4986000,
+        "previous": 5172625,
+        "pad116": 4845958,
+        "pad20": 4548333,
+        "pad92": 4567875,
+        "pad84": 5140500
+      }
+    },
+    {
+      "order": [
+        "pad84",
+        "pad116",
+        "pad92",
+        "compact",
+        "pad0",
+        "pad52",
+        "pad20",
+        "previous"
+      ],
+      "seed": 6721842170304414753,
+      "count": 179266,
+      "sha256": "41421cdc22385380103838dd6337fd30556c9570e1216f8f82056313bc4d081e",
+      "ns": {
+        "pad84": 5497584,
+        "pad116": 4873000,
+        "pad92": 4824709,
+        "compact": 4845042,
+        "pad0": 4625375,
+        "pad52": 5252666,
+        "pad20": 4820084,
+        "previous": 4710000
+      }
+    },
+    {
+      "order": [
+        "pad116",
+        "pad92",
+        "compact",
+        "pad0",
+        "pad52",
+        "pad20",
+        "previous",
+        "pad84"
+      ],
+      "seed": 13151108382504109016,
+      "count": 183156,
+      "sha256": "669d6607fe54ed522af0c3e2135d1b8c01f4d798b2b2121142808c43147dce17",
+      "ns": {
+        "pad116": 6043417,
+        "pad92": 4920166,
+        "compact": 4761833,
+        "pad0": 4740875,
+        "pad52": 4853708,
+        "pad20": 4731833,
+        "previous": 4721209,
+        "pad84": 5252667
+      }
+    },
+    {
+      "order": [
+        "pad92",
+        "compact",
+        "pad0",
+        "pad52",
+        "pad20",
+        "previous",
+        "pad84",
+        "pad116"
+      ],
+      "seed": 9841760222391829552,
+      "count": 179528,
+      "sha256": "07e3f6d92391888af466f5e6a893939b29e4bbddc10a19f63e708aaa4370f45e",
+      "ns": {
+        "pad92": 5667833,
+        "compact": 5241959,
+        "pad0": 5097917,
+        "pad52": 4769708,
+        "pad20": 4666833,
+        "previous": 4799208,
+        "pad84": 4727083,
+        "pad116": 4718084
+      }
+    },
+    {
+      "order": [
+        "compact",
+        "pad0",
+        "pad52",
+        "pad20",
+        "previous",
+        "pad84",
+        "pad116",
+        "pad92"
+      ],
+      "seed": 2635476317917412263,
+      "count": 185769,
+      "sha256": "1dde4fed95dd347d3f45672066fa9192f78ff062d13fcc9caa95686769350374",
+      "ns": {
+        "compact": 5626417,
+        "pad0": 4944584,
+        "pad52": 4935375,
+        "pad20": 5174250,
+        "previous": 4993000,
+        "pad84": 4752083,
+        "pad116": 4664667,
+        "pad92": 4890750
+      }
+    },
+    {
+      "order": [
+        "pad0",
+        "pad52",
+        "pad20",
+        "previous",
+        "pad84",
+        "pad116",
+        "pad92",
+        "compact"
+      ],
+      "seed": 7007110468053463952,
+      "count": 185279,
+      "sha256": "54164f7da32450b812928af32d4a4279450554e9de374eb7958030b257c40002",
+      "ns": {
+        "pad0": 5444791,
+        "pad52": 4972125,
+        "pad20": 4780167,
+        "previous": 4675750,
+        "pad84": 5081292,
+        "pad116": 4896000,
+        "pad92": 4696959,
+        "compact": 4555542
+      }
+    },
+    {
+      "order": [
+        "pad52",
+        "pad20",
+        "previous",
+        "pad84",
+        "pad116",
+        "pad92",
+        "compact",
+        "pad0"
+      ],
+      "seed": 14237694752109458609,
+      "count": 187770,
+      "sha256": "2ecb439897a68bbde94f163d42c98be57e95abcce2d8e8bc2bc736712255afe4",
+      "ns": {
+        "pad52": 5623500,
+        "pad20": 4821875,
+        "previous": 4903333,
+        "pad84": 4765083,
+        "pad116": 4774916,
+        "pad92": 5151042,
+        "compact": 4914625,
+        "pad0": 4690583
+      }
+    },
+    {
+      "order": [
+        "pad20",
+        "previous",
+        "pad84",
+        "pad116",
+        "pad92",
+        "compact",
+        "pad0",
+        "pad52"
+      ],
+      "seed": 2736216249617517269,
+      "count": 186068,
+      "sha256": "fbce2f3bbc6e88885df35e6b49d140aafd0de4d399c0d0cb49b0d0711ba56e6e",
+      "ns": {
+        "pad20": 5781583,
+        "previous": 4721334,
+        "pad84": 4588167,
+        "pad116": 4706541,
+        "pad92": 4651334,
+        "compact": 4566375,
+        "pad0": 4986791,
+        "pad52": 4947333
+      }
+    },
+    {
+      "order": [
+        "previous",
+        "pad84",
+        "pad116",
+        "pad92",
+        "compact",
+        "pad0",
+        "pad52",
+        "pad20"
+      ],
+      "seed": 11325698267539690471,
+      "count": 167424,
+      "sha256": "de76cde96d9d3797a21052f9540f20f4b69f5f9f0aab18b219a10bbfad64c87e",
+      "ns": {
+        "previous": 5802000,
+        "pad84": 4981833,
+        "pad116": 4654834,
+        "pad92": 4525291,
+        "compact": 4733167,
+        "pad0": 4685042,
+        "pad52": 4532417,
+        "pad20": 4950167
+      }
+    }
+  ]
+}
