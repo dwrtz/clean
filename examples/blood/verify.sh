@@ -37,6 +37,17 @@ for path do
             adaptive.clean | cmp - five.clean
         cp five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h "$dir/"
         counter=adaptive.clean
+    elif test "$path" = compact.clean; then
+        test "$counter" = five.clean
+        # Strip only the added sampler and compact scan. The existing
+        # short and five-byte obligations must still be present verbatim.
+        sed -e '/^pin .* AdaptiveSource\.lean$/d' -e '/^pin .* CompactSource\.lean$/d' \
+            -e '/^module AdaptiveSource\.lean$/,/^module ShortProof\.lean$/{ /^module ShortProof\.lean$/!d; }' \
+            -e '/^append Adaptive/d' -e '/^append Compact/d' \
+            -e '/^require CLean\.Compact /d' -e '/^oblige CLean\.Compact\./d' \
+            compact.clean | cmp - five.clean
+        cp five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h "$dir/"
+        counter=compact.clean
     fi
 done
 cp *.lean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean short.h short_neon.h bytevec.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"

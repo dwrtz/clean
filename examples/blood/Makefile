@@ -16,7 +16,8 @@ ifneq ($(filter 1,$(FIVE_TRIAL) $(ADAPTIVE_TRIAL)),)
 SIMD += five.clean ../../toolchain/simd/Probes.lean five_neon.h
 endif
 ifeq ($(ADAPTIVE_TRIAL),1)
-SIMD += adaptive.clean five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h
+SIMD += $(if $(filter 1,$(COMPACT_TRIAL)),compact,adaptive).clean
+SIMD += five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h
 endif
 TOOLS := build/cgrep build/cjq
 
@@ -79,9 +80,12 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple replay-adaptive five-candidate adaptive-candidate
+.PHONY: replay-apple replay-adaptive five-candidate adaptive-candidate compact-candidate
 five-candidate: $(CLEAN)
 	sh five/stage.sh
+
+compact-candidate: $(CLEAN) | build
+	python3 compact/review.py build $(if $(COMPACT_RUN),--kernel "$(COMPACT_RUN)")
 
 adaptive-candidate: $(CLEAN)
 	python3 adaptive/stage.py $(if $(ADAPTIVE_RUN),--kernel "$(ADAPTIVE_RUN)")
