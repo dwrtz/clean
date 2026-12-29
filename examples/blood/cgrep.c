@@ -273,6 +273,20 @@ static inline uint64_t block_mask(const struct piece *pat, const unsigned char *
 __attribute__((target("avx512f,avx512bw")))
 static inline uint64_t wide_mask(const struct piece *pat, const unsigned char *p, uint64_t *lf);
 
+/* An outstanding borrow belongs to the partial line containing p.
+   Skip its remaining starts before processing the scalar tail. */
+static inline void finish_short(struct search *s, const unsigned char *p, size_t left,
+                                size_t total, unsigned char carry) {
+    s->found += total;
+    if (carry) {
+        ++s->found;
+        const unsigned char *nl = memchr(p, '\n', (size_t)(s->end - p));
+        if (!nl) return;
+        s->seen = nl + 1;
+    }
+    for (size_t i = 0; i < left; ++i) candidate(s, p + i);
+}
+
 /* Subtracting hits from LF clears exactly one LF per matching line.
    A borrow out is an unfinished matching line. */
 __attribute__((always_inline))
@@ -289,14 +303,7 @@ static inline void count_short(struct search *s, const unsigned char *p, size_t 
         p += 64;
         left -= 64;
     }
-    s->found += total;
-    if (carry) {
-        ++s->found;
-        const unsigned char *nl = memchr(p, '\n', (size_t)(s->end - p));
-        if (!nl) return;
-        s->seen = nl + 1;
-    }
-    for (size_t i = 0; i < left; ++i) candidate(s, p + i);
+    finish_short(s, p, left, total, carry);
 }
 
 static inline uint64_t probes(const struct filter *f, const unsigned char *p) {
@@ -468,88 +475,71 @@ static inline void literal_hits(struct search *s, const unsigned char *p,
     }
 }
 
-/* Interleave independent regions on ONE CPU. Prefetch two 256-byte
-   groups ahead in each region to overlap unrelated cache misses.
-   Cut only after LF. A missing cut declines the plan before scanning.
-   Each probe is a literal, so its second byte needs no digit folding. */
+/* Filter up to 16 KiB of legal starts in one pass. The next free
+   slot always fits because each block contributes at most one mask.
+   Visit retained blocks in order, carrying line state across tiles. */
 __attribute__((target("avx512f,avx512bw")))
-static int interleave(struct search *s, const unsigned char *base, size_t n,
-                      const struct filter *f, size_t width) {
-    enum { REGIONS = 16, GROUP = 256, AHEAD = 512 };
-    const unsigned char *begin[REGIONS], *start = base;
-    struct search part[REGIONS];
-    unsigned char carry[REGIONS] = {0};
-    size_t common = n;
-    for (unsigned j = 0; j < REGIONS; ++j) {
-        const unsigned char *end = base + n;
-        if (j + 1 < REGIONS) {
-            const unsigned char *lf = memchr(base + (j+1)*(n/REGIONS), '\n', 4096);
-            if (!lf) return 0;
-            end = lf + 1;
-        }
-        size_t len = (size_t)(end - start);
-        if (len < width) return 0;
-        size_t legal = len - width + 1;
-        if (legal < common) common = legal;
-        part[j] = *s;
-        part[j].found = 0;
-        begin[j] = part[j].seen = part[j].line = part[j].unchecked = start;
-        part[j].end = end;
-        start = end;
-    }
-
+static void compact_count(struct search *s, const unsigned char *p, size_t left,
+                          const struct filter *f, size_t width) {
+    enum { TILE = 16384, LOOK = 8192, BLOCKS = TILE/64 };
     const __m512i a = _mm512_broadcast_i64x4(f->first);
     const __m512i b = _mm512_broadcast_i64x4(f->other);
-    const int triple = !s->left.width && width == 3;
-    size_t i = 0;
-    for (; i + GROUP <= common; i += GROUP) {
-        for (unsigned j = 0; j < REGIONS; ++j) {
-            const unsigned char *p = begin[j] + i;
-#pragma GCC unroll 4
-            for (unsigned k = 0; k < GROUP; k += 64) {
-                if (i + GROUP + AHEAD <= common) __builtin_prefetch(p + k + AHEAD);
-                if (triple) {
-                    /* Exact three-byte starts. A pending match belongs to
-                       this region even across a rotation of the scan. */
-                    __m512i x = _mm512_loadu_si512(p+k);
-                    uint64_t nl = _mm512_cmpeq_epi8_mask(x, _mm512_set1_epi8('\n'));
-                    uint64_t hits = _mm512_cmpeq_epi8_mask(x, a);
-                    for (unsigned d = 1; d < 3; ++d)
-                        hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k+d),
-                                                      _mm512_set1_epi8(s->right.text[d]));
-                    unsigned long long diff;
-                    carry[j] = _subborrow_u64(carry[j], nl, hits, &diff);
-                    part[j].found += __builtin_popcountll(nl & ~diff);
-                } else {
-                    uint64_t hits = _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k), a);
-                    hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+k+f->offset), b);
-                    if (hits) {
-                        if (s->forward) visit(&part[j], p+k, hits);
-                        else literal_hits(&part[j], p+k, hits, width);
-                    }
-                }
-            }
+    const int single_literal = !s->left.width;
+    for (; left >= TILE; left -= TILE, p += TILE) {
+        struct { unsigned offset; uint64_t mask; } blocks[BLOCKS];
+        unsigned count = 0;
+        const unsigned char *ahead = p + (left >= TILE+LOOK ? LOOK : 0);
+#pragma GCC unroll 8
+        for (unsigned k = 0; k < TILE; k += 64) {
+            __builtin_prefetch(ahead+k, 0, 2);
+            __m512i x = _mm512_loadu_si512(p+k);
+            __m512i y = _mm512_loadu_si512(p+k+f->offset);
+            uint64_t hits = _mm512_cmpeq_epi8_mask(x, a) &
+                _mm512_cmpeq_epi8_mask(y, b);
+            blocks[count].offset = k;
+            blocks[count].mask = hits;
+            count += hits != 0;
+        }
+        for (unsigned i = 0; i < count; ++i) {
+            const unsigned char *q = p + blocks[i].offset;
+            if (single_literal) literal_hits(s, q, blocks[i].mask, width);
+            else visit(s, q, blocks[i].mask);
         }
     }
-    /* Different cut positions leave different numbers of legal starts. */
-    for (unsigned j = 0; j < REGIONS; ++j) {
-        struct search *t = part + j;
-        const unsigned char *p = begin[j] + i;
-        size_t left = (size_t)(t->end - p) + 1 - width;
-        if (carry[j]) {
-            ++t->found;
-            const unsigned char *nl = memchr(p, '\n', (size_t)(t->end - p));
-            t->seen = nl ? nl + 1 : t->end;
-        }
-        while (left >= 64) {
-            visit(t, p, probes(f, p));
-            left -= 64;
-            p += 64;
-        }
-        for (size_t k = 0; k < left; ++k) candidate(t, p + k);
-        s->found += t->found;
+    while (left >= 64) {
+        visit(s, p, probes(f, p));
+        p += 64;
+        left -= 64;
     }
-    return 1;
+    for (size_t k = 0; k < left; ++k) candidate(s, p+k);
+}
+
+/* Count three-byte literals directly in groups of eight vectors. The
+   borrow carries a pending line match between successive 64-byte masks. */
+__attribute__((target("avx512f,avx512bw")))
+static void count_triple(struct search *s, const unsigned char *p, size_t left) {
+    const __m512i a = _mm512_set1_epi8(s->right.text[0]);
+    const __m512i b = _mm512_set1_epi8(s->right.text[1]);
+    const __m512i c = _mm512_set1_epi8(s->right.text[2]);
+    size_t total = 0;
+    unsigned char carry = 0;
+    while (left >= 512) {
+#pragma GCC unroll 8
+        for (int i = 0; i < 512; i += 64) {
+            if (left >= 8192 + 512) __builtin_prefetch(p+i+8192, 0, 2);
+            __m512i x = _mm512_loadu_si512(p+i);
+            uint64_t nl = _mm512_cmpeq_epi8_mask(x, _mm512_set1_epi8('\n'));
+            uint64_t hits = _mm512_cmpeq_epi8_mask(x, a);
+            hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+i+1), b);
+            hits &= _mm512_cmpeq_epi8_mask(_mm512_loadu_si512(p+i+2), c);
+            unsigned long long diff;
+            carry = _subborrow_u64(carry, nl, hits, &diff);
+            total += __builtin_popcountll(nl & ~diff);
+        }
+        p += 512;
+        left -= 512;
+    }
+    finish_short(s, p, left, total, carry);
 }
 
 /* A filter consists solely of necessary byte comparisons. Use the
@@ -582,11 +572,16 @@ static void scan_range(struct search *s, const unsigned char *p, size_t length, 
     s->line = s->seen = s->unchecked = p;
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
-    if (CGREP_PLAN == 3 && s->count_only && (!s->left.width || s->forward) &&
-        probe->form == LITERAL && (width == 3 || width >= 5) && width <= 64 &&
+    if (CGREP_PLAN == 3 && s->count_only && probe->form == LITERAL && width >= 5 &&
         length >= 8*1024*1024 && __builtin_cpu_supports("avx512bw")) {
         const struct filter f = cached ? cached->filter : select_filter(probe, p, left);
-        if (interleave(s, p, length, &f, width)) return;
+        compact_count(s, p, left, &f, width);
+        return;
+    }
+    if (CGREP_PLAN == 3 && s->count_only && !s->left.width && s->right.form == LITERAL &&
+        width == 3 && length >= 8*1024*1024 && __builtin_cpu_supports("avx512bw")) {
+        count_triple(s, p, left);
+        return;
     }
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
         if (__builtin_cpu_supports("avx512bw")) count_short_wide(s, p, left);

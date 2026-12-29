@@ -161,9 +161,8 @@ printf 'abc%8388608sabc' '' >"$t/groups"
 check -c abc "$t/groups"
 check -c 'abc.*abc' "$t/groups"
 
-# Sixteen direct-scan regions with different LF offsets and uneven
-# tails. Start matches just before block ends, repeat them across a
-# rotation, and keep a pending hit in the final unterminated line.
+# Uneven tails and repeated matches within and across 512-byte groups.
+# Keep a pending hit in the final unterminated line.
 awk 'BEGIN {
     for (i=0; i<16; ++i) {
         w=524288
@@ -184,6 +183,37 @@ for pattern in abc abcde 'abc.*last' 'abcde.*last' absent; do
     check -j1 -c "$pattern" "$t/rotation"
 done
 check -j1 -c 'abc' "$t/groups"
+
+# Fill all 256 mask slots, then none. A repeated match one tile later
+# belongs to the same line. One literal starts at the last legal lane
+# of a tile but ends in the next one. Vary the final scalar tail.
+awk 'BEGIN {
+    run="a"
+    for (i=0;i<14;++i) run=run run
+    for (i=0;i<128;++i) {
+        printf "%s%16384s%sa\n",run,"",run
+        printf "%*sneedle\n",16381,""
+    }
+    printf "abc%506sabcabc\n", ""
+    printf "%16382sneedle%16382slater\n", "", ""
+    printf "end-needle later abc"
+}' >"$t/blocks"
+for pattern in aaaaa needle later abc aaa 'needle.*later' 'aaaaa.*needle' 'needle.*aaaaa' missing; do
+    check -j1 -c "$pattern" "$t/blocks"
+done
+# Exactly 512 complete tiles of legal starts, followed by a full
+# block or a scalar tail. Never read past EOF on a shifted probe.
+for extra in 0 1 63 64 65; do
+    printf '%*sabcde' "$((8388607+extra))" '' >"$t/blocks"
+    check -j1 -c abcde "$t/blocks"
+    check -j1 -c bcd "$t/blocks"
+done
+
+# The second probe may be several vectors away from the first.
+wide=$(printf '%0257d' 0)
+printf '%16383s%s\n%8388608s%s' '' "$wide" '' "$wide" >"$t/blocks"
+check -F -j1 -c "$wide" "$t/blocks"
+check -j1 -c "0.*$wide" "$t/blocks"
 
 # Counts are independent, including duplicates and misses. Compare the
 # ordered output with individual searches. rg omits the zero row.

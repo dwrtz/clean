@@ -4,22 +4,12 @@ set -eu
 export RIVALS=source
 out=$(mktemp -d "$PWD/build/plain.XXXXXXXX")
 mkdir "$out/bbench"
-# On shared Linux VMs, elapsed time includes periods for which the
-# hypervisor did not schedule a vCPU. Keep the raw counters for context.
-echo 'stage,cpu,total_ticks,steal_ticks' >"$out/cpu.csv"
-account() {
-    awk -v stage="$1" '$1 ~ /^cpu[0-9]*$/ {
-        total=0
-        for (i=2;i<=9;i++) total+=$i
-        printf "%s,%s,%.0f,%.0f\n",stage,$1,total,$9
-    }' /proc/stat >>"$out/cpu.csv"
-}
-account start
+sh lab/cpu.sh start >"$out/cpu.csv"
 sh lab/run.sh
-account process
-cp build/measurements/host.txt build/measurements/samples.csv "$out/"
+sh lab/cpu.sh process >>"$out/cpu.csv"
 sh bench.sh --source
-account bbench
+sh lab/cpu.sh bbench >>"$out/cpu.csv"
+cp build/measurements/host.txt build/measurements/samples.csv "$out/"
 cp build/results/source/binaries.sha256 build/results/source/samples.jsonl "$out/bbench/"
 (cd "$out"; sha256sum host.txt samples.csv cpu.csv bbench/samples.jsonl bbench/binaries.sha256 >manifest.sha256)
 sh lab/threshold.sh "$out"

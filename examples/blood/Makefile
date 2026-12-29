@@ -14,7 +14,7 @@ TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
         train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
-        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk compare-steal replay-steal
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk compare-steal replay-steal compare-stream replay-stream
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -87,6 +87,12 @@ compare-steal: target-tools
 
 replay-steal: build/measure build/tune-replay
 	sh lab/replay-steal.sh
+
+compare-stream: target-tools build/tune-loop build/counts build/read build/controls
+	sh lab/stream.sh
+
+replay-stream: build/measure build/tune-replay
+	sh lab/replay-stream.sh lab/stream
 
 compare-groups: target-tools build/groups
 	sh lab/groups.sh

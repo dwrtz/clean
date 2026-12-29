@@ -1,0 +1,6 @@
+Linux 6.18.64 x86_64
+model name	: AMD EPYC 9V74 80-Core Processor
+Cpus_allowed_list:	0-8
+Single-threaded child CPU 6
+Holdout cgrep
+95d2a05971741095bdbbff03f75c083954d1a5f375274c991d22e3a7f8785d80  tune-loop
