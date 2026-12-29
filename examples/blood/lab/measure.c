@@ -1,4 +1,4 @@
-/* Linux process benchmark. Run in build/. No shell, bbench or taskset on the
+/* Process benchmark. Run in build/. No shell, bbench or taskset on the
    measured path. All four commands write to the same kind of drained pipe. */
 #include "command.h"
 
@@ -112,7 +112,7 @@ static void report(void) {
             for (int pos = 0; pos < NTOOLS; pos++) {
                 int t = slot(r, pos), round, position;
                 char id[40], tool[24], end;
-                size_t n;
+                size_t n = 0;
                 require(fgets(line, sizeof line, stdin) &&
                         sscanf(line, "%39[^,],%d,%d,%23[^,],%" SCNu64 ",%" SCNu64 ",%zu%c",
                                id,&round,&position,tool,&wall[t][r],&cpu_us[t][r],&n,&end) == 8 &&

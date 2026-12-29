@@ -1,4 +1,4 @@
-/* Linux process timer shared by the benchmark and the tuner. */
+/* Fresh process timer shared by the benchmark and the tuner. */
 #ifndef CLEAN_COMMAND_H
 #define CLEAN_COMMAND_H
 #define _GNU_SOURCE
@@ -28,7 +28,9 @@ struct workload {
 #define SENSORS "independent/readings.ndjson"
 enum { CAP = 16 * 1024 * 1024 };
 static char reference[CAP], observed[CAP];
+#ifdef __linux__
 static cpu_set_t cpu;
+#endif
 
 static void require(int ok, const char *message) {
     if (!ok) { fprintf(stderr, "measure: %s\n", message); exit(1); }
@@ -78,6 +80,7 @@ static void sort_output_lines(char *p, size_t n) {
 
 struct observation { uint64_t wall_ns, cpu_us; size_t bytes; };
 static void set_cpu(void) {
+#ifdef __linux__
     const char *arg = getenv("PIN_CPU");
     if (!arg) arg = "2";
     char *end;
@@ -85,6 +88,7 @@ static void set_cpu(void) {
     require(arg != end && !*end && pin >= 0 && pin < CPU_SETSIZE, "PIN_CPU");
     CPU_ZERO(&cpu);
     CPU_SET(pin, &cpu);
+#endif
 }
 
 static struct observation execute(const struct workload *w, const char *binary,
@@ -100,7 +104,9 @@ static struct observation execute(const struct workload *w, const char *binary,
     require(child >= 0, "fork");
     if (!child) {
         close(fd[0]);
+#ifdef __linux__
         if (w->kind != TREE && sched_setaffinity(0, sizeof cpu, &cpu)) _exit(125);
+#endif
         if (dup2(fd[1], STDOUT_FILENO) < 0) _exit(126);
         close(fd[1]);
         execv(args[0], (char *const *)args);

@@ -2,7 +2,15 @@
 
 Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and filter tasks. They compile the pattern or query from the command line on each invocation. The default commands read their inputs directly. A separate opt-in cgrep mode builds a positional index for repeated searches. Neither mode stores query results. These are specialized command-line tools. Both accept a range of inputs within the profiles below.
 
-## A per-workload 2× target
+## Native Apple Silicon results
+
+The [Apple M4 comparison](lab/apple/README.md) includes all 20 direct
+process workloads, the 12 overlapping bbench tasks, the directory
+experiment and replay commands. Only one process workload reached 2×
+and none did in bbench. [The verified rewrite experiment](../../toolchain/Optimization.md)
+kept the existing NEON reduction. See [the counter proof](#checked-short-literals).
+
+## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
 
@@ -135,7 +143,9 @@ This builds the public verifier directly from C, runs the proposition substituti
 tests, checks both headers and tries each mutation with a fresh manifest. It
 runs independent line-splitting tests and ASan/UBSan for the incumbent and the
 integer-mask rewrite. The full project also checks the production headers
-before compiling from the same snapshot.
+before compiling from the same snapshot. After the root build, run
+`(cd examples/blood && sh short/stale.sh)` to verify that changing one
+shift invalidates the previous receipt even with the old file timestamp.
 
 [ShortSpec.lean](ShortSpec.lean) fixes a byte-by-byte LF and EOF scan.
 The two initialized, readable, immutable spans need no padding. The length

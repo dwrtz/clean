@@ -11,5 +11,6 @@ cp build/results/source/binaries.sha256 build/results/source/samples.jsonl "$out
 (cd "$out"; sha256sum host.txt samples.csv bbench/samples.jsonl bbench/binaries.sha256 >manifest.sha256)
 sh lab/threshold.sh "$out"
 ln -s "$(basename "$out")" "$out/current"
-mv -Tf "$out/current" build/plain
+if test "$(uname -s)" = Darwin; then mv -hf "$out/current" build/plain
+else mv -Tf "$out/current" build/plain; fi
 echo "Uncached receipts in build/plain"

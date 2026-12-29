@@ -18,7 +18,15 @@ if test "${1-}" = --build; then
     src=$(mktemp -d build/blood.XXXXXXXX)
     trap 'rm -rf "$src"' EXIT
     tar xzf "$archive" --strip-components=1 -C "$src"
-    export BLOOD_CPU=x86-64-v3
+    if test "$(uname -sm)" = "Darwin arm64"; then
+        # Use the toolchain's native Apple Silicon target.
+        unset BLOOD_CPU
+        cache=$(mktemp -d)
+        trap 'rm -rf "$src" "$cache"' EXIT
+        export BLOOD_CACHE_DIR="$cache"
+    else
+        export BLOOD_CPU=x86-64-v3
+    fi
     mkdir -p build/upstream
     for tool in bbench bgrep bjq; do
         (cd "$src"; "$compiler" build "$tool.main" --release -o "../upstream/$tool")

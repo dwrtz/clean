@@ -1,7 +1,15 @@
 #!/bin/sh
-# Linux x86-64. Fetch immutable artifacts into build/, never the system PATH.
+# The Linux x86-64 release comparison uses immutable downloaded artifacts.
 set -eu
 mkdir -p build/downloads build/bin build/lib
+if test "$(uname -sm)" = "Darwin arm64"; then
+    # Native source comparison only. Both reference hashes go in the receipt.
+    for ref in rg jq; do
+        path=$(command -v "$ref")
+        ln -sfn "$path" "build/bin/$ref"
+    done
+    exit 0
+fi
 cd build/downloads
 
 fetch() {

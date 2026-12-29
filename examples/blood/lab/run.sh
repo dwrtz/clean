@@ -33,11 +33,19 @@ if test -n "${COMPARE_BEFORE:-}"; then
 else
     cd build
 fi
+load() {
+    if test "$(uname -s)" = Darwin; then uptime | sed 's/.*load averages: //'
+    else cut -d' ' -f1-3 /proc/loadavg; fi
+}
 {
     uname -smr
-    grep -m1 'model name' /proc/cpuinfo
-    grep '^Cpus_allowed_list' /proc/self/status
-    echo "Single-threaded child CPU $PIN_CPU"
+    if test "$(uname -s)" = Darwin; then
+        echo 'Apple Silicon, no CPU affinity'
+    else
+        grep -m1 'model name' /proc/cpuinfo
+        grep '^Cpus_allowed_list' /proc/self/status
+        echo "Single-threaded child CPU $PIN_CPU"
+    fi
     if test "${1:-}" = --index-dir; then
         echo "Grep runs use unindexed before, --index after (trees also --watched), --cache Blood (directory cache)"
     fi
@@ -46,10 +54,10 @@ fi
         "./$tool" --version | head -n1
     done
     sha256sum before/cgrep before/cjq cgrep cjq upstream/bgrep upstream/bjq bin/rg bin/jq measure
-    echo "Initial load $(cut -d' ' -f1-3 /proc/loadavg)"
+    echo "Initial load $(load)"
 } >"$out"/host.txt.tmp
 ./measure "$@" > "$out"/samples.csv.tmp
-echo "Final load $(cut -d' ' -f1-3 /proc/loadavg)" >>"$out"/host.txt.tmp
+echo "Final load $(load)" >>"$out"/host.txt.tmp
 if test "$smoke" = 1; then exit 0; fi
 ./measure --report < "$out"/samples.csv.tmp
 mv "$out"/host.txt.tmp "$out"/host.txt

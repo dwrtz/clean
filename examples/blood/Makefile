@@ -21,8 +21,10 @@ verify: $(D)/verified
 build:
 	mkdir -p $@
 
-$(D)/verified: $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
-	sh verify.sh
+# Check content even for restored sources with old timestamps.
+.PHONY: force-snapshot
+$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
+	sh verify.sh --if-current $(filter-out force-snapshot,$^)
 
 ifneq ($(DARWIN),)
 # Build the same plan numbers, with native Apple Clang and no GCC profile data.
@@ -69,6 +71,12 @@ target-tools: check independent rivals build/measure
 
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
+
+.PHONY: replay-apple
+replay-apple: build/measure
+	sh lab/threshold.sh lab/apple/plain
+	cd lab/apple && sha256sum --quiet -c manifest.sha256
+	python3 lab/apple/report.py
 
 compare-indexed: target-tools
 	sh lab/index.sh
@@ -137,10 +145,16 @@ report:
 	sh report.sh results/source results/confirm results/release
 
 # Independent, paired end-to-end benchmark against the previous commit.
-baseline: verify
+baseline: verify $(if $(DARWIN),build/cjq)
+ifneq ($(DARWIN),)
+	python3 lab/apple/baseline.py
+	$(HOST_CC) $(CFLAGS) -I$(D) -I$(D)/source build/before/g3.c -pthread -o build/before/cgrep
+	cp build/cjq build/before/cjq
+else
 	sh lab/baseline.sh
 	$(HOST_CC) $(CFLAGS) -I$(D) build/before/cgrep.c -pthread -o build/before/cgrep
 	$(HOST_CC) $(CFLAGS) -I$(D) build/before/cjq.c -o build/before/cjq
+endif
 
 build/inputs: lab/inputs.c | build
 	$(HOST_CC) $(CFLAGS) $< -o $@

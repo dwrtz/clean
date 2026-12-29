@@ -4,19 +4,22 @@
 set -eu
 variant=$1
 index_root=
+tools=3
 dir=results/$variant
 case "$variant" in
     release) bin=bin ;;
     indexed) bin=upstream; index_root=${INDEX_JOB:?run lab/index.sh}; dir=$index_root/results/bbench ;;
     source|confirm) bin=upstream ;;
+    with-main) bin=upstream; tools=4 ;;
     *) exit 2 ;;
 esac
 sha256sum cgrep cjq "$bin/bgrep" "$bin/bjq" bin/rg bin/jq > "$dir/binaries.sha256"
 sha256sum "$3" | awk '{print $1"  bbench"}' >> "$dir/binaries.sha256"
+if test "$tools" = 4; then sha256sum before/cgrep before/cjq >> "$dir/binaries.sha256"; fi
 while read -r id output; do
-    bin/jq -ce --arg index_root "$index_root" --arg id "$id" --arg output "$output" '
+    bin/jq -ce --argjson tools "$tools" --arg index_root "$index_root" --arg id "$id" --arg output "$output" '
         .config.runs as $runs |
-        if (.parity_checked and .parity_ok and (.results|length)==3 and
+        if (.parity_checked and .parity_ok and (.results|length)==$tools and
             all(.results[]; .parity.matches_baseline and (.disqualified|not) and
                 (.samples|length)==$runs and all(.samples[]; .exit_code==0))) then
             {id:$id, output:$output, version, host, config, publication_tier, tier_reasons,
