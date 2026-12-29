@@ -1,7 +1,8 @@
 # Ordered holes in the reviewed translation unit, followed by its ABI inputs.
 source src/async_stream.inc
-context f4a4f16572cf3e3ab6198c8f0c2825b9a63f4c7a44230b69c773751855c2f830
+context 15d4a70c70664c5e0cc65584187bd89b0eaa64919ac88089eff684a6dc419788
 include src/cl48.c
+include src/bell.h
 include include/cl48.h
 include include/cl48_async.h
 include src/kernels.h

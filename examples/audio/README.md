@@ -6,6 +6,15 @@ Start with [the interactive drift and jitter explorer](results/async.html) and [
 
 ## Run it
 
+On Apple Silicon, run `make native-check` in this directory with Apple
+Clang, then `./build/dual_clock --quick`. The native tests use scalar FIR
+kernels. Non-spinning workers use [dispatch semaphores](src/bell.h).
+The lifetime test wraps direct calls in a test translation unit on Darwin
+and uses GNU ld interposition on Linux. The timer demo rechecks the
+monotonic deadline after each relative sleep on Darwin. The Lean checks
+cover the same transfers and stream arithmetic on both platforms. Thread
+scheduling, system wakeups and timer behavior remain host assumptions.
+
 Run these commands from `examples/audio/` on x86-64 Linux. GNU Make selects FTLC for the static library, programs and benchmarks. Use `make CC=gcc` to build everything with GCC. Both configurations require binutils, POSIX threads and libm.
 
 ```sh

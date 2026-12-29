@@ -1,10 +1,10 @@
-/* Link the production archive with GNU ld --wrap. This observes direct
-   references from the linked objects, excluding libc's private allocations. */
+/* Wrap direct calls using GNU ld, or at source level on Darwin. Private
+   allocations inside system libraries are outside this check. */
 #define _POSIX_C_SOURCE 200809L
 #include "cl48_async.h"
 #include <errno.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "bell.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -19,7 +19,7 @@ enum failure { NONE, ALLOCATION, SEMAPHORE, THREAD };
 enum phase { STARTUP, PROCESS, SHUTDOWN };
 typedef struct {
     pthread_t tid;
-    sem_t *sem;
+    cl48_bell *sem;
     int started, joined;
 } slot;
 
@@ -34,12 +34,24 @@ typedef struct {
 } ledger;
 static ledger audit;
 
+#ifdef __APPLE__
+#define __real_aligned_alloc aligned_alloc
+#define __real_free free
+#define __real_pthread_create pthread_create
+#define __real_pthread_join pthread_join
+#define __real_sem_destroy bell_destroy
+static int __real_sem_init(cl48_bell *sem, int shared, unsigned value) {
+    CHECK(!shared && !value);
+    return bell_init(sem);
+}
+#else
 void *__real_aligned_alloc(size_t, size_t);
 void __real_free(void *);
 int __real_sem_init(sem_t *, int, unsigned);
 int __real_sem_destroy(sem_t *);
 int __real_pthread_create(pthread_t *, const pthread_attr_t *, void *(*)(void *), void *);
 int __real_pthread_join(pthread_t, void **);
+#endif
 
 /* All aligned blocks must originate on the control thread at startup.
    Enforce this even on a late helper returning during shutdown. */
@@ -81,7 +93,7 @@ void __wrap_free(void *p) {
     __real_free(p);
 }
 
-int __wrap_sem_init(sem_t *sem, int shared, unsigned value) {
+int __wrap_sem_init(cl48_bell *sem, int shared, unsigned value) {
     CHECK(pthread_equal(owner,pthread_self()) && audit.initialized<HELPERS);
     if (inject(SEMAPHORE,audit.initialized)) { errno=ENOSPC; return -1; }
     CHECK(__real_sem_init(sem,shared,value)==0);
@@ -89,7 +101,7 @@ int __wrap_sem_init(sem_t *sem, int shared, unsigned value) {
     return 0;
 }
 
-int __wrap_sem_destroy(sem_t *sem) {
+int __wrap_sem_destroy(cl48_bell *sem) {
     CHECK(pthread_equal(owner,pthread_self()) && audit.phase==SHUTDOWN);
     unsigned i=0;
     while (i<audit.initialized && audit.worker[i].sem!=sem) ++i;
@@ -223,3 +235,17 @@ int main(void) {
     puts("Verified allocation-free streaming, worker lifetimes and 11 fixed + 13 async startup failures");
     return 0;
 }
+
+#ifdef __APPLE__
+#define malloc __wrap_malloc
+#define calloc __wrap_calloc
+#define realloc __wrap_realloc
+#define aligned_alloc __wrap_aligned_alloc
+#define posix_memalign __wrap_posix_memalign
+#define free __wrap_free
+#define bell_init(b) __wrap_sem_init(b,0,0)
+#define bell_destroy __wrap_sem_destroy
+#define pthread_create __wrap_pthread_create
+#define pthread_join __wrap_pthread_join
+#include "../src/cl48.c"
+#endif

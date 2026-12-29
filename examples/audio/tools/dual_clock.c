@@ -45,11 +45,26 @@ static uint64_t due(const demo *d, unsigned index, double rate) {
     return d->epoch+(uint64_t)llround((double)index*FRAMES*second/rate);
 }
 static int wait_until(demo *d, uint64_t ns) {
+#ifdef __APPLE__
+    /* nanosleep is relative. Recheck the original monotonic deadline
+       after each wakeup, including interruptions. */
+    for (;;) {
+        uint64_t t=now();
+        if (t>=ns) break;
+        uint64_t left=ns-t;
+        struct timespec delay={(time_t)(left/second),(long)(left%second)};
+        if (nanosleep(&delay,NULL) && errno!=EINTR) {
+            atomic_store(&d->failed,1);
+            break;
+        }
+    }
+#else
     struct timespec t={(time_t)(ns/second),(long)(ns%second)};
     int err;
     do err=clock_nanosleep(CLOCK_MONOTONIC,TIMER_ABSTIME,&t,NULL);
     while (err==EINTR);
     if (err) atomic_store(&d->failed,1);
+#endif
     return !atomic_load(&d->failed);
 }
 

@@ -2,7 +2,7 @@
 #include "cl48.h"
 #include <errno.h>
 #include <pthread.h>
-#include <semaphore.h>
+#include "bell.h"
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,7 +28,7 @@ typedef struct {
     kernel_fn kernel;
     union { pair_fn pair; async_fn variable; };
     pthread_t tid;
-    sem_t bell;
+    cl48_bell bell;
     float *input, *result;
     unsigned first, end, m;
     timeline clock;
@@ -83,7 +83,7 @@ static void *serve(void *arg) {
     enter_fp(w->flags);
     for (;;) {
         if (!(w->flags & CL48_SPIN)) {
-            while (sem_wait(&w->bell)!=0) if (errno!=EINTR) return NULL;
+            if (bell_wait(&w->bell)!=0) return NULL;
         }
         if (atomic_load_explicit(&w->stop,memory_order_acquire)) break;
         if (atomic_load_explicit(&w->state,memory_order_acquire)!=OFFERED) {
@@ -123,12 +123,12 @@ void cl48_destroy(cl48 *s) {
     for (unsigned k=0;k+1<s->threads;k++) {
         worker *w=s->workers+k;
         atomic_store_explicit(&w->stop,1,memory_order_release);
-        if (!(s->flags & CL48_SPIN)) sem_post(&w->bell);
+        if (!(s->flags & CL48_SPIN)) bell_post(&w->bell);
     }
     for (unsigned k=0;k+1<s->threads;k++) {
         worker *w=s->workers+k;
         pthread_join(w->tid,NULL);
-        if (!(s->flags & CL48_SPIN)) sem_destroy(&w->bell);
+        if (!(s->flags & CL48_SPIN)) bell_destroy(&w->bell);
     }
     free(s);
 }
@@ -199,9 +199,9 @@ static cl48 *create_stream(unsigned channels, unsigned threads, cl48_quality qua
         w->taps=taps;
         w->flags=flags;
         w->rank=k;
-        if (!(flags & CL48_SPIN) && sem_init(&w->bell,0,0)!=0) goto fail;
+        if (!(flags & CL48_SPIN) && bell_init(&w->bell)!=0) goto fail;
         if (pthread_create(&w->tid,NULL,serve,w)!=0) {
-            if (!(flags & CL48_SPIN)) sem_destroy(&w->bell);
+            if (!(flags & CL48_SPIN)) bell_destroy(&w->bell);
             goto fail;
         }
         ++s->threads;
@@ -252,7 +252,7 @@ static int offer(cl48 *s, worker *w, unsigned lo, unsigned hi, unsigned m, timel
     w->m=m;
     w->clock=clock;
     atomic_store_explicit(&w->state,OFFERED,memory_order_release);
-    if (!(s->flags & CL48_SPIN) && sem_post(&w->bell)!=0) {
+    if (!(s->flags & CL48_SPIN) && bell_post(&w->bell)!=0) {
         atomic_store_explicit(&w->state,IDLE,memory_order_relaxed);
         ++s->stats.busy;
         return 0;

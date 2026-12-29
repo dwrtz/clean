@@ -37,8 +37,14 @@ build/test: tests/test.c $(SRC) $(HDR) build/.compiler
 build/bench: bench/bench.c build/libcl48.a
 	$(CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(LDLIBS)
 WRAPS = malloc calloc realloc aligned_alloc posix_memalign free sem_init sem_destroy pthread_create pthread_join
+ifneq ($(wildcard /usr/bin/sw_vers),)
+# ld64 has no GNU --wrap. The test wraps direct calls at source level.
+build/lifetime: tests/lifetime.c $(SRC) $(HDR) build/.compiler
+	$(NATIVE_CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $< -o $@ $(LDLIBS)
+else
 build/lifetime: tests/lifetime.c $(NATIVE_OBJ)
 	$(NATIVE_CC) $(CPPFLAGS) $(BASE) $(CFLAGS) $^ -o $@ $(WRAPS:%=-Wl,--wrap=%) $(LDLIBS)
+endif
 lifetime: build/lifetime
 	./build/lifetime
 build/transfers-test: tests/transfers.c src/transfers.h include/cl48.h build/.compiler
