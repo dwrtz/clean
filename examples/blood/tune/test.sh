@@ -10,6 +10,11 @@ reject() {
         exit 1
     fi
 }
+# execv needs an executable path. The shell's true may be a builtin
+# and macOS has no /bin/true. Keep this control independent of PATH.
+empty=$tmp/empty
+printf '#!/bin/sh\nexit 0\n' >"$empty"
+chmod +x "$empty"
 file=tune/results/latest/cgrep.holdout.csv
 judge() { ./build/tune-loop judge cgrep holdout; }
 head -n 96 "$file" >"$tmp/partial"
@@ -20,8 +25,12 @@ sed '2s/,0,0,/,0,1,/' "$file" >"$tmp/order"
 reject judge <"$tmp/order"
 sed '2s/,0,0,[0-9]*,/,0,0,0,/' "$file" >"$tmp/zero"
 reject judge <"$tmp/zero"
-reject ./build/tune-loop profile cgrep holdout /bin/true
-reject ./build/tune-loop profile tree screen /bin/true
+for tool in cgrep queue; do
+    reject ./build/tune-loop profile "$tool" holdout "$empty"
+    grep -qx 'measure: action or argument count' "$tmp/err"
+done
+reject ./build/tune-loop profile tree screen "$empty"
+grep -qx 'measure: phase' "$tmp/err"
 reject ./build/tune-loop judge tree holdout <"$file"
 reject sh tune/build.sh cgrep 4-o3 "$tmp/invalid"
 
@@ -53,11 +62,10 @@ decision 13000 10000 53 8500 PROMOTE
 decision 13000 10000 53 8499 KEEP
 decision 13000 10000 52 8500 KEEP
 
-# /bin/true exits successfully but emits no answer. Verify that comparison,
-# not a missing input or the exit code, stopped the first warmup.
+# A successful process with empty output must fail on the first comparison.
 printf 'expected\n' >"$tmp/published-log.stdout"
-(cd build; reject ./tune-loop sample cgrep screen "$tmp" /bin/true /bin/true)
-grep -q 'wrong output' "$tmp/err"
+(cd build; reject ./tune-loop sample cgrep screen "$tmp" "$empty" "$empty")
+grep -q 'wrong output .*pair -2$' "$tmp/err"
 # Lower the wall threshold by one basis point without changing its proof.
 cp Policy.lean "$tmp"
 sed 's/10200/10199/' policy.c >"$tmp/policy.c"
