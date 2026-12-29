@@ -74,6 +74,7 @@ project-test: build/clean
 	sh toolchain/tests/bind.sh
 	sh toolchain/tests/project.sh
 	sh toolchain/tests/project-host.sh
+	sh toolchain/tests/oblige.sh
 	sh toolchain/tests/flow.sh
 
 proc-test: build/clean

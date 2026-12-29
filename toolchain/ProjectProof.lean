@@ -43,12 +43,12 @@ def Guard.render : Guard → String
   | .writable => "p.stream && !*p.digest"
 
 inductive Op
-  | manifest | pin | unit | start | audit | embedded | digest | goals
+  | manifest | pin | unit | start | audit | embedded | digest | goals | oblige
   | newline | append | flow | source | bind
   deriving DecidableEq
 
 def program : List Op :=
-  [.manifest,.pin,.unit,.start,.audit,.embedded,.digest,.goals,
+  [.manifest,.pin,.unit,.start,.audit,.embedded,.digest,.goals,.oblige,
    .newline,.append,.flow,.source,.bind]
 
 structure Rule where
@@ -66,6 +66,7 @@ def rule : Op → Rule
   | .embedded => ⟨.embedded,"audit-embedded",3,false⟩
   | .digest   => ⟨.writable,"digest",2,false⟩
   | .goals    => ⟨.writable,"require",3,true⟩
+  | .oblige   => ⟨.writable,"oblige",4,true⟩
   | .newline  => ⟨.writable,"newline",1,false⟩
   | .append   => ⟨.writable,"append",2,false⟩
   | .flow     => ⟨.writable,"flow",3,false⟩
@@ -84,6 +85,7 @@ def actualArgs : Op → UInt64 → Prop
   | .embedded => ProjectC.embeddedArgs
   | .digest   => ProjectC.digestArgs
   | .goals    => ProjectC.requireArgs
+  | .oblige => ProjectC.obligeArgs
   | .newline  => ProjectC.newlineArgs
   | .append   => ProjectC.appendArgs
   | .flow     => ProjectC.flowArgs
@@ -102,7 +104,7 @@ theorem arities : AritySafe := by
   refine ⟨by exact UInt64.le_iff_toNat_le,?_⟩
   cases op <;> simp [fits,rule,actualArgs,ProjectC.manifestArgs,ProjectC.pinArgs,
     ProjectC.unitArgs,ProjectC.moduleArgs,ProjectC.auditArgs,ProjectC.embeddedArgs,
-    ProjectC.digestArgs,ProjectC.requireArgs,ProjectC.newlineArgs,ProjectC.appendArgs,
+    ProjectC.digestArgs,ProjectC.requireArgs,ProjectC.obligeArgs,ProjectC.newlineArgs,ProjectC.appendArgs,
     ProjectC.flowArgs,ProjectC.sourceArgs,ProjectC.bindArgs,
     ← UInt64.toNat_inj,UInt64.le_iff_toNat_le,UInt64.toNat_ofNat] <;> omega
 
@@ -126,6 +128,7 @@ private def body : Op → String
   | .digest => r#"check_hash(args[1]);
             strcpy(p.digest,args[1]);"#
   | .goals => "for (size_t i=2;i<n;++i) require(&p.goals,args[1],args[i]);"
+  | .oblige => "oblige(&p,n,args);"
   | .newline => r#"if (fputc('\n',p.stream)==EOF) reject("project write failed");"#
   | .append => r#"project_input(args[1]);
             char *text=read_text(args[1]);
@@ -239,7 +242,7 @@ def dispatch (p : Phase) (x : Line) : Option Op :=
 
 def advance (p : Phase) : Op → Phase
   | .start => .writing false
-  | .goals => .writing true
+  | .goals | .oblige => .writing true
   | .digest => .sealed p.required
   | .newline | .append | .source | .flow | .bind => p
   | _ => .idle
@@ -264,6 +267,7 @@ inductive Step : Phase → Op → Phase → Prop
   | unit : p.opened = false → Step p .unit .idle
   | start : p.opened = false → Step p .start (.writing false)
   | goals : Step (.writing r) .goals (.writing true)
+  | oblige : Step (.writing r) .oblige (.writing true)
   | digest : Step (.writing r) .digest (.sealed r)
   | write : op ∈ [.newline,.append,.source,.flow,.bind] →
       Step (.writing r) op (.writing r)

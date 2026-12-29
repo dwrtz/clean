@@ -15,6 +15,8 @@ struct project {
     char *root;
     FILE *stream;
     struct audits goals;
+    /* Entries point into the original tokenized recipe until audit. */
+    struct { size_t n; char **terms; } exact[MAX_AUDITS];
     char name[MAX_NAME+1],source[LIMIT],digest[65];
 };
 
@@ -138,6 +140,39 @@ static void require(struct audits *goals,const char *prefix,const char *name) {
     expect(goals,full);
 }
 
+/* A challenge is a closed application of an owner-supplied predicate
+   to named inputs. Never elaborate a goal string in the proof module. */
+static void oblige(struct project *p,size_t n,char **args) {
+    for (size_t i=1;i<n;++i) check_name(args[i],1);
+    size_t index=p->goals.count;
+    expect(&p->goals,args[1]);
+    char **terms=malloc((n-2)*sizeof *terms);
+    if (!terms) reject("cannot allocate challenge");
+    memcpy(terms,args+2,(n-2)*sizeof *terms);
+    p->exact[index].terms=terms;
+    p->exact[index].n=n-2;
+}
+
+static void challenges(struct project *p,FILE *f) {
+    for (size_t i=0;i<p->goals.count;++i) {
+        char **terms=p->exact[i].terms;
+        if (!terms) continue;
+        fprintf(f,"  let some (.thmInfo info) := env.find? `%s | throwError \"missing proof\"\n"
+                  "  let mut expected := mkConst `%s\n",p->goals.names[i],terms[0]);
+        for (size_t j=0;j<p->exact[i].n;++j) {
+            fprintf(f,"  let some owner := env.getModuleIdxFor? `%s | throwError \"missing input %s\"\n"
+                      "  if env.header.moduleNames[owner.toNat]! == `%s then\n"
+                      "    throwError \"contract and inputs must precede the proof module\"\n",
+                      terms[j],terms[j],p->name);
+            if (j) fprintf(f,"  expected := mkApp expected (mkConst `%s)\n",terms[j]);
+        }
+        fprintf(f,"  unless info.levelParams.isEmpty && info.type == expected do\n"
+                  "    throwError \"wrong proposition for %s, expected {expected}\"\n",p->goals.names[i]);
+        free(terms);
+        p->exact[i].terms=NULL;
+    }
+}
+
 static void embedded(struct project *p,const char *prefix,const char *count) {
     char *s=read_text(p->source), *state;
     for (char *line=strtok_r(s,"\n",&state);line;line=strtok_r(NULL,"\n",&state)) {
@@ -182,6 +217,7 @@ static void audit(struct project *p,int legacy) {
               "      throwError \"missing module for {name}\"\n",f);
         fprintf(f,"    unless env.header.moduleNames[idx.toNat]! == `%s do\n"
                   "      throwError \"expected {name} in %s\"\n",p->name,p->name);
+        challenges(p,f);
         for (size_t i=0;i<p->goals.count;++i)
             fprintf(f,"#print axioms %s\n",p->goals.names[i]);
         close_out(f);
@@ -308,6 +344,8 @@ void verify_project(const char *project,const char *out) {
             strcpy(p.digest,args[1]);
         } else if (p.stream && !*p.digest && !strcmp(op,"require") && (n>=3)) {
             for (size_t i=2;i<n;++i) require(&p.goals,args[1],args[i]);
+        } else if (p.stream && !*p.digest && !strcmp(op,"oblige") && (n>=4)) {
+            oblige(&p,n,args);
         } else if (p.stream && !*p.digest && !strcmp(op,"newline") && (n==1)) {
             if (fputc('\n',p.stream)==EOF) reject("project write failed");
         } else if (p.stream && !*p.digest && !strcmp(op,"append") && (n==2)) {

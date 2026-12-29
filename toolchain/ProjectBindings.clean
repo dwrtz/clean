@@ -1,6 +1,6 @@
 # LP64, checked by the static assertion in verify_project.
 source project.c
-context fe9556b8398d9f70762e6e1bf6e4b6a6ab47e540f285297a05d915ff71976fa3
+context 1096ab1671369d50c371695a39cf374fb5951133e28b2f85da3b8abf14af0cf4
 namespace ProjectC
 
 guard full u64:n |if (*s=='#') break;\n            if (
@@ -15,6 +15,7 @@ guard embeddedArgs u64:n |!strcmp(op,"audit-embedded") && (
 add64 countEmbedded u64:checked |checked+=
 guard digestArgs u64:n |!strcmp(op,"digest") && (
 guard requireArgs u64:n |!strcmp(op,"require") && (
+guard obligeArgs u64:n |!strcmp(op,"oblige") && (
 guard newlineArgs u64:n |!strcmp(op,"newline") && (
 guard appendArgs u64:n |!strcmp(op,"append") && (
 guard flowArgs u64:n |!strcmp(op,"flow") && (
