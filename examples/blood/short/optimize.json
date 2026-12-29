@@ -1,0 +1,19 @@
+{
+  "recipe": "../short.clean",
+  "proofs": ["ShortProof.lean", "ShortAgent.lean"],
+  "inputs": ["../ShortSpec.lean", "../ShortSource.lean", "../ShortProof.lean",
+             "../ShortAgent.lean", "../Count.lean", "../short.h",
+             "../short_scalar.h", "../short_neon.h", "test.c"],
+  "targets": {
+    "apple-silicon": {
+      "system": "Darwin", "arch": "arm64", "flags": ["-mcpu=native"],
+      "header": "short_neon.h", "proposals": ["movemask_neon.h", "skip_neon.h"]
+    },
+    "avx2": {
+      "system": "Linux", "arch": "x86_64", "flags": ["-mavx2", "-mpopcnt"],
+      "header": "short.h", "proposals": ["movemask.h"]
+    }
+  },
+  "tasks": ["dense", "sparse", "tail"],
+  "screen": 4, "pairs": 12, "min_speedup": 1.02, "min_wins": 0.70
+}

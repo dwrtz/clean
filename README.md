@@ -97,3 +97,17 @@ The [short-literal project](examples/blood/short.clean) proves the scalar,
 AVX2 and native NEON C against one [reference](examples/blood/ShortSpec.lean).
 The mutation suite checks all source variants, then executes the native
 pair on the host. See [the proof boundary](examples/blood/README.md#checked-short-literals).
+
+## Agent proposals
+
+[Compare new C implementations](toolchain/Optimization.md) under a fixed
+contract, run the fresh holdout and replay the decision with Python 3.
+
+```sh
+python3 toolchain/optimize.py examples/blood/short/optimize.json --target apple-silicon --budget 120
+python3 toolchain/optimize.py examples/sqlite/length/optimize.json --target apple-silicon --budget 210
+make -C examples/sqlite -j2 demo
+```
+
+The [uncached Blood comparison](examples/blood/lab/apple/README.md) uses
+whole commands. It is separate from the proof and the kernel timings.

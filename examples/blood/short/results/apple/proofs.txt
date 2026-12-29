@@ -1,0 +1,28 @@
+incumbent
+113460 differential cases passed
+Checked 6 declarations in incumbent/proof/Count.lean
+Checked 7 declarations in incumbent/proof/Simd.lean
+Checked 1 declarations in incumbent/proof/ShortSpec.lean
+Checked 2 declarations in incumbent/proof/ShortSource.lean
+Checked 7 declarations in incumbent/proof/ShortProof.lean
+
+c1
+113460 differential cases passed
+Checked 6 declarations in c1/proof/Count.lean
+Checked 7 declarations in c1/proof/Simd.lean
+Checked 1 declarations in c1/proof/ShortSpec.lean
+Checked 2 declarations in c1/proof/ShortSource.lean
+Checked 7 declarations in c1/proof/ShortProof.lean
+
+c2
+113460 differential cases passed
+Checked 6 declarations in c2/proof/Count.lean
+Checked 7 declarations in c2/proof/Simd.lean
+Checked 1 declarations in c2/proof/ShortSpec.lean
+Checked 2 declarations in c2/proof/ShortSource.lean
+c2/proof/ShortProof.lean:316:52: error: unsupported SIMD syntax: header does not round-trip
+case v
+⊢ { isa := ISA.neon, reduce := Reduction.lanes, displacement := 0, hitShift := 32, lfShift := 32,
+        borrow := Carry.pending, final := Carry.pending }.vector =
+    shortNeon
+clean: $HOME/.elan/toolchains/leanprover--lean4---v4.24.0/bin/lean failed
