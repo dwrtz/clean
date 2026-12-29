@@ -21,12 +21,18 @@ Its separate [Blood tables](lab/apple/five/README.md) record 2/20
 and 0/12 at 2×. Use `make five-candidate` here to build that trial
 without replacing production.
 
-The [adaptive selector](adaptive/README.md) improved all three fresh
+The [first adaptive selector](adaptive/README.md) improved all three fresh
 CLI workloads and won 35/36 pairs. The kernel lost 2.05% on the tail
 workload, so the combined decision was **KEEP**. In the [new direct
 comparison](lab/apple/adaptive/README.md), the trial reached 2× against
 Blood on 2/20 process workloads and 1/12 bbench tasks. Run
 `make adaptive-candidate` to build the separate CLI.
+
+The Apple build now ships the [compact revision](compact/README.md).
+The tail workload improved by 1.376×. The complete CLI won 34/36
+fresh pairs and passed both promotion tests. See the [direct
+comparison](lab/apple/compact/README.md) for all original Blood tasks.
+Run `make replay-compact` to check those records and both votes.
 
 ## A per-workload 2× target on the archived Linux host
 
@@ -137,7 +143,7 @@ The fast path accepts up to 32 unique keys in a consistent order. Values can be 
 
 ## What CLean checks
 
-[verify.sh](verify.sh) binds the native wrappers and proof inputs to one SHA-256 manifest, runs the public verifier on [short.clean](short.clean) followed by [project.clean](project.clean) and compares all three scalar C sources with the captured inputs. GCC 14.2 compiled the captured wrappers with `-O3 -march=x86-64-v3` and the generated `Search/checked.c` and `Query/checked.c` included directly. The Linux defaults add a separate instrumented training build and compile with GCC profile feedback. Cgrep uses partial training so that functions absent from the single-file profile still get normal optimization. FTLC 0.4.28 and Lean 4.24.0 were used for verification.
+[verify.sh](verify.sh) binds the native wrappers and proof inputs to one SHA-256 manifest, runs the public verifier on [short.clean](short.clean) (extended by [compact.clean](compact.clean) on Apple Silicon) followed by [project.clean](project.clean) and compares all three scalar C sources with the captured inputs. GCC 14.2 compiled the captured wrappers with `-O3 -march=x86-64-v3` and the generated `Search/checked.c` and `Query/checked.c` included directly. The Linux defaults add a separate instrumented training build and compile with GCC profile feedback. Cgrep uses partial training so that functions absent from the single-file profile still get normal optimization. FTLC 0.4.28 and Lean 4.24.0 were used for verification.
 
 - [Search.lean](Search.lean) proves the generated unsigned predicates accept exactly decimal pairs 00–15 and triples 800–999. [Prefilter.lean](Prefilter.lean) proves the folded digit check preserves all valid suffixes, the suffix-first model selects exactly the specified lines in order, and legal full batches and tails stay within bounds.
 - [Query.lean](Query.lean) and [Projection.lean](Projection.lean) prove exact decimal accumulation on valid spans, agreement with the natural-number comparison, ordered projection for parsed records and bounds for guarded buffer appends with live source spans.
@@ -213,9 +219,14 @@ use [bytevec.h](bytevec.h). The Apple jq path uses its existing scalar
 fallback. Direct searches and strict mode are supported. The Linux
 inotify index and its test are excluded, and index commands return 2.
 
-The optional [five-byte contract](FiveSpec.lean) keeps the same byte
+The [five-byte contract](FiveSpec.lean) keeps the same byte
 reference and defines a separate domain for exactly five bytes.
 `make five-check` at the root exercises the new source obligations and
 mutation cases. The [trial build](five/stage.sh) applies a dispatch patch
 in a private directory and checks [five.clean](five.clean), which includes
-the original obligations. The normal build continues to use `short.clean`.
+the original obligations. The Apple build also checks the sampler,
+all filters and the new dense and short paths using [compact.clean](compact.clean).
+It captures [the promoted C](compact/first_reverse.h) as `adaptive.h`.
+The one-to-four byte recipe and both scalar references are unchanged.
+Run `make compact-check` from the repository root for the new proof,
+boundary and mutation tests.

@@ -283,6 +283,7 @@ static inline uint64_t block_mask(const struct piece *pat, const unsigned char *
 #include "short_scalar.h"
 #ifdef __aarch64__
 #include "short_neon.h"
+#include "router.h"
 #else
 #include "short.h"
 #endif
@@ -447,6 +448,12 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
         s->found += count_short(p, length, (const unsigned char *)probe->text, width);
         return;
     }
+#ifdef __aarch64__
+    if (s->count_only && !s->left.width && s->right.form == LITERAL && width == 5) {
+        s->found += count_adaptive(p, length, (const unsigned char *)probe->text);
+        return;
+    }
+#endif
     const struct filter f = select_filter(probe, p, left);
     /* Two independent masks hide load latency. Issue prefetches only
        while both addresses are themselves legal starts in the mapping. */

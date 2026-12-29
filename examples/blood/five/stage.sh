@@ -22,6 +22,10 @@ if test -n "${FIVE_RUN:-}"; then
     PYTHONPATH="$d/five" python3 -B -c \
         'import confirm, sys; confirm.selected(confirm.Path(sys.argv[1]), False)' "$FIVE_RUN"
 fi
+# Replay the original trial against its pre-promotion dispatch.
+if grep -q '#include "router.h"' "$d/cgrep.c"; then
+    patch -s -R -F 0 "$d/cgrep.c" <adaptive/dispatch.patch
+fi
 patch -s -F 0 "$d/cgrep.c" <five/dispatch.patch
 make -C "$d" HOST_CC=clang FIVE_TRIAL=1 build/cgrep
 echo "Trial CLI in $d/build/cgrep"

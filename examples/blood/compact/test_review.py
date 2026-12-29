@@ -1,0 +1,106 @@
+"""Cross-check the original workload, unchanged references and fresh data."""
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+from review import BLOOD, HERE, ROOT, workspace
+
+sys.path.insert(0, str(ROOT / "toolchain"))
+from check_promotion import check_snapshot
+from optimize import digest, decide
+
+ARCHIVE = HERE / "results/apple"
+PREVIOUS = BLOOD / "adaptive/results/apple"
+EARLIER = BLOOD / "five/results/apple"
+
+
+def load(folder, name="run.json"):
+    return json.loads((folder / name).read_text())
+
+
+def pilot(folder):
+    lines = (folder / "pilot.jsonl").read_text().splitlines()
+    return [json.loads(s) for s in lines[1:]]
+
+
+class Compact(unittest.TestCase):
+    def test_same_comparison(self):
+        old, new = load(PREVIOUS), load(ARCHIVE)
+        for key in ("driver", "target", "compiler", "flags"):
+            self.assertEqual(old[key], new[key])
+        for key in ("tasks", "screen", "pairs", "min_speedup", "min_wins"):
+            self.assertEqual(old["policy"][key], new["policy"][key])
+        for name, sha in old["attempts"]["incumbent"]["inputs"].items():
+            if name not in ("AdaptiveAgent.lean", "inputs.sha256", "run.clean"):
+                self.assertEqual(new["attempts"]["incumbent"]["inputs"][name], sha)
+        before, after = [load(d, "cli-freeze.json") for d in (PREVIOUS, ARCHIVE)]
+        for k in ("args", "tasks", "pairs", "recipe", "source", "builder", "previous",
+                  "protocol", "script", "stage", "rg"):
+            self.assertEqual(before[k], after[k])
+        self.assertEqual(before["binaries"]["before"], after["binaries"]["before"])
+
+    def test_winning_source(self):
+        run = load(ARCHIVE)
+        freeze = load(ARCHIVE, "cli-freeze.json")
+        self.assertEqual(decide(run)["decision"], "PROMOTE")
+        self.assertEqual(load(ARCHIVE, "cli.json")["result"]["decision"], "PROMOTE")
+        self.assertEqual(freeze["source"]["after"], digest(BLOOD / "cgrep.c"))
+        self.assertEqual(freeze["finalist"], run["result"]["challenger"])
+        self.assertEqual(run["attempts"][freeze["finalist"]]["inputs"]["adaptive.h"],
+                         digest(HERE / "first_reverse.h"))
+
+    def test_new_confirmation(self):
+        run = load(ARCHIVE)
+        dev = pilot(ARCHIVE)
+        for task in run["policy"]["tasks"]:
+            self.assertEqual(sum(r["task"] == task for r in dev), 11)
+        known = dev + pilot(PREVIOUS) + run["screen"]
+        new = load(ARCHIVE, "cli.json")["rows"]
+        for folder in (EARLIER, PREVIOUS):
+            earlier = load(folder)
+            known += earlier["screen"] + earlier["confirmation"]
+            old = load(folder, "cli.json")["rows"]
+            for key in ("seed", "sha256"):
+                self.assertTrue({r[key] for r in new}.isdisjoint(r[key] for r in old))
+        self.assertTrue({r["seed"] for r in run["confirmation"]}.isdisjoint(
+            r["seed"] for r in known))
+
+    def test_every_proof_snapshot(self):
+        run = load(ARCHIVE)
+        with tempfile.TemporaryDirectory() as tmp:
+            d = workspace(Path(tmp), False)
+            policy = d / "adaptive/optimize.json"
+            header = d / "adaptive/adaptive.h"
+            for c, source in zip(run["order"], [BLOOD / "adaptive/adaptive.h",
+                                                *(HERE / n for n in run["proposal_files"])]):
+                shutil.copyfile(source, header)
+                self.assertEqual(check_snapshot(policy, run, c), ("adaptive.h", digest(source)))
+            header.write_bytes(header.read_bytes().replace(b"n - i >= 5", b"n - i >= 4"))
+            with self.assertRaisesRegex(ValueError, "changed input: adaptive.h"):
+                check_snapshot(policy, run, c)
+
+
+def installed():
+    freeze = load(ARCHIVE, "cli-freeze.json")
+    src = BLOOD / "build/verified/source"
+    checks = {
+        src / "inputs.sha256": freeze["ledgers"]["after"],
+        src.parent / "verified": freeze["receipts"]["after"],
+        src / "adaptive.h": digest(HERE / "first_reverse.h"),
+        BLOOD / "build/cgrep": freeze["binaries"]["after"],
+    }
+    for path, expected in checks.items():
+        if digest(path) != expected:
+            raise ValueError("different build from the recorded M4 trial: " + str(path))
+    print("Matched the measured CLI, verified sources and receipt")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--installed"]:
+        installed()
+    else:
+        unittest.main()

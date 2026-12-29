@@ -90,6 +90,7 @@ make
 make short-check
 make five-check
 make adaptive-check
+make compact-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -101,14 +102,20 @@ The mutation suite checks all source variants and runs the native kernels
 with and without sanitizers. See [the proof boundary](examples/blood/README.md#checked-short-literals).
 The [separate five-byte trial](examples/blood/five/README.md) checks
 reordered comparisons and selective early exits on NEON. Build the trial
-CLI with `make -C examples/blood five-candidate`. The default CLI retains
-its previous five-byte path after a regression on sparse logs.
+CLI with `make -C examples/blood five-candidate`. A sparse-log regression
+kept that version out of production.
 
 The [adaptive follow-up](examples/blood/adaptive/README.md) proves every
 dispatch choice and the bounds of the NEON prefix sample. Its CLI won
 35/36 fresh pairs, but a short-input regression kept it out of production.
 Use `make -C examples/blood adaptive-candidate` to build the isolated
 trial or `make -C examples/blood replay-adaptive` to replay both votes.
+
+The Apple CLI now uses the [compact five-byte scanner](examples/blood/compact/README.md)
+for single-literal counts. It stops at the last legal start, including
+when the final line has no LF. It won 16/16 short-input pairs and 94/96
+kernel pairs. The full CLI improved by 1.417× on fresh five-byte logs.
+Run `make -C examples/blood replay-compact` to rescore both votes.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
@@ -130,6 +137,6 @@ python3 toolchain/optimize.py examples/sqlite/length/optimize.json --target appl
 make -C examples/sqlite -j2 demo
 ```
 
-The uncached Blood comparisons for the [production build](examples/blood/lab/apple/fused/README.md)
+The uncached Blood comparisons for the [production build](examples/blood/lab/apple/compact/README.md)
 and [five-byte trial](examples/blood/lab/apple/five/README.md) use whole
 commands. Run `make -C examples/blood replay-apple` to check the records.

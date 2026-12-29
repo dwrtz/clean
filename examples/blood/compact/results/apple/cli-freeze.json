@@ -1,0 +1,42 @@
+{
+  "args": [
+    "--strict-fast",
+    "-j1",
+    "-c",
+    "ERROR"
+  ],
+  "binaries": {
+    "after": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e",
+    "before": "7c623e9d978896bd54e5e2bf45b3d027fa874eb3e9b0edccea64b6849ca4d7a3"
+  },
+  "builder": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "finalist": "c3",
+  "host": "macOS-26.5.2-arm64-arm-64bit",
+  "kernel": "a7ee9b8e291e150cee91fb8c29f4765d92dbba764e9019f5f2de9bd27b1b360e",
+  "kernel_vote": "PROMOTE",
+  "ledgers": {
+    "after": "7ccd4d9a31cd02e3e0d2dbc9eec3386496fafc37ac8e6f97b7d2594c6060d3bc",
+    "before": "a447fdc87224de4c3d02b47dfe2aae2e79611b8ec829d8aa448f0b46f8a86d11"
+  },
+  "pairs": 12,
+  "previous": "7f595fd350d33bfb000e321af3437673d93af9cf",
+  "protocol": "eea0fd60e1730ea5e5d7d09eebcaf6658ea3bb9a9d55785cb9182e65a272ad71",
+  "receipts": {
+    "after": "d26d51c70dc7439fee4642324df1354aa9633629c47bb101292bdd70ba1a9b85",
+    "before": "26c469ec99ca5d47a90821f9ee005b866f5b10ca73ed735b634fd43098f6a791"
+  },
+  "recipe": "3-o3",
+  "rg": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+  "script": "9f1958bd946ee3efcc53b83f6fcfc84111b3d8e51375b1275be066f12ad02140",
+  "source": {
+    "after": "04ff5ae4be8ca1152527ec58a700b53366ef076357fcfdca997f0eef6645f5f0",
+    "before": "5365175e0cb264def48a057b20bc4c7e168b5cd56ebcf028461d7aeda98ed267"
+  },
+  "stage": "441d25edd61c7debf2efe985d8fca8b5621246e0a798808d2a4cea3f1cae669a",
+  "tasks": [
+    "sparse",
+    "frequent",
+    "collisions"
+  ]
+}

@@ -120,7 +120,7 @@ and [logs with paths shortened](results/apple/proofs.txt).
 **KEEP the previous CLI.** The [trial dispatch](dispatch.patch) against
 `d42712b` won 29/36 pairs with a 1.231× aggregate improvement. Sparse
 files took 5.9% longer by median. The per-workload rule vetoed the change.
-Production still uses the general visitor for five bytes. The separate
+Production at that time kept the general visitor for five bytes. The [compact revision](../compact/README.md) later passed both gates. The separate
 trial runs `count_five` in the real cgrep CLI for single literal counts.
 
 | Fresh files, ms | Production | Trial | Speedup | Trial wins |

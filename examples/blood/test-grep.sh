@@ -95,6 +95,21 @@ for size in 63 64 65 66 67 128 129 130 131 132 4223 4224 4225; do
     check -j1 -c 0000 "$t/dense"
 done
 
+# Exercise the production five-byte selection boundary and every possible
+# number of legal scalar starts after the first two SIMD blocks.
+for size in 512 513 514; do
+    for word in EQQQR ERROR .....; do
+        printf '%s%s%s%*sERROR' "$word" "$word" "$word" "$((size-20))" '' >"$t/routes"
+        check -j1 -F -c ERROR "$t/routes"
+    done
+done
+n=0
+while test "$n" -lt 64; do
+    printf '%63sERROR%*s\nERROR' '' "$((58+n))" '' >"$t/tail"
+    check -j1 -c ERROR "$t/tail"
+    n=$((n+1))
+done
+
 # File sizes spanning the first legal vector load and the page boundary.
 for size in 0 1 5 6 63 64 65 68 69 70 71 127 128 129 4095 4096 4097; do
     printf '%*s' "$size" '' >"$t/edge"

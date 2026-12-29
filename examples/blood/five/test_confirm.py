@@ -20,10 +20,13 @@ class ArchivedTrial(unittest.TestCase):
         for index, header in enumerate(run["proposal_files"], 1):
             proposal = run["attempts"][f"c{index}"]
             self.assertEqual(digest(HERE / header), proposal["snapshot"]["five_neon.h"])
-        self.assertEqual(digest(BLOOD / "cgrep.c"), frozen["source"]["before"])
         with tempfile.TemporaryDirectory() as work:
             trial = Path(work) / "cgrep.c"
             shutil.copyfile(BLOOD / "cgrep.c", trial)
+            # Recover the exact historical control before applying this trial.
+            subprocess.run(["patch", "-s", "-R", "-F", "0", trial], check=True,
+                           input=(BLOOD / "adaptive/dispatch.patch").read_bytes())
+            self.assertEqual(digest(trial), frozen["source"]["before"])
             subprocess.run(["patch", "-s", "-F", "0", trial], check=True,
                            input=(HERE / "dispatch.patch").read_bytes())
             self.assertEqual(digest(trial), frozen["source"]["after"])

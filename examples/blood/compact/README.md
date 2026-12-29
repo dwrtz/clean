@@ -58,3 +58,123 @@ a source proof. The restricted C and intrinsic semantics, little-endian
 AArch64 ABI, preprocessor and include environment, compiler, linker,
 input storage and CLI choice of the permitted domain remain trusted.
 Linked instructions are outside the theorem. Lean runs at build time.
+
+## M4 kernel results
+
+Apple M4, macOS 26.5.2 arm64, Apple Clang 21.0.0, Lean 4.24.0.
+Before screening the last two CPU samples were 91.93% and 90.53%
+idle. No affinity was imposed. The unchanged driver compiled at
+`-O3 -fno-lto -mcpu=native` and timed repeated calls per batch.
+The [development pilot](results/apple/pilot.jsonl) used eleven
+shuffled rounds per task. Its first row identifies the source
+digests. The version skipping comparisons on pending lines had
+large outliers on short inputs and was excluded before screening.
+The direct control, previous selector and development versions are
+diagnostic only. No pilot timings enter either confirmation.
+
+| [Screen](results/apple/run.json) | Probe order | Scalar precheck | Sum of medians, µs | Proof s |
+| --- | --- | --- | ---: | ---: |
+| [Control](../adaptive/adaptive.h) | 0–4 | Original tail | 3897 | 17.86 |
+| [c1](first.h) | 0–4 | Yes | 2537 | 19.40 |
+| [c2](all.h) | 0–4 | No | 2567 | 19.47 |
+| [c3](first_reverse.h) | 0, 4, 3, 2, 1 | Yes | 2531 | 19.59 |
+| [c4](all_reverse.h) | 0, 4, 3, 2, 1 | No | 2581 | 19.51 |
+
+All five passed the differential tests and verified. The screen gap
+`T_fastest_verified / T_fastest_test_passing - 1` was **0%**.
+[Verification](results/apple/proofs.txt) consumed 95.83 s of 103.35 s.
+The narrow lead over c1 determined selection under the rule. It
+does not establish that reverse order alone is faster.
+
+| Held-out batch | Control µs | [Frozen c3](results/apple/freeze.json) µs | Speedup | Wins |
+| --- | ---: | ---: | ---: | ---: |
+| Sparse | 586.5 | 129 | 4.547× | 16/16 |
+| Dense | 583.5 | 508.5 | 1.147× | 16/16 |
+| Endpoint collisions | 586.5 | 354.5 | 1.654× | 15/16 |
+| Tail, 132–163 bytes | 809.5 | 588.5 | 1.376× | 16/16 |
+| Sparse then dense | 588.5 | 389 | 1.513× | 16/16 |
+| Moderately frequent | 586 | 523 | 1.120× | 15/16 |
+
+The kernel vote was **PROMOTE** at 1.501× and 94/96 paired wins.
+The tail comparison uses the concurrently timed control, with new
+inputs. The earlier 2.05% loss remains in its original report.
+
+## Whole-command confirmation and promotion
+
+**PROMOTE c3.** The CLI won 34/36 pairs at **1.417×**, with all
+three medians improved. The [binary freeze](results/apple/cli-freeze.json)
+records the plan-3 Clang builds, ledgers, scripts, rg and verifier
+receipts. The [raw pairs](results/apple/cli.json) include ordering,
+output parity, input digests, seeds and process times. Before rebuilding
+the control for this comparison the host measured 91.11% and 91.55%
+idle. This is a single M4 result. The file cache may be warm.
+
+| Fresh logs | Production before, ms | Winner, ms | Speedup | Wins |
+| --- | ---: | ---: | ---: | ---: |
+| Sparse | 6.587 | 4.480 | 1.470× | 12/12 |
+| Frequent | 10.136 | 7.425 | 1.365× | 12/12 |
+| Endpoint collisions | 7.201 | 4.981 | 1.446× | 10/12 |
+
+The normal Apple build captures [first_reverse.h](first_reverse.h) as
+`adaptive.h` and verifies [compact.clean](../compact.clean) before
+compiling the CLI from that snapshot. The dispatch applies only to
+count-only, single five-byte literals on AArch64. The one-to-four
+byte path is unchanged. The [Blood comparison](../lab/apple/compact/README.md)
+scores the original tasks separately from this decision.
+
+## Reproduce
+
+From a fresh checkout on Apple Silicon with the [Apple prerequisites](../../../README.md#apple-silicon),
+Python 3.9+ and patch, run these commands at the repository root.
+
+```sh
+export LEAN="$(elan which lean)"
+make
+make compact-check
+make -C examples/blood HOST_CC=clang check sanitize
+make -C examples/blood replay-compact
+```
+
+The proof suite regenerates manifests for seven rejections and five
+positive builds. It checks the precise diagnostics and absence of any
+success receipt. Each positive runs 53,326 cases against the independent
+line oracle with and without sanitizers. The four challengers also run
+128 one-hot and one-clear masks and 28,422 boundary cases each.
+`(cd examples/blood && sh short/stale.sh)` edits both installed counters
+in a private checkout with preserved timestamps.
+
+Replay checks the archive, reconstructs all five optimizer snapshots,
+regenerates the file hashes and counts, checks seed independence, and
+rescores both votes and the Blood data. It does not retime the workloads.
+On the recorded Apple toolchain, `make -C examples/blood HOST_CC=clang reproduce-compact`
+also checks the verified source ledger, receipt and executable against
+the measured winner. Other toolchains can produce different binaries.
+
+### Run another comparison
+
+The [review helper](review.py) stages the original control in a temporary
+directory, reverses the exact dispatch patch and checks the resulting
+source hash. This lets the same immutable selector and CLI measurement
+scripts replay both experiments after promotion. For new measurements
+use a checkout containing `7f595fd` in history and a quiet Apple host.
+Keep the same CLean build through confirmation.
+
+```sh
+set -eu
+export LEAN="$(elan which lean)" HOST_CC=clang
+make
+log=$(mktemp)
+python3 toolchain/optimize.py examples/blood/compact/optimize.json \
+    --target apple-silicon --budget 300 >"$log"
+run=$(head -1 "$log")
+python3 toolchain/optimize.py --replay "$run"
+make -C examples/blood COMPACT_RUN="$run" compact-candidate >"$log"
+cli=$(sed -n 's/^Trial CLI in //p' "$log")
+test -x "$cli"
+python3 examples/blood/compact/review.py confirm --kernel "$run" --cli "$cli"
+```
+
+The local run retains binaries, raw logs and all captured inputs. The
+checked-in archive retains hashes, test and proof logs with local paths
+shortened, and all observations. Further experiments leave the installed
+sources in place.

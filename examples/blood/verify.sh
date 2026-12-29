@@ -4,6 +4,7 @@ set -eu
 matches_source() {
     for path do
         case "$path" in
+            compact/*.h) cmp -s "$path" build/verified/source/adaptive.h || return 1 ;;
             *.lean|*.c|*.h) cmp -s "$path" "build/verified/source/${path##*/}" || return 1 ;;
         esac
     done
@@ -29,25 +30,18 @@ for path do
             five.clean | cmp - short.clean
         cp ../../toolchain/simd/Probes.lean five_neon.h "$dir/"
         counter=five.clean
-    elif test "$path" = adaptive.clean; then
+    elif test "$path" = adaptive.clean || test "$path" = compact.clean; then
         test "$counter" = five.clean
-        sed -e '/^pin .* AdaptiveSource\.lean$/d' \
-            -e '/^module AdaptiveSource\.lean$/,/^module ShortProof\.lean$/{ /^module ShortProof\.lean$/!d; }' \
-            -e '/^append Adaptive/d' -e '/^oblige CLean\.Adaptive\./d' \
-            adaptive.clean | cmp - five.clean
-        cp five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h "$dir/"
-        counter=adaptive.clean
-    elif test "$path" = compact.clean; then
-        test "$counter" = five.clean
-        # Strip only the added sampler and compact scan. The existing
-        # short and five-byte obligations must still be present verbatim.
+        # Preserve the original short and five-byte obligations verbatim.
         sed -e '/^pin .* AdaptiveSource\.lean$/d' -e '/^pin .* CompactSource\.lean$/d' \
             -e '/^module AdaptiveSource\.lean$/,/^module ShortProof\.lean$/{ /^module ShortProof\.lean$/!d; }' \
             -e '/^append Adaptive/d' -e '/^append Compact/d' \
-            -e '/^require CLean\.Compact /d' -e '/^oblige CLean\.Compact\./d' \
-            compact.clean | cmp - five.clean
-        cp five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h "$dir/"
-        counter=compact.clean
+            -e '/^oblige CLean\.Adaptive\./d' -e '/^require CLean\.Compact /d' \
+            -e '/^oblige CLean\.Compact\./d' "$path" | cmp - five.clean
+        cp five/first.h five/pair.h five/endpoints.h adaptive/router.h "$dir/"
+        counter=$path
+    elif test "$path" = adaptive/adaptive.h || test "$path" = compact/first_reverse.h; then
+        cp "$path" "$dir/adaptive.h"
     fi
 done
 cp *.lean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean short.h short_neon.h bytevec.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"

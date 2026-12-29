@@ -48,14 +48,17 @@ def workspace(root, previous):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("build", "confirm", "replay"))
+    parser.add_argument("action", choices=("build", "confirm", "replay", "blood"))
     parser.add_argument("--previous", action="store_true", help="use the original adaptive project")
     parser.add_argument("--kernel", type=Path, help="optimizer directory")
     parser.add_argument("--cli", type=Path, help="verified trial executable")
     args = parser.parse_args()
     if args.action == "confirm" and not (args.kernel and args.cli):
         parser.error("confirmation requires --kernel and --cli")
-    if (args.action != "confirm" and args.cli) or (args.action == "replay" and args.kernel):
+    if args.action == "blood" and not args.cli:
+        parser.error("Blood comparison requires --cli")
+    if (args.action not in ("blood", "confirm") and args.cli) or (
+            args.action not in ("build", "confirm") and args.kernel):
         parser.error("unexpected evidence path")
     env = dict(os.environ, CLEAN=str(Path(os.environ.get("CLEAN", ROOT / "build/clean")).resolve()),
                COMPACT_TRIAL="0" if args.previous else "1", HOST_CC="clang")
@@ -70,10 +73,14 @@ def main():
         if args.action == "build":
             extra = ["--kernel", args.kernel.resolve()] if args.kernel else []
             run(python, "adaptive/stage.py", *extra)
-        elif args.action == "confirm":
+        elif args.action in ("confirm", "blood"):
             run("make", "PRIOR_CLI=1", "build/cgrep")
-            run(python, "adaptive/process.py", "--kernel", args.kernel.resolve(),
-                "--cli", args.cli.resolve())
+            if args.action == "blood":
+                subprocess.run(["sh", "adaptive/blood.sh", args.cli.resolve(), d / "build/cgrep"],
+                               cwd=BLOOD, check=True, env=env)
+            else:
+                run(python, "adaptive/process.py", "--kernel", args.kernel.resolve(),
+                    "--cli", args.cli.resolve())
         else:
             if args.previous:
                 run(python, "adaptive/test_process.py")

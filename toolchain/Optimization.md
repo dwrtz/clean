@@ -145,6 +145,13 @@ The optimizer compares the chosen selector with the direct kernel.
 A separate [CLI runner](../examples/blood/adaptive/process.py) compares
 the same finalist with production. Either stage can veto shipping.
 
+The [promoted revision](../examples/blood/compact/README.md) keeps both
+votes and the previous input domain. It adds one 64-bit NEON reduction
+and a scalar loop over legal starts. On the M4 the new implementation
+won 94/96 kernel pairs and 34/36 process pairs. The [source proof](../examples/blood/CompactProof.lean)
+shows why any remaining LF bytes have no effect on the result.
+Use `make compact-check` for the new proof and mutation suite.
+
 ## Fused NEON scan
 
 **PROMOTE.** The [new cgrep kernel](../examples/blood/short_neon.h) won

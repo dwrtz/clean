@@ -5,13 +5,15 @@ import sys
 from pathlib import Path
 from statistics import median
 
-if sys.argv[1:] not in ([], ["--fused"], ["--five"], ["--adaptive"]):
-    raise SystemExit("usage: report.py [--fused | --five | --adaptive]")
+if sys.argv[1:] not in ([], ["--fused"], ["--five"], ["--adaptive"], ["--compact"], ["--compact-initial"]):
+    raise SystemExit("usage: report.py [--fused | --five | --adaptive | --compact | --compact-initial]")
 archive = Path(__file__).resolve().parent
-root = archive / sys.argv[1][2:] if sys.argv[1:] else archive
-adaptive = sys.argv[1:] == ["--adaptive"]
-prior = "Production" if adaptive else "Main port"
-label = "Trial" if adaptive or sys.argv[1:] == ["--five"] else "Verified"
+name = sys.argv[1][2:] if sys.argv[1:] else ""
+compact = name in ("compact", "compact-initial")
+root = archive / ("compact/initial" if name == "compact-initial" else name)
+adaptive = name == "adaptive" or compact
+prior = "Previous" if compact else "Production" if adaptive else "Main port"
+label = "Winner" if compact else "Trial" if adaptive or name == "five" else "Verified"
 
 
 def read(name):
@@ -44,7 +46,7 @@ expected += [line for line in host if "  before/" in line]
 require(expected == (root / "with-main/binaries.sha256").read_text().splitlines(),
         "bbench control used different binaries")
 
-control_name = "production" if adaptive else "main"
+control_name = prior.lower() if adaptive else "main"
 print(f"\n| bbench task | Sink | {label} ms | Blood ms | Blood / {label.lower()} |"
       f" Control {control_name} ms | Control {label.lower()} ms | Control Blood ms |")
 print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
@@ -93,7 +95,7 @@ def reads():
 
 
 if adaptive:
-    freeze = archive.parents[1] / "adaptive/results/apple/cli-freeze.json"
+    freeze = archive.parents[1] / ("compact" if compact else "adaptive") / "results/apple/cli-freeze.json"
     trial = json.loads(freeze.read_text())["binaries"]
     installed = binaries(host)
     require(installed["cgrep"] == trial["after"] and installed["before/cgrep"] == trial["before"]

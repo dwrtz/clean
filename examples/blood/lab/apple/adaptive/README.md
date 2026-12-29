@@ -97,5 +97,5 @@ log=$(mktemp)
 make adaptive-candidate >"$log"
 cli=$(sed -n 's/^Trial CLI in //p' "$log")
 test -x "$cli"
-sh adaptive/blood.sh "$cli"
+python3 compact/review.py blood --previous --cli "$cli"
 ```

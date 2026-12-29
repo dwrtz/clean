@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 from process import PAIRS, TASKS, TOOLS, policy, report, result
@@ -23,6 +24,21 @@ def pairs():
 
 
 class Votes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Standalone test runs may start from the promoted checkout.
+        from stage import BLOOD
+        if b'#include "router.h"' in (BLOOD / "cgrep.c").read_bytes():
+            sys.path.insert(0, str(BLOOD / "compact"))
+            from review import workspace
+            temp = tempfile.TemporaryDirectory()
+            cls.addClassCleanup(temp.cleanup)
+            previous = workspace(Path(temp.name), True)
+            for module in ("stage", "process"):
+                switch = patch(module + ".BLOOD", previous)
+                switch.start()
+                cls.addClassCleanup(switch.stop)
+
     def test_both_votes_required(self):
         self.assertEqual(result(pairs(), "PROMOTE")["decision"], "PROMOTE")
         self.assertEqual(result(pairs(), "KEEP")["decision"], "KEEP")

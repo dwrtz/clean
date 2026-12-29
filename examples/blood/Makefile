@@ -12,12 +12,17 @@ CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall
 D := build/verified
 NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
 SIMD := short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean
-ifneq ($(filter 1,$(FIVE_TRIAL) $(ADAPTIVE_TRIAL)),)
-SIMD += five.clean ../../toolchain/simd/Probes.lean five_neon.h
-endif
+FIVE_INPUTS := five.clean ../../toolchain/simd/Probes.lean five_neon.h
+FILTERS := five/first.h five/pair.h five/endpoints.h adaptive/router.h
 ifeq ($(ADAPTIVE_TRIAL),1)
-SIMD += $(if $(filter 1,$(COMPACT_TRIAL)),compact,adaptive).clean
-SIMD += five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h
+SIMD += $(FIVE_INPUTS) $(if $(filter 1,$(COMPACT_TRIAL)),compact,adaptive).clean $(FILTERS) adaptive/adaptive.h
+else ifeq ($(FIVE_TRIAL),1)
+SIMD += $(FIVE_INPUTS)
+else ifneq ($(DARWIN),)
+ifneq ($(PRIOR_CLI),1)
+# The measured Apple winner. verify.sh captures this header as adaptive.h.
+SIMD += $(FIVE_INPUTS) compact.clean $(FILTERS) compact/first_reverse.h
+endif
 endif
 TOOLS := build/cgrep build/cjq
 
@@ -80,25 +85,41 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple replay-adaptive five-candidate adaptive-candidate compact-candidate
+.PHONY: replay-apple replay-adaptive replay-compact reproduce-compact five-candidate adaptive-candidate compact-candidate
 five-candidate: $(CLEAN)
 	sh five/stage.sh
 
 compact-candidate: $(CLEAN) | build
 	python3 compact/review.py build $(if $(COMPACT_RUN),--kernel "$(COMPACT_RUN)")
 
-adaptive-candidate: $(CLEAN)
-	python3 adaptive/stage.py $(if $(ADAPTIVE_RUN),--kernel "$(ADAPTIVE_RUN)")
+adaptive-candidate: $(CLEAN) | build
+	python3 compact/review.py build --previous $(if $(ADAPTIVE_RUN),--kernel "$(ADAPTIVE_RUN)")
 
 replay-adaptive: build/measure
 	cd adaptive/results/apple && sha256sum --quiet --strict -c manifest.sha256
-	python3 adaptive/test_process.py
-	python3 adaptive/process.py --report adaptive/results/apple
+	python3 compact/review.py replay --previous
 	cd lab/apple/adaptive && sha256sum --quiet --strict -c manifest.sha256
 	sh lab/threshold.sh lab/apple/adaptive/plain
 	python3 lab/apple/report.py --adaptive
 
-replay-apple: build/measure replay-adaptive
+# Exact reproduction additionally requires the archived Apple toolchain.
+reproduce-compact: build/cgrep replay-compact
+	python3 compact/test_review.py --installed
+
+replay-compact: build/measure
+	cd compact/results/apple && sha256sum --quiet --strict -c manifest.sha256
+	python3 compact/test_review.py
+	python3 compact/review.py replay
+	@echo "First Blood run (wrapper error after recording)"
+	cd lab/apple/compact/initial && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/compact/initial/plain
+	python3 lab/apple/report.py --compact-initial
+	@echo "Completed Blood rerun"
+	cd lab/apple/compact && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/compact/plain
+	python3 lab/apple/report.py --compact
+
+replay-apple: build/measure replay-adaptive replay-compact
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

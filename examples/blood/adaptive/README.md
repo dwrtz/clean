@@ -6,7 +6,7 @@ The engineer's [five-byte domain](../FiveSpec.lean), byte reference,
 line semantics and storage assumptions are unchanged. The starting Apple
 build is `7f595fd`. It calls the general candidate visitor for five bytes.
 The previous [unfiltered scan](../five_neon.h) is a separately verified
-kernel control. No five-byte trial has shipped on this branch.
+kernel control. This is the original KEEP experiment. The [subsequent compact scanner](../compact/README.md) shipped after both votes passed.
 
 * Use the [project policy](optimize.json) and the same optimizer on
   Apple Silicon. Screen four C selectors and the direct control on
@@ -196,7 +196,7 @@ python3 toolchain/optimize.py --replay "$run"
 make -C examples/blood ADAPTIVE_RUN="$run" adaptive-candidate >"$log"
 cli=$(sed -n 's/^Trial CLI in //p' "$log")
 test -x "$cli"
-python3 examples/blood/adaptive/process.py --kernel "$run" --cli "$cli"
+python3 examples/blood/compact/review.py confirm --previous --kernel "$run" --cli "$cli"
 ```
 
 The [stage](stage.py) only accepts the optimizer's frozen, verified
