@@ -141,11 +141,30 @@ static const struct workload trees[NCASE] = {
     {"tiny-common", TREE, {"-c", "gamma ", "corpus/tree"}}
 };
 
+/* The worker experiment runs in a private directory. Only screening
+   sees the compiler corpus. Each confirmation topology gets a new
+   tree generated after the binary pair has been frozen. */
+static const struct workload queues[2][NCASE] = {
+    {
+        {"public", TREE, {"-n", "pub fn", "compiler"}},
+        {"rare", TREE, {"-n", "VM_MAX_BYTES", "compiler"}},
+        {"flat", TREE, {"-n", "pub fn", "flat"}},
+        {"skew", TREE, {"-n", "pub fn", "skew"}}
+    },
+    {
+        {"wide", TREE, {"-n", "pub fn", "wide"}},
+        {"nested", TREE, {"-n", "VM_MAX_BYTES", "nested"}},
+        {"flat", TREE, {"-n", "Lineage", "flat"}},
+        {"skew", TREE, {"-n", "pub struct ", "skew"}}
+    }
+};
+
 int main(int argc, char **argv) {
     require(argc >= 4, "expected action, tool, phase");
     int jq = !strcmp(argv[2],"cjq");
     int tree = !strcmp(argv[2],"tree");
-    require(tree || jq || !strcmp(argv[2],"cgrep"), "tool");
+    int queue = !strcmp(argv[2],"queue");
+    require(tree || queue || jq || !strcmp(argv[2],"cgrep"), "tool");
     int n = !strcmp(argv[3],"screen") ? SCREEN : !strcmp(argv[3],"race") ? RACE :
             !strcmp(argv[3],"holdout") ? HOLDOUT : 0;
     require(n && (!tree || n == HOLDOUT), "phase");
@@ -154,6 +173,7 @@ int main(int argc, char **argv) {
     require(latest || !strcmp(set,"initial"), "TUNE_SET");
     const struct workload *cases = jq && latest ? refined[n == HOLDOUT] : tasks[n == HOLDOUT][jq];
     if (tree) cases = trees;
+    if (queue) cases = queues[n == HOLDOUT];
     if (!strcmp(argv[1],"profile") && n == SCREEN && argc == 5)
         prepare(cases,argv[4],NULL,1);
     else if (!strcmp(argv[1],"oracle") && argc == 6)

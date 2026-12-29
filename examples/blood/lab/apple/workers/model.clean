@@ -1,0 +1,4 @@
+module WorkQueue.lean
+append WorkQueue.lean
+require CLean.WorkQueue distinct shift bounded account decreases canPublish quiescent progress complete
+audit
