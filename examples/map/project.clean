@@ -1,4 +1,4 @@
-manifest 3815bdff518b15b9cd19dee84b5639cde89e5ed9df22cb8bb16f5ecd7eec2d43 SHA256SUMS
+manifest 3731bc96dcad3688fea4b23bf59ef67fbc40d6d3647f06df2eac72acdc1d8098 SHA256SUMS
 module Checked.lean
 append proof/Core.lean
 newline

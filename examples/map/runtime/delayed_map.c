@@ -20,10 +20,17 @@ struct Generation {
 
 typedef struct {
     _Alignas(64) _Atomic(Generation *) root;
+#ifndef __APPLE__
     _Alignas(64) pthread_mutex_t lock;
+#endif
     size_t used;
     CMap *owner;
     Generation *next; /* private to writers under this shard's mutex */
+#ifdef __APPLE__
+    /* Darwin's mutex occupies all 64 bytes. Put the bookkeeping after
+       root to preserve the certified 128-byte allocation per shard. */
+    _Alignas(64) pthread_mutex_t lock;
+#endif
 } Shard;
 
 struct CMGuard {

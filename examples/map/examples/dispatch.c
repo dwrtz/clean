@@ -23,12 +23,22 @@ static uint64_t clock_ns(void)
 
 static void sleep_until(uint64_t wake)
 {
+#ifdef __APPLE__
+    for (;;) {
+        uint64_t now = clock_ns();
+        if (now >= wake) return;
+        uint64_t left = wake - now;
+        const struct timespec t = {(time_t)(left / sec), (long)(left % sec)};
+        CHECK(nanosleep(&t, NULL) == 0 || errno == EINTR);
+    }
+#else
     const struct timespec t = {(time_t)(wake / sec), (long)(wake % sec)};
     int rc;
     do {
         rc = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &t, NULL);
     } while (rc == EINTR);
     CHECK(rc == 0);
+#endif
 }
 
 /* One FIFO for this owner. A production source could register the same

@@ -2,7 +2,13 @@
 
 During a resize, writers clear and copy bounded slices of the next table. Readers can pin an older generation until they finish. Start with [the example](examples/delayed.c), [the public headers](include/) and [the implementation](runtime/delayed_map.c).
 
-Run these commands at the repository root with Lean 4.24.0 on `PATH`. The default C compiler is FTLC. Use `make CC=gcc verify` to run the same tests with GCC.
+Run these commands at the repository root with Lean 4.24.0 on `PATH`. The default C compiler is FTLC on Linux and Clang on macOS. Use `make CC=gcc verify` to run the same tests with GCC.
+
+On Darwin the mutex occupies the second 64 bytes of each shard. Writer
+bookkeeping follows the root in the first 64 bytes. The allocation and
+alignment assertions still apply. The dispatcher recomputes the remaining
+monotonic interval after each relative sleep. The native replay uses the
+same historical Lean and trace hashes on both platforms.
 
 | Command | What it checks |
 | --- | --- |
