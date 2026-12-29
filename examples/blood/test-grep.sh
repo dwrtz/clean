@@ -72,6 +72,14 @@ check -j1 -F -- '--literal.*[0-9]' "$t/input"
 for literal in 0 00 000 0000 a aa aaa aaaa abc abcd; do
     check -j1 -c "$literal" "$t/dense"
 done
+# A hit-free middle block can still close the previous matching line.
+# The final hit is only in the fourth vector of the following block.
+for word in a ab abc abcd; do
+    printf '%-64s\n%111s%-32s' "$word" '' "$word" >"$t/skip"
+    check -j1 -F -c "$word" "$t/skip"
+    printf '%-64s%112s%-32s' "$word" '' "$word" >"$t/skip"
+    check -j1 -F -c "$word" "$t/skip"
+done
 for size in 63 64 65 66 67 128 129 130 131 132 4223 4224 4225; do
     printf '%0*d' "$size" 0 >"$t/dense"
     check -j1 -c 0 "$t/dense"

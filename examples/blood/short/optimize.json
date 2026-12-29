@@ -2,7 +2,7 @@
   "recipe": "../short.clean",
   "proofs": ["ShortProof.lean", "ShortAgent.lean"],
   "inputs": ["../ShortSpec.lean", "../ShortSource.lean", "../ShortProof.lean",
-             "../ShortAgent.lean", "../Count.lean", "../short.h",
+             "../ShortAgent.lean", "../../../toolchain/simd/Neon.lean", "../Count.lean", "../short.h",
              "../short_scalar.h", "../short_neon.h", "test.c"],
   "targets": {
     "apple-silicon": {

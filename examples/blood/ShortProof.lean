@@ -11,6 +11,8 @@ structure Obligations (a : Program) : Prop where
   lastLoad : 3 + a.displacement + 63 < 67
   incoming : a.borrow.read true = true
   unterminated : a.final.read true = true
+  guardCarry : a.isa.guard.carries
+  coverage : a.isa.guard.complete
 
 private theorem shift {n : Nat} (h : n < 64 ∧ join 0 1 n = 2^32) : n = 32 := by
   have e := h.2
@@ -25,6 +27,7 @@ private theorem bits (isa : ISA) (f : Lanes) : isa.bits f = pack 32 f := by
   cases isa
   · rfl
   · exact neonExact f
+  · exact pairExact f
 
 private theorem folded (isa : ISA) (f : Nat → Lanes) (w : Nat) :
     wordAnd isa f w = pack 32 (laneAnd f w) := by
@@ -157,11 +160,11 @@ private theorem popWord (xs : List Mark) (len : xs.length = 64) (d : UInt64) :
     Nat.mod_eq_of_lt small]
   exact h
 
-theorem blockExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allowed x)
-    (i : Nat) (p : Bool) : block a x i p = scan p (marks x i 64) := by
+private theorem ordinary {a : Program} (valid : Obligations a) (x : Input) (ok : Allowed x)
+    (i : Nat) (p : Bool) : twoPieces a x i p = scan p (marks x i 64) := by
   have len := size x i 64
   obtain ⟨ha,hb⟩ := masks x ok i
-  unfold block nl
+  unfold twoPieces nl
   rw [pieceBits valid, pieceBits valid, shift valid.highHit, shift valid.highLF,
     combine (hit x) i, ← ha, bits, bits]
   have f : (fun j => load x.text i j == 10) = (fun j => lf x (i+j)) := rfl
@@ -174,10 +177,71 @@ theorem blockExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allow
     cases a.isa
     · rfl
     · exact armExact p l h hl hh
+    · exact armExact p l h hl hh
   dsimp only
   rw [sub _ _ (bd _) (bd _)]
   dsimp only [subborrow]
   rw [popWord _ len]
+
+private theorem noHits (x : Input) (i n : Nat)
+    (none : ∀ k < n, hit x (i+k) = false) : scan false (marks x i n) = (0,false) := by
+  induction n generalizing i with
+  | zero => rfl
+  | succ n ih =>
+    have tail := ih (i+1) (fun k hk => by
+      rw [show i+1+k=i+(k+1) by omega]; exact none _ (by omega))
+    have first := none 0 (by omega)
+    simp only [Nat.add_zero] at first
+    rw [marks, mark]
+    split <;> simp [scan, tail, first]
+
+theorem skipExact {g : Guard} {p : Bool} {w : Nat} {m : Lanes}
+    (carry : g.carries) (every : g.complete) (skips : g.skip p w m) :
+    p = false ∧ ∀ k < 64, m k = false := by
+  cases g with
+  | never => contradiction
+  | empty multiple incoming test =>
+    simp only [Guard.skip, Bool.and_eq_true, Bool.not_eq_true'] at skips
+    rw [keep carry] at skips
+    exact ⟨skips.1.2, test.allZero m every skips.2⟩
+
+private theorem fusedLanes {a : Program} (valid : Obligations a) (x : Input) (i : Nat) :
+    fusedMatches a x i = (fun k => hit x (i+k)) := by
+  have d : a.displacement = 0 := by have := valid.lastLoad; omega
+  funext k
+  rw [fusedMatches, compareBytes]
+  simp only [hit, cmp, load, d, ite_self, Nat.add_zero, Nat.add_right_comm i _ k]
+
+private theorem fusedPack (f : Nat → Bool) (i : Nat) :
+    fusedMask 32 (fun k => f (i+k)) = pack 64 (fun k => f (i+k)) := by
+  rw [fusedMask, pairExact, pairExact]
+  simp only [← Nat.add_assoc]
+  exact combine f i
+
+theorem blockExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allowed x)
+    (i : Nat) (p : Bool) : block a x i p = scan p (marks x i 64) := by
+  rw [block]
+  cases isa : a.isa with
+  | avx2 | neon => exact ordinary valid x ok i p
+  | fused g specialize =>
+    have hc := valid.guardCarry
+    have he := valid.coverage
+    rw [isa, ISA.guard] at hc he
+    simp only [fusedLanes valid]
+    split
+    · rename_i skips
+      obtain ⟨hp, none⟩ := skipExact hc he skips
+      rw [hp, noHits x i 64 none]
+    · rw [← ordinary valid x ok, twoPieces, pieceBits valid, pieceBits valid,
+        shift valid.highHit, shift valid.highLF, combine (hit x) i, fusedPack]
+      unfold nl
+      rw [bits, bits]
+      change _ = (let lf := join (pack 32 fun j => lf x (i+j)) (pack 32 fun j => lf x (i+32+j)) 32
+                  let ⟨d,q⟩ := a.isa.subtract (a.borrow.read p) lf (pack 64 fun j => hit x (i+j))
+                  (popclear lf d, q))
+      rw [combine (lf x) i, isa]
+      have h : (fun k => load x.text i k == 10) = (fun j => lf x (i+j)) := rfl
+      rw [h, fusedPack, ISA.subtract]
 
 private theorem scanBound (xs : List Mark) (p : Bool) : (scan p xs).1 ≤ xs.length := by
   induction xs generalizing p with
@@ -240,7 +304,7 @@ theorem tailExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allowe
 
 theorem scanExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allowed x)
     (k i total : Nat) (p : Bool) (span : i+k = x.n) (acc : total ≤ i) :
-    Run a x i total p (total + lines x i p k) := by
+    Loop a x i total p (total + lines x i p k) := by
   have limit := ok.length
   have width := ok.width
   by_cases enough : x.w+63 ≤ x.n-i
@@ -266,6 +330,13 @@ theorem certify (a : Program) (scalar vector : String)
   intro x ok
   have tail := tailExact valid x ok x.n 0 0 false (by simp) (by decide)
   have run := scanExact valid x ok x.n 0 0 false (by simp) (by decide)
+  have width : a.isa.width x.w = x.w := by
+    have := ok.width
+    unfold ISA.width
+    split
+    · repeat' first | omega | split
+    · rfl
+  rw [Run, width]
   simpa only [reference, Nat.zero_add] using And.intro tail run
 
 end CLean.Short

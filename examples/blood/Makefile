@@ -23,7 +23,7 @@ build:
 
 # Check content even for restored sources with old timestamps.
 .PHONY: force-snapshot
-$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
+$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh --if-current $(filter-out force-snapshot,$^)
 
 ifneq ($(DARWIN),)

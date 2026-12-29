@@ -17,12 +17,13 @@ attempt() {
     name=$1
     d=$root/$name
     mkdir -p "$d/portable"
-    cp Count.lean Short*.lean short.h short_neon.h short_scalar.h short/test.c ../../toolchain/simd/Simd.lean ../../toolchain/simd/bench.h "$d/"
+    cp Count.lean Short*.lean short.h short_neon.h short_scalar.h short/test.c ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean ../../toolchain/simd/bench.h "$d/"
     cp ../../toolchain/simd/portable/immintrin.h "$d/portable/"
     case $name in
       rewrite) cp short/movemask.h "$d/short.h"; cp short/movemask_neon.h "$d/short_neon.h" ;;
+      sparse) cp short/sparse_neon.h "$d/short_neon.h" ;;
       base) ;;
-      *) sed "$2" "$3" >"$d/$3"; ! cmp -s "$d/$3" "$3" || exit 1 ;;
+      *) sed "$2" "$3" >"$d/${5:-$3}"; ! cmp -s "$d/${5:-$3}" "$3" || exit 1 ;;
     esac
     (
         cd "$d"
@@ -59,5 +60,10 @@ attempt eof 's/return total + pending;/return total + 0;/' short_scalar.h 'unter
 attempt extra 's/i += 64;/i += 64; total++;/' short.h 'unsupported SIMD syntax'
 attempt armshift 's/hi << 32/hi << 31/' short_neon.h 'high hit bit must map to lane 32'
 attempt armcarry 's/incoming = pending;/incoming = 0;/' short_neon.h 'incoming borrow must propagate'
-attempt armread 's/x2(p + j);/x2(p + j + 1);/' short_neon.h 'shifted load exceeds the exact span'
+attempt armread 's/x2(p + j);/x2(p + j + 1);/;s/x4(p + i + j);/x4(p + i + j + 1);/' short_neon.h 'shifted load exceeds the exact span'
+attempt sparse
+attempt pending 's/!pending/!0/' short/sparse_neon.h 'empty block cannot skip an incoming match' short_neon.h
+attempt omitted 's/m.val\[3\]/m.val[2]/' short/sparse_neon.h 'empty test must cover all 64 lanes' short_neon.h
+attempt row 's/vget_high_u8(pairs)/vget_low_u8(pairs)/' short/sparse_neon.h 'unsupported SIMD syntax' short_neon.h
+attempt width 's/return short_scan(p, n, key, 4);/return short_scan(p, n, key, 3);/' short/sparse_neon.h 'unsupported SIMD syntax' short_neon.h
 attempt rewrite
