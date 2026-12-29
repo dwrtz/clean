@@ -11,16 +11,22 @@ from optimize import FLAGS, ROOT, check, decide, digest
 
 def check_source(project, run):
     """Reconstruct the winner's input ledger using only the current checkout."""
+    result = decide(run)
+    check(run["result"] == result and result["decision"] == "PROMOTE",
+          "no matching promotion decision")
+    return check_snapshot(project, run, result["challenger"])
+
+
+def check_snapshot(project, run, candidate):
+    """Match one verified input set. Callers own the selection rule."""
     policy = json.loads(project.read_text())
     check(policy == run["policy"], "changed project policy")
     spec = policy["targets"][run["target"]]
     check(run["flags"] == FLAGS + spec["flags"], "changed flags")
     check(run["driver"] == digest(ROOT / "toolchain/optimize.py"), "changed decision driver")
-    result = decide(run)
-    check(run["result"] == result and result["decision"] == "PROMOTE",
-          "no matching promotion decision")
-    winner = run["attempts"][result["challenger"]]
-    check(winner.get("receipt") and winner.get("proof_log"), "missing proof evidence")
+    winner = run["attempts"][candidate]
+    check(winner.get("tested") and winner.get("verified") and
+          winner.get("receipt") and winner.get("proof_log"), "missing proof evidence")
     paths = [project.parent / p for p in policy["inputs"]]
     paths += [ROOT / "toolchain/simd" / name for name in ("bench.h", "Simd.lean")]
     current = {p.name: digest(p) for p in paths}

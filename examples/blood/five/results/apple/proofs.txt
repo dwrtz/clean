@@ -1,0 +1,47 @@
+incumbent
+162317 differential cases passed
+Checked 6 declarations in incumbent/proof/Count.lean
+Checked 7 declarations in incumbent/proof/Simd.lean
+Checked 3 declarations in incumbent/proof/Neon.lean
+Checked 1 declarations in incumbent/proof/ShortSpec.lean
+Checked 2 declarations in incumbent/proof/ShortSource.lean
+Checked 3 declarations in incumbent/proof/Probes.lean
+Checked 1 declarations in incumbent/proof/FiveSpec.lean
+Checked 1 declarations in incumbent/proof/FiveSource.lean
+Checked 15 declarations in incumbent/proof/ShortProof.lean
+
+c1
+162317 differential cases passed
+Checked 6 declarations in c1/proof/Count.lean
+Checked 7 declarations in c1/proof/Simd.lean
+Checked 3 declarations in c1/proof/Neon.lean
+Checked 1 declarations in c1/proof/ShortSpec.lean
+Checked 2 declarations in c1/proof/ShortSource.lean
+Checked 3 declarations in c1/proof/Probes.lean
+Checked 1 declarations in c1/proof/FiveSpec.lean
+Checked 1 declarations in c1/proof/FiveSource.lean
+Checked 15 declarations in c1/proof/ShortProof.lean
+
+c2
+162317 differential cases passed
+Checked 6 declarations in c2/proof/Count.lean
+Checked 7 declarations in c2/proof/Simd.lean
+Checked 3 declarations in c2/proof/Neon.lean
+Checked 1 declarations in c2/proof/ShortSpec.lean
+Checked 2 declarations in c2/proof/ShortSource.lean
+Checked 3 declarations in c2/proof/Probes.lean
+Checked 1 declarations in c2/proof/FiveSpec.lean
+Checked 1 declarations in c2/proof/FiveSource.lean
+Checked 15 declarations in c2/proof/ShortProof.lean
+
+c3
+162317 differential cases passed
+Checked 6 declarations in c3/proof/Count.lean
+Checked 7 declarations in c3/proof/Simd.lean
+Checked 3 declarations in c3/proof/Neon.lean
+Checked 1 declarations in c3/proof/ShortSpec.lean
+Checked 2 declarations in c3/proof/ShortSource.lean
+Checked 3 declarations in c3/proof/Probes.lean
+Checked 1 declarations in c3/proof/FiveSpec.lean
+Checked 1 declarations in c3/proof/FiveSource.lean
+Checked 15 declarations in c3/proof/ShortProof.lean

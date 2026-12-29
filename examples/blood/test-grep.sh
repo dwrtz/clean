@@ -74,11 +74,20 @@ for literal in 0 00 000 0000 a aa aaa aaaa abc abcd; do
 done
 # A hit-free middle block can still close the previous matching line.
 # The final hit is only in the fourth vector of the following block.
-for word in a ab abc abcd; do
+for word in a ab abc abcd abcde ERROR; do
     printf '%-64s\n%111s%-32s' "$word" '' "$word" >"$t/skip"
     check -j1 -F -c "$word" "$t/skip"
     printf '%-64s%112s%-32s' "$word" '' "$word" >"$t/skip"
     check -j1 -F -c "$word" "$t/skip"
+done
+# Exactly 68 and 132 bytes permit one and two five-byte vector batches.
+# Include endpoint collisions, a hit in the next batch and an unfinished line.
+for offset in 62 63 64 126 127 128; do
+    printf '%*sERROR' "$offset" '' >"$t/five"
+    check -j1 -c ERROR "$t/five"
+    printf '\nEQQQR\n%*saaaaaaa' "$offset" '' >>"$t/five"
+    check -j1 -F -c ERROR "$t/five"
+    check -j1 -c aaaaa "$t/five"
 done
 for size in 63 64 65 66 67 128 129 130 131 132 4223 4224 4225; do
     printf '%0*d' "$size" 0 >"$t/dense"

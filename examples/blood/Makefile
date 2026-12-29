@@ -10,7 +10,8 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
+NATIVE := cgrep.c short.h short_neon.h five_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
+SIMD := ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean ../../toolchain/simd/Probes.lean
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
@@ -23,7 +24,7 @@ build:
 
 # Check content even for restored sources with old timestamps.
 .PHONY: force-snapshot
-$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
+$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean five.clean $(SIMD) verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh --if-current $(filter-out force-snapshot,$^)
 
 ifneq ($(DARWIN),)
