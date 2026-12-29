@@ -1,0 +1,9 @@
+gcc (Debian 14.2.0-19) 14.2.0
+44b2a5c270f4b5d46529c9a3803d376b94c33f9de9825b60ea56511adf39f4b4  cgrep.checked
+44b2a5c270f4b5d46529c9a3803d376b94c33f9de9825b60ea56511adf39f4b4  cgrep.original
+e7882183e7e24fa8b20d6c24bd26c790387be6edf800f290bf784e531976f3d1  cgrep.mutant
+cgrep 3-pgo executable identical to release and handwritten build, mutation detected
+8632674b24734a07c8d45a28489410f2ef8cd502816b17744ff8ec1970612733  cjq.checked
+8632674b24734a07c8d45a28489410f2ef8cd502816b17744ff8ec1970612733  cjq.original
+4611a68cf4f5bde1d10d95332c6a203e18cb6564b00f756156378a44020a007c  cjq.mutant
+cjq 6-pgo executable identical to release and handwritten build, mutation detected

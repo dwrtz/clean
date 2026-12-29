@@ -1,0 +1,41 @@
+--- tree.h
++++ tree.h
+@@ -38,2 +38 @@
+-_Static_assert(TREE_BATCH==4 && TREE_BYTES==16384 && offsetof(struct dirent64,d_name)==19,
+-               "Tree.lean path slots and record layout");
++_Static_assert(TREE_BATCH==4 && TREE_BYTES<=UINT16_MAX,"claim slots and leaf offsets");
+@@ -55 +53,0 @@
+-    int share;
+@@ -184,7 +181,0 @@
+-            /* Metadata can miss large or deeply nested directories.
+-               A nearly full batch can itself indicate another refill. */
+-            if (defer && TREE_BYTES-end<sizeof(struct dirent64)) {
+-                pthread_mutex_lock(&p->pending->lock);
+-                p->pending->share=1;
+-                pthread_mutex_unlock(&p->pending->lock);
+-            }
+@@ -586,3 +577,3 @@
+-    /* Only wait for file work if a large directory was observed.
+-       Between batches, wait while another worker can still publish.
+-       The last worker wakes its peers even after a failed read. */
++    /* An empty queue can be temporary, e.g. during getdents. Wait
++       while any other live worker can still publish. The last worker
++       to finish wakes its peers, including after a failed read. */
+@@ -596 +586,0 @@
+-            if (!q->share) break;
+@@ -660,3 +650,2 @@
+-   A directory at least as large as a read buffer is a hint to keep
+-   idle workers available between batches. Neither hint filters files.
+-   Bound metadata requests even for enormous roots. */
++   Hints never suppress a visit or affect sorted, single-worker or
++   index walks. Bound metadata requests even for enormous roots. */
+@@ -670 +659 @@
+-        if (job.directory && !fstatat(job.dir,job.name,&st,AT_SYMLINK_NOFOLLOW)) {
++        if (job.directory && !fstatat(job.dir,job.name,&st,AT_SYMLINK_NOFOLLOW))
+@@ -672,2 +660,0 @@
+-            if (st.st_size>=TREE_BYTES) p->pending->share=1;
+-        }
+@@ -694,0 +682 @@
++        if (p->numbers) tree_prioritize(p);
+@@ -696 +683,0 @@
+-        tree_prioritize(p);

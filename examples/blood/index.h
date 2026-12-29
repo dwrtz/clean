@@ -662,33 +662,8 @@ static inline uint64_t ix_next(struct ix_cursor *c) {
     return UINT64_MAX;
 }
 
-/* vmsplice may keep references to submitted pages after return. Only
-   transfer private final mappings, then unmap them without writing again.
-   Use write for other sinks or when the kernel rejects the optimization. */
 static void ix_flush(struct tree_worker *w) {
-    char *p=w->output;
-    size_t left=w->length;
-    int splice_ok=left>=65536;
-    /* When handing off many pages, allow a pipe reader to drain larger
-       batches. Do not reduce an existing capacity or require resizing. */
-    if (left>=262144) {
-        int capacity=fcntl(STDOUT_FILENO,F_GETPIPE_SZ);
-        int desired=left<1048576 ? (int)left : 1048576;
-        if (capacity>0 && capacity<desired)
-            (void)fcntl(STDOUT_FILENO,F_SETPIPE_SZ,desired);
-    }
-    while (left) {
-        struct iovec io={p,left};
-        ssize_t sent=splice_ok ? vmsplice(STDOUT_FILENO,&io,1,0) : write(STDOUT_FILENO,p,left);
-        if (sent<0 && errno==EINTR) continue;
-        if (sent<=0) {
-            if (!splice_ok) fail("stdout");
-            splice_ok=0;
-            continue;
-        }
-        left-=(size_t)sent;
-        p+=sent;
-    }
+    if (tree_transfer(w)) fail("stdout");
     if (w->room && munmap(w->output,w->room)) fail("munmap");
 }
 
@@ -874,7 +849,6 @@ static int ix_main(int argc,char **argv) {
     setvbuf(stdout,buffer,_IOFBF,sizeof buffer);
     if (in.tree) {
         ix_require(!gap && s.right.form==LITERAL && in.plan.numbers!=s.count_only);
-        in.plan.mapped=1;
         in.plan.pattern=pat;
         in.plan.width=s.right.width;
         struct tree_worker w={.plan=&in.plan};

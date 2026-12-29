@@ -141,19 +141,30 @@ static const struct workload trees[NCASE] = {
     {"tiny-common", TREE, {"-c", "gamma ", "corpus/tree"}}
 };
 
+/* These queries are excluded from profiling and the historical holdout.
+   They exercise the contiguous count paths on larger files. */
+static const struct workload streams[NCASE] = {
+    {"maintainer", GREP, {"-j1", "-c", "Maintainer: ", PKG}},
+    {"tag", GREP, {"-j1", "-c", "Tag", PKG}},
+    {"debug-eta", GREP, {"-j1", "-c", "DEBUG.*msg=eta", "corpus/log50m.txt"}},
+    {"route", GREP, {"-j1", "-c", "route=/", EDGE}}
+};
+
 int main(int argc, char **argv) {
     require(argc >= 4, "expected action, tool, phase");
     int jq = !strcmp(argv[2],"cjq");
     int tree = !strcmp(argv[2],"tree");
-    require(tree || jq || !strcmp(argv[2],"cgrep"), "tool");
+    int stream = !strcmp(argv[2],"stream");
+    require(tree || stream || jq || !strcmp(argv[2],"cgrep"), "tool");
     int n = !strcmp(argv[3],"screen") ? SCREEN : !strcmp(argv[3],"race") ? RACE :
             !strcmp(argv[3],"holdout") ? HOLDOUT : 0;
-    require(n && (!tree || n == HOLDOUT), "phase");
+    require(n && (!(tree || stream) || n == HOLDOUT), "phase");
     const char *set = getenv("TUNE_SET");
     int latest = !set || !strcmp(set,"latest");
     require(latest || !strcmp(set,"initial"), "TUNE_SET");
     const struct workload *cases = jq && latest ? refined[n == HOLDOUT] : tasks[n == HOLDOUT][jq];
     if (tree) cases = trees;
+    if (stream) cases = streams;
     if (!strcmp(argv[1],"profile") && n == SCREEN && argc == 5)
         prepare(cases,argv[4],NULL,1);
     else if (!strcmp(argv[1],"oracle") && argc == 6)

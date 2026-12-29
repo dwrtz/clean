@@ -25,8 +25,23 @@ static const struct workload tasks[] = {
     {"rare", TREE, {"-n", "VM_MAX_BYTES", "corpus/compiler"}}
 };
 
+/* These extra searches start above the two trees and three large files.
+   Keep them out of the original suite and its per-workload gate. */
+static const struct workload mixed[] = {
+    {"mixed_count", TREE, {"-c", "NEEDLE_A", "corpus"}},
+    {"mixed_lines", TREE, {"-n", "Lineage", "corpus"}}
+};
+
+/* Deliberately skewed synthetic tree. No nested directory jobs can
+   explain a speedup once a worker enters the one populated directory. */
+static const struct workload skew[] = {
+    {"skew_count", TREE, {"-c", "NEEDLE_A", "skew"}},
+    {"skew_lines", TREE, {"-n", "Lineage", "skew"}}
+};
+
 enum { BEFORE, AFTER, BLOOD, REF, NTOOLS };
-enum { ROUNDS = 16, NTASKS = sizeof tasks/sizeof *tasks };
+enum { ROUNDS = 16, NTASKS = sizeof tasks/sizeof *tasks, NMIXED = sizeof mixed/sizeof *mixed,
+       NSKEW = sizeof skew/sizeof *skew };
 static const char header[] = "workload,round,position,tool,wall_ns,cpu_us,bytes";
 
 static int slot(int r, int pos) {
@@ -97,14 +112,14 @@ static double median(uint64_t *samples) {
     qsort(samples, ROUNDS, sizeof *samples, cmp_u64);
     return (0.5*samples[ROUNDS/2-1] + 0.5*samples[ROUNDS/2]);
 }
-static void report(void) {
+static void report(const struct workload *suite, int count) {
     char line[256];
     require(fgets(line, sizeof line, stdin) && !strncmp(line,header,strlen(header)) &&
             !strcmp(line+strlen(header), "\n"), "CSV header");
     puts("Wall medians in ms. Ratios above 1 favor the new version. Wins compare paired wall times.");
     printf("%-15s %8s %8s %8s %9s %8s %8s %8s %8s %5s\n",
            "workload","before","after","Blood","rg/jq","vs old","vs Blood","vs ref","CPU gain","wins");
-    for (int i = 0; i < NTASKS; i++) {
+    for (int i = 0; i < count; i++) {
         uint64_t wall[NTOOLS][ROUNDS], cpu_us[NTOOLS][ROUNDS];
         size_t bytes = 0;
         int wins = 0;
@@ -116,7 +131,7 @@ static void report(void) {
                 require(fgets(line, sizeof line, stdin) &&
                         sscanf(line, "%39[^,],%d,%d,%23[^,],%" SCNu64 ",%" SCNu64 ",%zu%c",
                                id,&round,&position,tool,&wall[t][r],&cpu_us[t][r],&n,&end) == 8 &&
-                        end == '\n' && round == r && position == pos && !strcmp(id,tasks[i].id) &&
+                        end == '\n' && round == r && position == pos && !strcmp(id,suite[i].id) &&
                         !strcmp(tool,labels[t]) && wall[t][r] && n && (!bytes || n == bytes),
                         "missing, reordered or inconsistent samples");
                 bytes = n;
@@ -128,7 +143,7 @@ static void report(void) {
         double old_cpu = median(cpu_us[BEFORE]), new_cpu = median(cpu_us[AFTER]);
         require(new_cpu > 0, "CPU accounting unavailable");
         printf("%-15s %8.2f %8.2f %8.2f %9.2f %7.2fx %7.2fx %7.2fx %7.2fx %2d/%d\n",
-               tasks[i].id, ms[BEFORE], ms[AFTER], ms[BLOOD], ms[REF],
+               suite[i].id, ms[BEFORE], ms[AFTER], ms[BLOOD], ms[REF],
                ms[BEFORE]/ms[AFTER], ms[BLOOD]/ms[AFTER], ms[REF]/ms[AFTER],
                old_cpu/new_cpu, wins, ROUNDS);
     }
@@ -136,8 +151,34 @@ static void report(void) {
 }
 
 int main(int argc, char **argv) {
-    if (argc == 2 && !strcmp(argv[1],"--report")) { report(); return 0; }
+    if (argc == 2 && !strcmp(argv[1],"--report")) { report(tasks, NTASKS); return 0; }
+    if (argc == 2 && !strcmp(argv[1],"--report-mixed")) { report(mixed, NMIXED); return 0; }
+    if (argc == 2 && !strcmp(argv[1],"--report-skew")) { report(skew, NSKEW); return 0; }
+    if (argc == 3 && (!strcmp(argv[1],"--mixed") || !strcmp(argv[1],"--skew"))) {
+        int synthetic = !strcmp(argv[1],"--skew");
+        require(getenv("BGREP_NO_CACHE") && !strcmp(getenv("BGREP_NO_CACHE"),"1"),
+                "disable the Blood cache");
+        binaries[GREP][BEFORE] = argv[2];
+        puts(header);
+        const struct workload *suite = synthetic ? skew : mixed;
+        int count = synthetic ? NSKEW : NMIXED;
+        for (int i = 0; i < count; ++i) measure(suite+i, ROUNDS);
+        return 0;
+    }
     set_cpu();
+    /* Untimed differential check. Keep workload definitions and output
+       normalization identical to the process benchmark. */
+    if (argc == 4 && !strcmp(argv[1], "--check")) {
+        for (int i = 0; i < NTASKS; ++i) {
+            const struct workload *w = tasks+i;
+            size_t n = run(w, AFTER, reference).bytes;
+            require(n > 0, "missing release output");
+            fprintf(stderr, "process,%s,", w->id);
+            struct observation test = execute(w, argv[2 + (w->kind == JQ)], 1, observed);
+            require(test.bytes == n && !memcmp(reference, observed, n), w->id);
+        }
+        return 0;
+    }
     if (argc >= 3 && !strcmp(argv[1],"--index-dir")) {
         index_dir = argv[2];
         const char *cache = getenv("BGREP_CACHE_DIR");

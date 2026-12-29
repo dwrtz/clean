@@ -14,12 +14,12 @@ audit
 
 module Count.lean
 append Count.lean
-require CLean.Count block word append pair eligible aligned
+require CLean.Count block word append pair eligible aligned window regions interleave rotate words covered tile grouped compactSlot compactLoads compactWrite compactVisit compactTiles tripleLoads
 audit
 
 module Tree.lean
 append Tree.lean
-require CLean.Tree zeroLane zeroBlock block lines refill resume
+require CLean.Tree zeroLane zeroBlock block lines refill resume capacity partialBlock rank directoryRecord moveJob placePerm schedule leafSlot claimPerm claimOnce claimRanges pathSlot copiedPath
 audit
 
 module Index.lean

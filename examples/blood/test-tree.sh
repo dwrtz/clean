@@ -80,9 +80,11 @@ check -n 'pub fn' "$r/"
 # Ignore files and binary autodetection are outside the plain-tree subset.
 # A fallback must not duplicate output already matched in another file.
 reject() {
-    rc=0
-    "$tool" --strict-fast -n 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
-    test "$rc" = 2 && test ! -s "$t/actual" || exit 1
+    for args in '-n' '-c' '-j1 -n' '-j1 -c'; do
+        rc=0
+        "$tool" --strict-fast $args 'pub fn' "$d" >"$t/actual" 2>"$t/why" || rc=$?
+        test "$rc" = 2 && test ! -s "$t/actual" || exit 1
+    done
 }
 # A NUL after the final match must still force fallback. Cover the SIMD
 # block, the unchecked suffix and a file shorter than the literal.
@@ -103,7 +105,7 @@ printf 'pub fn\000pub fn\n' >"$d/z/binary"
 reject
 check -a -n 'pub fn' "$d"
 
-# A wide root enables parallel subtree jobs for counts. Check path reuse,
+# A wide root enables parallel subtree jobs for counts and numbered output. Check path reuse,
 # mixed top-level files, output growth and fallback after late rejection.
 d=$t/wide
 mkdir "$d"
@@ -125,6 +127,94 @@ printf 'pub fn\000tail' > "$d/19/inner/leaf/reject"
 reject
 rm "$d/19/inner/leaf/reject"
 printf '*\n' > "$d/18/inner/.ignore"
+reject
+
+# The first wide directory can be under a narrow ancestor. Preserve
+# siblings, preexisting file jobs and repeated rows through the switch.
+# Long names ensure the inner directory spans multiple getdents batches.
+d=$t/wrapped
+mkdir -p "$d/src/fan" "$d/sibling"
+printf 'pub fn outer\n' >"$d/root"
+printf 'pub fn sibling\n' >"$d/sibling/one"
+printf 'pub fn nested\n' >"$d/src/one"
+(
+    cd "$d/src/fan"
+    seq 1 320 | awk '{printf "%04d-%060d\n",$1,0}' | xargs -n 64 mkdir
+    for entry in *; do printf 'pub fn repeated\npub fn repeated\n' >"$entry/item"; done
+    for entry in 0016-*; do
+        mkdir -p "$entry/sub/leaf"
+        printf 'pub fn deep' >"$entry/sub/leaf/deep"
+    done
+)
+check -n 'pub fn' "$d"
+check -c 'pub fn' "$d/"
+check -j1 -n 'pub fn' "$d"
+check --sort path -n 'pub fn' "$d"
+check --sort path -c 'pub fn' "$d"
+printf 'pub fn\000' >"$d/src/bad"
+reject
+rm "$d/src/bad"
+printf '*\n' >"$d/sibling/.ignore"
+reject
+
+# Concentrate many batches of long names under one directory. Owners
+# refill their directory buffers while peers read already claimed files.
+d=$t/skew
+mkdir -p "$d/full"
+(cd "$d" && seq 1 19 | xargs mkdir)
+(
+    cd "$d/full"
+    awk 'BEGIN {for(i=0;i<577;++i) {
+        path=sprintf("%04d-%0128d",i,0)
+        printf "pub fn repeated\npub fn repeated\npub fn tail" >path
+        close(path)
+    }}'
+)
+for pass in 1 2 3; do
+    check -n 'pub fn' "$d"
+    check -c 'pub fn' "$d/"
+done
+check --sort path -n 'pub fn' "$d"
+check --sort path -c 'pub fn' "$d"
+printf 'pub fn\000late' >"$d/full/bad"
+reject
+
+# More directories than the queue can hold. With one owner the queue
+# fills and scanning must continue inline. Check both full and short
+# probe blocks around every 8 KiB span.
+d=$t/fanout
+mkdir -p "$d/main"
+(cd "$d/main" && seq 1 272 | xargs -n 64 mkdir)
+(cd "$d" && seq 1 16 | xargs mkdir)
+for path in "$d/main/"*; do
+    printf 'pub fn next\npub fn last' >"$path/src"
+done
+for i in 8187 8191 8192 8193 16383 16384 24576; do
+    printf 'pub fn\n%*spub fn twice pub fn\npub fn tail' "$((i-7))" '' >"$d/$i"
+done
+check -n 'pub fn' "$d"
+check -j1 -n 'pub fn' "$d"
+check -c 'pub fn' "$d"
+# Leave little headroom for descriptor leaks across the full walk.
+(ulimit -n 16; "$tool" --strict-fast -c 'pub fn' "$d") >"$t/low-fd"
+sort "$t/low-fd" >"$t/out"
+cmp "$t/ref" "$t/out"
+# Produce more than a pipeful in one file. Wait for the producer as well
+# as the reader so that a short write cannot silently pass.
+awk 'BEGIN { for(i=0; i<24000; ++i) print "pub fn 123456789 abcdefghi payload",i }' >"$d/main/1/many"
+mkfifo "$t/fifo"
+cat "$t/fifo" >"$t/pipe" &
+reader=$!
+"$tool" --strict-fast -n payload "$d" >"$t/fifo"
+wait "$reader"
+"$rg" -n payload "$d" >"$t/want"
+cmp "$t/want" "$t/pipe"
+if test -c /dev/full; then
+    rc=0
+    "$tool" --strict-fast -n payload "$d" >/dev/full 2>"$t/err" || rc=$?
+    test "$rc" = 2
+fi
+printf 'pub fn\000late' >"$d/main/270/bad"
 reject
 
 if test -d build/corpus/tree; then

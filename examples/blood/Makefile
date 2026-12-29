@@ -13,7 +13,8 @@ NATIVE := cgrep.c tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk compare-steal replay-steal compare-stream replay-stream
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -63,6 +64,66 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
+build/counts build/read build/controls build/groups: build/%: lab/%.c lab/command.h | build
+	$(HOST_CC) $(CFLAGS) $< -o $@
+
+compare-walk: compare-plain
+	sh lab/walk.sh
+
+replay-walk: build/measure build/tune-replay
+	awk '{n[$$2]++} END {split("cpu.csv pairs.csv binaries.sha256 mixed.csv plan-before.csv plan-after.csv",f); \
+	     for (i in f) if (n[f[i]]!=1) exit 1}' lab/walk/manifest.sha256
+	sh lab/threshold.sh lab/walk
+	sh lab/replay-tree.sh lab/walk
+	build/measure --report-mixed <lab/walk/mixed.csv
+
+compare-steal: target-tools
+	@test -n "$(COMPARE_BEFORE)" || { echo "Set COMPARE_BEFORE to the previous build directory"; exit 2; }
+	sh lab/plain.sh
+	sh lab/walk.sh --skew
+	sh tune/check-tree.sh
+	sh tune/check-tree.sh cgrep
+	sh lab/handoffs.sh
+
+replay-steal: build/measure build/tune-replay
+	sh lab/replay-steal.sh
+
+compare-stream: target-tools build/tune-loop build/counts build/read build/controls
+	sh lab/stream.sh
+
+replay-stream: build/measure build/tune-replay
+	sh lab/replay-stream.sh lab/stream
+
+compare-groups: target-tools build/groups
+	sh lab/groups.sh
+
+replay-groups: build/measure build/tune-replay
+	sh lab/replay-groups.sh
+
+diagnose-plain: target-tools build/counts build/read build/controls
+	sh lab/diagnose.sh
+
+equivalence: all build/tune-loop train
+	sh lab/equivalence.sh
+
+trace-predicates: all independent corpus build/measure
+	sh compiler.sh
+	sh lab/trace.sh
+
+prove-access: $(CLEAN) independent corpus
+	sh lab/access.sh
+
+replay-native: build/measure build/tune-replay
+	sh lab/replay-tree.sh lab/native
+	sh lab/replay-native.sh lab/direct lab/native/previous
+	sh lab/replay-native.sh lab/native lab/native
+	LC_ALL=C awk -f lab/diagnose.awk lab/native/read.csv lab/native/counts.csv lab/native/controls.csv
+
+replay-direct: build/measure build/tune-replay
+	sh lab/threshold.sh lab/direct
+	build/tune-replay report tree holdout <lab/direct/pairs.csv
+	LC_ALL=C awk -f lab/diagnose.awk lab/direct/read.csv lab/direct/counts.csv lab/direct/controls.csv
+
 compare-indexed: target-tools
 	sh lab/index.sh
 	sh lab/threshold.sh build/indexed
@@ -96,7 +157,11 @@ build/generate: corpus.c | build
 corpus: build/generate
 	sh corpus.sh
 
-check: all corpus
+build/test-walk: test-walk.c tree.h | build
+	$(HOST_CC) $(CFLAGS) $< -pthread -o $@
+
+check: all corpus build/test-walk
+	./build/test-walk
 	sh test-grep.sh ./build/cgrep
 	sh test-jq.sh ./build/cjq
 	sh test-tree.sh ./build/cgrep
