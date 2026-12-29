@@ -20,10 +20,10 @@ mutate() {
 }
 # Neither a conditional call nor a loop body can establish a prerequisite
 # on every path. A string or comment cannot compensate for an omitted call.
-mutate conditional '0,/^        compare();/s//        if (error) compare();/' 'error:'
-mutate loop '0,/^        compare();/s//        while (count--) compare();/' 'error:'
-mutate comment '0,/^        compare();/s@^        compare();@        (void)"compare();"; /* compare(); */@' 'error:'
-mutate shortcircuit '0,/^        compare();/s//        (void)(error \&\& (compare(),1));/' 'error:'
+mutate conditional '1,/^        compare();/s/^        compare();/        if (error) compare();/' 'error:'
+mutate loop '1,/^        compare();/s/^        compare();/        while (count--) compare();/' 'error:'
+mutate comment '1,/^        compare();/s@^        compare();@        (void)"compare();"; /* compare(); */@' 'error:'
+mutate shortcircuit '1,/^        compare();/s/^        compare();/        (void)(error \&\& (compare(),1));/' 'error:'
 mutate early 's/^    publish();/    if (error) return; publish();/' 'error:'
 mutate jump 's/^    publish();/    goto escape; escape: publish();/' 'flow: unsupported transfer'
 mutate nesting 's/^    publish();/    publish(];/' 'flow: unmatched delimiter'
@@ -62,7 +62,7 @@ require Scan capacity invariant peer
 audit
 EOF
 "$bin" verify "$t/slots.clean" "$t/safe"
-sed -i 's/depth>=FLOW_DEPTH) reject("flow: delimiter/depth>FLOW_DEPTH) reject("flow: delimiter/' "$t/flow.h"
+sed 's/depth>=FLOW_DEPTH) reject("flow: delimiter/depth>FLOW_DEPTH) reject("flow: delimiter/' toolchain/flow.h >"$t/flow.h"
 if "$bin" verify "$t/slots.clean" "$t/overflow" >"$t/log" 2>&1; then
     echo 'Accepted delimiter stack overflow' >&2; exit 1
 fi

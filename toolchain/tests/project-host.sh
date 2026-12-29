@@ -38,9 +38,13 @@ echo 'module Unfinished.lean' >>"$t/test.clean"
 reject open 'incomplete verification project'
 echo audit >>"$t/test.clean"
 reject unchecked 'module has no obligations'
-sed '/^digest/i require - pinned' "$t/embedded" >"$t/test.clean"
+sed '/^digest/i\
+require - pinned
+' "$t/embedded" >"$t/test.clean"
 reject mixed 'embedded audits need a digest and no require'
-sed '/^audit-/i require - pinned' "$t/embedded" >"$t/test.clean"
+sed '/^audit-/i\
+require - pinned
+' "$t/embedded" >"$t/test.clean"
 reject late 'expected audit after digest'
 printf '%s\n' 'module Top.lean' 'unit Nested a.c B.lean' >"$t/test.clean"
 reject nested 'invalid module directive'

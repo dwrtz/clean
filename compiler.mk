@@ -11,7 +11,8 @@ export CC FTLC HOST_CC
 # FTLC archives source in .o files. Rebuild on every backend switch, even
 # when switching back to a previously used compiler in the same checkout.
 compiler_id := $(CC) $(FTLC) $(HOST_CC)
-ifneq ($(file <build/.compiler),$(compiler_id))
+# macOS ships GNU Make 3.81, before the file function was introduced.
+ifneq ($(shell cat build/.compiler 2>/dev/null),$(compiler_id))
 .PHONY: build/.compiler
 endif
 

@@ -23,4 +23,6 @@ export CC="\${CC:-clang}"
 exec "\$root/seed" "\$@"
 SCRIPT
 chmod +x "$stage/clean"
+# Standalone Lean regression tests use the conventional build/verify path.
+ln -sfn "$(basename "$stage")/verify" build/verify
 mv "$stage/clean" build/clean
