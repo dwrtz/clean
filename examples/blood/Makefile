@@ -9,7 +9,7 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 -march=x86-64-v3 -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c tree.h index.h cjq.c query.c search.c policy.c
+NATIVE := cgrep.c short.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
@@ -20,7 +20,7 @@ verify: $(D)/verified
 build:
 	mkdir -p $@
 
-$(D)/verified: $(CLEAN) project.clean verify.sh $(NATIVE) $(wildcard *.lean) | build
+$(D)/verified: $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh
 
 # Only PGO defaults require training inputs for an ordinary build.

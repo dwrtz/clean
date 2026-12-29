@@ -241,19 +241,19 @@ static inline uint32_t starts(const struct filter *f, const unsigned char *p) {
     return (uint32_t)_mm256_movemask_epi8(hits);
 }
 
-/* Form one exact bit per legal start. The optional decimal path is
+/* Form one exact bit per legal start. The decimal suffix is
    only for pieces admitted by simple_piece below. */
 static inline unsigned piece_mask(const struct piece *pat, const unsigned char *p,
-                                    unsigned *lf, int digits) {
+                                    unsigned *lf) {
     __m256i x = _mm256_loadu_si256((const __m256i_u *)p);
     *lf = (unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x, _mm256_set1_epi8('\n')));
     __m256i m = _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[0]));
-    for (size_t i = 1; i < (digits ? pat->literal : pat->width); ++i) {
+    for (size_t i = 1; i < pat->literal; ++i) {
         x = _mm256_loadu_si256((const __m256i_u *)(p + i));
         m = _mm256_and_si256(m, _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[i])));
     }
     /* Adding 80 maps ASCII 0 through 9 to signed bytes -128 through -119. */
-    for (size_t i = pat->literal; digits && i < pat->width; ++i) {
+    for (size_t i = pat->literal; i < pat->width; ++i) {
         x = _mm256_loadu_si256((const __m256i_u *)(p + i));
         x = _mm256_add_epi8(x, _mm256_set1_epi8(80));
         m = _mm256_and_si256(m, _mm256_cmpgt_epi8(_mm256_set1_epi8(-118), x));
@@ -262,38 +262,18 @@ static inline unsigned piece_mask(const struct piece *pat, const unsigned char *
 }
 
 static inline uint64_t block_mask(const struct piece *pat, const unsigned char *p,
-                                  uint64_t *lines, int digits) {
+                                  uint64_t *lines) {
     unsigned lo, hi;
-    uint64_t hits = piece_mask(pat, p, &lo, digits);
-    hits |= (uint64_t)piece_mask(pat, p + 32, &hi, digits) << 32;
+    uint64_t hits = piece_mask(pat, p, &lo);
+    hits |= (uint64_t)piece_mask(pat, p + 32, &hi) << 32;
     *lines = lo | ((uint64_t)hi << 32);
     return hits;
 }
 
-/* Subtracting hits from LF clears exactly one LF per matching line.
-   A borrow out is an unfinished matching line. */
-static inline void count_short(struct search *s, const unsigned char *p, size_t left) {
-    unsigned char carry = 0;
-    size_t total = 0;
-    while (left >= 64) {
-        if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
-        uint64_t nl;
-        uint64_t hits = block_mask(&s->right, p, &nl, 0);
-        unsigned long long diff;
-        carry = _subborrow_u64(carry, nl, hits, &diff);
-        total += __builtin_popcountll(nl & ~diff);
-        p += 64;
-        left -= 64;
-    }
-    s->found += total;
-    if (carry) {
-        ++s->found;
-        const unsigned char *nl = memchr(p, '\n', (size_t)(s->end - p));
-        if (!nl) return;
-        s->seen = nl + 1;
-    }
-    for (size_t i = 0; i < left; ++i) candidate(s, p + i);
-}
+/* Checked as a separate exact-span kernel. The decimal-pair masks
+   above are for count_pair and have a different proof boundary. */
+#include "short_scalar.h"
+#include "short.h"
 
 static inline uint64_t probes(const struct filter *f, const unsigned char *p) {
     return starts(f, p) | ((uint64_t)starts(f, p + 32) << 32);
@@ -375,8 +355,8 @@ static inline size_t count_pair(const struct search *s, const unsigned char *p, 
         if (left > PREFETCH) __builtin_prefetch(p + PREFETCH, 0, 3);
         const unsigned char *q = p + shift;
         uint64_t lines, unused;
-        uint64_t ends = wide ? wide_mask(&s->left, p, &unused) : block_mask(&s->left, p, &unused, 1);
-        uint64_t hits = wide ? wide_mask(&s->right, q, &lines) : block_mask(&s->right, q, &lines, 1);
+        uint64_t ends = wide ? wide_mask(&s->left, p, &unused) : block_mask(&s->left, p, &unused);
+        uint64_t hits = wide ? wide_mask(&s->right, q, &lines) : block_mask(&s->right, q, &lines);
         unsigned long long diff;
         ready = _subborrow_u64(ready, lines, ends, &diff);
         hits &= lines ^ ends ^ diff;
@@ -441,7 +421,7 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     /* Number of legal starts, so even the last shifted vector is in range. */
     size_t left = length - width + 1;
     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
-        count_short(s, p, left);
+        s->found += count_short(p, length, (const unsigned char *)probe->text, width);
         return;
     }
     const struct filter f = select_filter(probe, p, left);

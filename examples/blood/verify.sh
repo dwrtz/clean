@@ -1,8 +1,9 @@
 #!/bin/sh
 # Stage one snapshot for verification and all native builds.
 set -eu
+if test -L build/verified; then unlink build/verified; fi
 dir=$(mktemp -d build/verify.XXXXXXXX)
-cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
+cp *.lean ../../toolchain/simd/Simd.lean short.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
 (
     cd "$dir"
     for n in 0 1 2 3; do
@@ -11,11 +12,11 @@ cp *.lean query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
     for n in 0 1 2 3 4 5 6 7; do
         printf '#define CJQ_PLAN %s\n#include "cjq.c"\n' "$n" >"j$n.c"
     done
-    sha256sum *.lean *.c tree.h index.h >inputs.sha256
+    sha256sum *.lean *.c *.h >inputs.sha256
     digest=$(sha256sum inputs.sha256)
     printf 'manifest %s inputs.sha256\n' "${digest%% *}" >run.clean
 )
-cat project.clean >> "$dir/run.clean"
+cat short.clean project.clean >> "$dir/run.clean"
 "${CLEAN:-../../build/clean}" verify "$dir/run.clean" "$dir/out"
 test -f "$dir/out/verified"
 cmp "$dir/out/Search/input.c" "$dir/out/source/search.c"

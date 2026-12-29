@@ -12,11 +12,6 @@ append Projection.lean
 require CLean.Projection decimal_exact threshold ordered put digitLane stringLane probes batch hint recover shortCopy
 audit
 
-module Count.lean
-append Count.lean
-require CLean.Count block word append pair eligible aligned
-audit
-
 module Tree.lean
 append Tree.lean
 require CLean.Tree zeroLane zeroBlock block lines refill resume

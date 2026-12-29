@@ -127,3 +127,38 @@ The [v0.0.17 CLI suite](https://github.com/anomalyco/blood-benchmarks/blob/0e909
 - Each row compares complete stdout from all three tools and requires exit 0 before timing. Directory comparisons sort lines without deduplicating them. The two primary workloads preserve exact order. The regex output is 28,166 lines (2,835,982 bytes) and its BLAKE3 digest matches the published `d6c83699f71ac82657152fee3c2dcb5704a3e2ac70318f4e01983376875f1900`. The array filter returns 9,867 IDs (58,069 bytes). All three jq [output hashes](outputs.sha256) match the upstream SHA-256 values.
 - Blood’s `bbench` 0.1.0 ran three warmups and ten measured invocations per command (30 in the confirmation run) in ABBA order with the epoch lock and parity checking. Single-threaded commands run through `taskset -c 2`, leaving the pipe reader unpinned. The tree count and parallel source searches use default parallelism. Startup, reading, matching, formatting and writing are inside each timed process. The two regex counts and all parallel directory searches write to the null device. Other runs write to a drained pipe. No hardware counters or load cutoff were used.
 - [collect.sh](collect.sh) keeps every wall time in nanoseconds, execution sequence, runner configuration, host load, digest, command, median and paired verdict. Full bbench JSON stays under `build/results/`. [report.jq](report.jq) checks the samples and recomputes the medians. The printed ratios divide medians. The final column comes from bbench’s separate paired analysis. An inconclusive verdict means the run did not establish a reliable winner.
+
+## Checked short literals
+
+From the repository root with Lean 4.24.0, run `LEAN="$(elan which lean)" make CC=clang short-check`.
+This builds the public verifier directly from C, runs the proposition substitution
+tests, checks both headers and tries each mutation with a fresh manifest. It
+runs independent line-splitting tests and ASan/UBSan for the incumbent and the
+integer-mask rewrite. The full project also checks the production headers
+before compiling from the same snapshot.
+
+[ShortSpec.lean](ShortSpec.lean) fixes a byte-by-byte LF and EOF scan.
+The two initialized, readable, immutable spans need no padding. The length
+is below 2⁶³, the key has one to four nonzero ASCII bytes other than LF.
+Text bytes are unrestricted. The caller supplies valid pointers, a 64-bit
+size_t and unsigned long long, 8-bit bytes and 32-bit unsigned. Storage
+must remain live throughout the call.
+
+[ShortSource.lean](ShortSource.lean) defines a small canonical C grammar and
+finite execution rules. A proposed parse must render the entire source
+byte-for-byte. Unsupported expressions, extra statements and even alternate
+formatting fail closed. The scan consumes 64 **starts**, so shifted loads
+may reach three bytes beyond the block. The scalar suffix visits all
+remaining bytes. [ShortProof.lean](ShortProof.lean) proves count, termination,
+all lane bounds, shifts and nonwrapping totals using [Count.lean](Count.lean)
+for the intentional modular difference. The reduction can AND comparisons
+before packing or AND packed words after each comparison.
+
+The owner protects `short.clean`, its pins, the grammar, input policy and
+test harness. Candidate headers and proof scripts are separate. The grammar's
+interpretation of C and intrinsics, ABI, compiler, target features, include
+environment and linking are trusted. This is a source theorem. There is no
+linked instruction certificate here. CLI parsing, mapping, dispatch, output,
+the decimal-pair scanner and recursive walker remain outside this theorem.
+Use a trusted build directory and reviewed scripts as Lean elaboration can
+execute code. No proof or range monitor is linked into either counter.

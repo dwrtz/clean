@@ -9,9 +9,18 @@ PROOFS := $(wildcard toolchain/verify/*.lean) $(wildcard toolchain/*.lean) $(wil
         native-check mutations frontend-test self-host-test self-test arena-test parser-test loops-test project-test proc-test machine-test check-isolated
 all: build/clean
 
+ifneq ($(wildcard /usr/bin/sw_vers),)
+SEED_FLAGS := -D_DARWIN_C_SOURCE
+endif
 build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile compiler.mk build/.compiler
-	$(CC) -std=c17 -O2 -g0 -Wall -Wextra -Werror $(NATIVE) -o $@
+	$(CC) $(SEED_FLAGS) -std=c17 -O2 -g0 -Wall -Wextra -Werror $(NATIVE) -o $@
 	$(CC) -std=c17 -Wall -Wextra -Werror -include toolchain/checked.h -fsyntax-only toolchain/checked.c
+
+# This source-only project imports no installed compiler modules.
+.PHONY: short-check
+short-check: build/seed
+	CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" sh toolchain/tests/oblige.sh "$(CURDIR)/build/seed"
+	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh short/check.sh
 
 build/clean: build/seed $(PROOFS)
 	./build/seed bootstrap
