@@ -168,7 +168,17 @@ Rescore the saved run from the repository root with
 
 ```sh
 python3 toolchain/optimize.py --report examples/blood/short/results/fused/run.json
+python3 toolchain/check_promotion.py examples/blood/short/optimize.json examples/blood/short/results/fused
 ```
+
+The second command also reconstructs the winning manifest and recipe
+from the current checkout. It checks the source and proof inputs, policy,
+driver, recorded flags and frozen binary identifiers. It fails on a stale
+source edit even if the project's own manifest has been refreshed.
+Use `make short-check` to rerun Lean. Use `--replay` on the local
+experiment directory for the original artifacts and full verifier logs.
+The [command measurements](../examples/blood/lab/apple/fused/README.md)
+compare the promoted binary with the previous version, main and Blood.
 
 To regenerate the four proposals and run a **new** holdout, export the
 commit with the extended checker and the previous incumbent. This leaves

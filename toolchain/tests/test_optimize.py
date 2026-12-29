@@ -1,4 +1,5 @@
 """Decision, evidence binding and proposal ownership checks. No timer required."""
+import json
 import sys
 import tempfile
 import unittest
@@ -6,7 +7,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from optimize import BASE, decide, digest, files, proposal_files, select, validate
+from check_promotion import check_source
+from optimize import BASE, FLAGS, ROOT, decide, digest, files, proposal_files, select, validate
 
 
 def trial():
@@ -97,6 +99,40 @@ class Policy(unittest.TestCase):
             (d / "Spec.lean").write_text("False")
             with self.assertRaisesRegex(ValueError, "permitted proof"):
                 proposal_files(d, "k.h", ["Agent.lean"])
+
+    def test_check_promoted_checkout(self):
+        with tempfile.TemporaryDirectory() as work:
+            p = Path(work)
+            run = trial()
+            spec = dict(header="kernel.h", flags=[])
+            run["policy"].update(targets=dict(local=spec), inputs=["kernel.h", "Proof.lean"],
+                                 recipe="owner.clean")
+            run.update(target="local", flags=FLAGS, driver=digest(ROOT / "toolchain/optimize.py"))
+            run["result"] = decide(run)
+            project = p / "project.json"
+            project.write_text(json.dumps(run["policy"]))
+            (p / "owner.clean").write_text("module Proof.lean\n")
+            src = p / "src"
+            src.mkdir()
+            for name in ("Simd.lean", "bench.h"):
+                (src / name).write_bytes((ROOT / "toolchain/simd" / name).read_bytes())
+            for name in run["policy"]["inputs"]:
+                (p / name).write_text(name)
+                (src / name).write_bytes((p / name).read_bytes())
+            manifest = src / "inputs.sha256"
+            manifest.write_text("".join(f"{h}  {n}\n" for n, h in files(src).items()))
+            snapshot = files(src)
+            (src / "run.clean").write_text(f"manifest {digest(manifest)} inputs.sha256\n"
+                                          + (p / "owner.clean").read_text())
+            run["attempts"]["verified"].update(inputs=files(src), snapshot=snapshot,
+                                                receipt="ok", proof_log="log")
+            self.assertEqual(check_source(project, run), ("kernel.h", digest(p / "kernel.h")))
+            for name in ("kernel.h", "Proof.lean", "owner.clean"):
+                old = (p / name).read_bytes()
+                (p / name).write_bytes(old + b"changed")
+                with self.assertRaisesRegex(ValueError, "changed"):
+                    check_source(project, run)
+                (p / name).write_bytes(old)
 
 
 if __name__ == "__main__":
