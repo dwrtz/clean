@@ -59,7 +59,7 @@ For instruction-level checking on x86-64 Linux, `./build/clean bootstrap --machi
 | [Channel](examples/channel/README.md) | C11 ring buffer with verified guards and wraparound addressing | `make project-test` |
 | [Concurrent map](examples/map/README.md) | Incremental resizing and reader-safe reclamation | `make demo` |
 
-Run `make -j4 check-isolated` for a fresh build and the full suite with a restricted PATH. The audio shared library, linker tests and optional ELF checks use GCC by default. Use `make ftlc-test` to run the bootstrap, frontend and project checks, audio proofs and static audio tests with FTLC alone. See [compiler selection](toolchain/README.md#compiler-selection) for overrides.
+Run `make -j4 check-isolated` for a fresh build and the host's suite with a restricted PATH. On Linux the audio shared library, linker tests and optional ELF checks use GCC by default. Use `make ftlc-test` to run the bootstrap, frontend and project checks, audio proofs and static audio tests with FTLC alone. See [compiler selection](toolchain/README.md#compiler-selection) for overrides.
 
 ## Verification scope
 
@@ -80,9 +80,9 @@ CLean uses the [Apache License 2.0](LICENSE) and is independent of [Certora’s 
 ## Apple Silicon
 
 Use Apple Clang, Make, Lean 4.24.0, sha256sum, rg and jq. On macOS
-`make` builds the C seed and fresh Lean checker modules. Its launcher finds
-them without Linux procfs. This is a development verifier with the same
-project audit, without the two-generation Linux bootstrap or ELF checks.
+`make` builds the C seed, fresh Lean checker modules and a certificate
+for the parser headers. Its launcher finds them without Linux procfs.
+This development verifier uses the same project audit.
 
 ```sh
 export LEAN="$(elan which lean)"
@@ -97,6 +97,13 @@ The [short-literal project](examples/blood/short.clean) proves the scalar,
 AVX2 and native NEON C against one [reference](examples/blood/ShortSpec.lean).
 The mutation suite checks all source variants and runs the native kernels
 with and without sanitizers. See [the proof boundary](examples/blood/README.md#checked-short-literals).
+
+On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
+the source verifier and runs the parser, frontend, loops, procedures,
+projects, driver bounds, decision, map, audio and short-literal checks.
+The Linux self-host suite, including release and bootstrap-dependent
+tests, and the ELF machine checks require a Linux build. The Blood CLI
+and SQLite demo commands remain separate.
 
 ## Agent proposals
 

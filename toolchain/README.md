@@ -225,7 +225,9 @@ Make tracks compiler selection in each build directory to prevent mixing object 
 | `make mutations` | Six incorrect C expressions must fail a Lean proof. Three unsupported edits and a changed ABI must fail extraction. A duplicate stereo lane must fail its contract |
 | `make verify` | 32 pinned map inputs, fresh native builds, 265 Lean declarations, demonstrations and 82,944 trace entries |
 | `make replay` | Also checks five original object digests using Debian Clang 19.1.7 (3+b1) |
-| `make check-isolated` | Forces the normal check suite to rebuild with a short tool allowlist on PATH |
+| `make short-check` | Verifies the short-counter headers, tests mutations, runs native differential and sanitizer cases |
+| `make check-apple` | Darwin source verifier and native checks, including map, audio and the short counter, excluding the Linux release and ELF checks |
+| `make check-isolated` | Forces `check` on Linux or `check-apple` on Darwin to rebuild with a short tool allowlist on PATH |
 
 The [audio project](../examples/audio/project.clean) uses the [public expression binder](Bindings.md) to translate seven expressions for push admission, end time, consumption, queue release, phase, pull prediction and pull admission. It checks the surrounding source, headers and coefficient table against a reviewed digest. The [bridge](../examples/audio/proof/AudioBridge.lean) relates their finite-width semantics to [Async48](../examples/audio/proof/Async.lean) for a valid step, initial phase and queue snapshot, for every partition of at most 4,096 output frames. The [buffer proof](../examples/audio/proof/Buffer.lean) then applies both guards over a schedule of callbacks. See [the timing assumptions](../examples/audio/BUFFER.md) before applying it to a device.
 

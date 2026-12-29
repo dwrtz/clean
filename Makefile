@@ -73,6 +73,14 @@ mutations: build/clean
 
 check: self-host-test self-test integrity demo verify audio-proof frontend-test loops-test project-test proc-test machine-test native-check mutations
 
+# Darwin installs the seed and fresh Lean modules. It has neither the
+# Linux bootstrap artifacts (including Scalar.olean) nor ELF executables.
+.PHONY: check-apple model-test
+check-apple: model-test integrity demo verify audio-proof frontend-test loops-test project-test proc-test native-check mutations short-check
+	sh toolchain/tests/driver-bounds.sh
+	sh toolchain/tests/decisions.sh
+	@echo "Apple source and native tests passed. Linux self-host and ELF checks excluded."
+
 loops-test: build/clean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -DwarningAsError=true toolchain/tests/LoopCases.lean
 	sh toolchain/tests/loops.sh
@@ -124,11 +132,13 @@ parser-test: build/clean
 self-host-test: build/clean
 	sh toolchain/tests/rebuild.sh
 
-self-test: build/clean arena-test parser-test
+model-test: build/clean arena-test parser-test
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/Grammar.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/NativeParse.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/CScalarCases.lean
 	LEAN_PATH=build/verify "$(LEAN)" -j2 -s65536 -DwarningAsError=true toolchain/tests/VisitorCases.lean
+
+self-test: model-test
 	sh toolchain/tests/self-project.sh
 	sh toolchain/tests/front.sh
 	sh toolchain/tests/driver-bounds.sh

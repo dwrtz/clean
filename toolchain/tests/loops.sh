@@ -10,7 +10,10 @@ export LEAN_PATH="$PWD/build/verify"
 # Require both kernels, a probe-free executable and a measurable difference
 # in generated code when compaction selects the wrong lane.
 cc=${CC:-${FTLC:-ftlc}}
-compile() { "$cc" -std=c17 -O2 -g0 -Wall -Wextra -Werror "$@"; }
+darwin=
+symbol=
+if test -x /usr/bin/sw_vers; then darwin=-D_DARWIN_C_SOURCE; symbol=_; fi
+compile() { "$cc" $darwin -std=c17 -O2 -g0 -Wall -Wextra -Werror "$@"; }
 if test -f "$t/app/input.s"; then
     code=s
     grep -q '^cl_compact:$' "$t/app/input.s"
@@ -23,10 +26,10 @@ if test -f "$t/app/input.s"; then
 else
     code=o
     nm "$t/app/checked.o" >"$t/symbols"
-    grep -q ' clean_probe_0$' "$t/symbols"
-    grep -q ' clean_probe_1$' "$t/symbols"
+    grep -q " ${symbol}clean_probe_0$" "$t/symbols"
+    grep -q " ${symbol}clean_probe_1$" "$t/symbols"
     nm "$t/app/clean" >"$t/symbols"
-    if grep -q ' clean_probe_' "$t/symbols"; then exit 1; fi
+    if grep -q " ${symbol}clean_probe_" "$t/symbols"; then exit 1; fi
     sed 's/ + 1u//' "$t/app/input-probe.c" | compile -x c -c - -o "$t/wrong.o"
 fi
 cmp "$t/app/input.$code" "$t/app/checked.$code"

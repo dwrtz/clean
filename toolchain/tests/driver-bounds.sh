@@ -105,7 +105,7 @@ mutate driver 's/capacity=bytes+1/capacity=bytes/'
 mutate driver 's/path_count>=32/path_count>32/'
 mutate driver 's/hosts>64/hosts>90/'
 mutate bootstrap 's/count>capacity-4/count>capacity-3/'
-sed -i 's/WEXITSTATUS(status)==0/WEXITSTATUS(status)!=0/' "$t/process.h"
+sed 's/WEXITSTATUS(status)==0/WEXITSTATUS(status)!=0/' toolchain/process.h >"$t/process.h"
 if check > "$t/log" 2>&1 || ! grep -q 'Check.lean:.*error:' "$t/log"; then
     cat "$t/log" >&2
     echo "Expected rejection of reversed child status" >&2
