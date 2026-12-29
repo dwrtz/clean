@@ -24,6 +24,14 @@ counts the three-byte literal `lib`, outside the new dispatch.
 The separate `edge_lines` workload was 5.9% slower. These diagnostics
 do not establish a cause.
 
+An `otool -tv` comparison of the two measured binaries found 463
+instructions in `_count_short` in each. Its start moved 36 bytes.
+After expressing internal branch destinations relative to the
+function start, only four loads differed. They accessed the same
+16 mask weights at different addresses, confirmed with
+`otool -s __TEXT __const`. This observation is specific to the two
+builds and supplies no proof about linked instructions.
+
 | Process workload | Previous ms | Winner ms | Blood ms | Blood / winner |
 | --- | ---: | ---: | ---: | ---: |
 | `dependencies` | 12.430 | 12.312 | 24.696 | 2.006× |

@@ -1,4 +1,5 @@
 """Cross-check the original workload, unchanged references and fresh data."""
+import hashlib
 import json
 import shutil
 import sys
@@ -52,6 +53,30 @@ class Compact(unittest.TestCase):
         self.assertEqual(freeze["finalist"], run["result"]["challenger"])
         self.assertEqual(run["attempts"][freeze["finalist"]]["inputs"]["adaptive.h"],
                          digest(HERE / "first_reverse.h"))
+
+    def test_development_sources(self):
+        # The pilot called the new function directly, before adding the
+        # scoped binding that permits reusing the selector grammar.
+        first = (HERE / "first.h").read_text()
+        fast = first.replace("#define count_five five_compact\n", "").replace(
+            "#undef count_five\n", "").replace("return count_five(", "return five_compact(")
+        start = fast.index("    while (n - i >= 5)")
+        end = fast.index("\n}", start)
+        variants = {
+            "control": (BLOOD / "adaptive/adaptive.h").read_text(),
+            "brief": (BLOOD / "adaptive/brief.h").read_text(),
+            "fast": fast,
+            "skip": fast.replace("if (p[i] == key[0])", "if (!pending && p[i] == key[0])"),
+            "simple": fast.replace("if (p[i] == key[0])", "if (1)").replace("j = 1;", "j = 0;"),
+            "full": fast[:start] + "    return short_tail(p, n, key, 5, i, total, pending);" + fast[end:],
+        }
+        expected = json.loads((ARCHIVE / "pilot.jsonl").read_text().splitlines()[0])
+        self.assertEqual({k: hashlib.sha256(v.encode()).hexdigest()
+                          for k, v in variants.items()}, expected)
+        for row in pilot(ARCHIVE):
+            self.assertCountEqual(row["order"], list(variants))
+            self.assertEqual(set(row["ns"]), set(variants))
+            self.assertTrue(all(ns > 0 for ns in row["ns"].values()))
 
     def test_new_confirmation(self):
         run = load(ARCHIVE)

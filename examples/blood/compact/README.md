@@ -11,7 +11,7 @@ The [reference](../ShortSpec.lean), [permitted inputs](../FiveSpec.lean),
 and [process protocol](../adaptive/process.py) are unchanged.
 
 The earlier challenger lost 2.05% on 132–163 byte inputs. The new C
-routes samples shorter than 513 bytes directly to the dense loop.
+routes inputs shorter than 513 bytes directly to the dense loop.
 It keeps the 512-start sampler, original thresholds and filtered
 callees on longer inputs. The dense loop now packs eight groups of
 eight flags into a single 64-bit lane and ends its scalar suffix
@@ -69,8 +69,10 @@ The [development pilot](results/apple/pilot.jsonl) used eleven
 shuffled rounds per task. Its first row identifies the source
 digests. The version skipping comparisons on pending lines had
 large outliers on short inputs and was excluded before screening.
-The direct control, previous selector and development versions are
-diagnostic only. No pilot timings enter either confirmation.
+The [replay tests](test_review.py) reconstruct all six pilot headers
+and check their digests. The pilot used the same benchmark C and
+compiler flags. These prototypes were differential-tested only.
+No pilot timings enter either confirmation.
 
 | [Screen](results/apple/run.json) | Probe order | Scalar precheck | Sum of medians, µs | Proof s |
 | --- | --- | --- | ---: | ---: |
