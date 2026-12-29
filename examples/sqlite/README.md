@@ -45,6 +45,44 @@ All 113,988 rows and 482,430 typed cells matched. The tiny-string
 regression persisted across all 12 pairs, with a median speedup of
 **0.987×**. The 8 KiB and multilingual cases reached 2.124× and 3.443×.
 
+### Follow-up on the M4
+
+During the [cgrep short-counter experiment](../blood/layout/README.md),
+the [tuner](results/apple/v16u2/tuning.csv) selected v16u2. Its patch
+differs from the [archived patch](results/apple/winner.diff) only in
+the unroll hint, which changed from 8 to 2. The [two library hashes](results/apple/v16u2/artifacts.sha256)
+match the previous run. All 113,988 rows and 482,430 typed cells
+matched. Each candidate and the sanitized winner passed 219,322
+bounded length tests. The verifier rejected the carry, width and
+masked-fill mutations.
+
+The [demo](results/apple/v16u2/demo.csv) overlapped a cgrep proof
+replay. A [standalone repeat](results/apple/v16u2/standalone.csv)
+used the same executables after the other tests ended, with the
+[host](results/apple/v16u2/host.txt) about 90% idle beforehand.
+Each entry is the median paired speedup over 12 ABBA/BAAB pairs.
+
+| Workload | Demo | Standalone |
+| --- | ---: | ---: |
+| 8 KiB chunks | 2.070× | 2.148× |
+| Source lines | 1.118× | 1.130× |
+| Multilingual | 3.315× | 3.372× |
+| 0–15 byte strings | 0.986× | 1.013× |
+| Bound MiB | 2.297× | 2.302× |
+| BLOB control | 1.002× | 1.005× |
+| API filter | 2.035× | 2.048× |
+
+The short-string case won 3/12 pairs and then 11/12 with the same
+binaries. The earlier regression remains unresolved. Neither timing
+set changes the optimizer decision. After the demo, repeat the SQL
+measurement from this directory with
+
+```sh
+build/bench ./build/upstream.so ./build/fast.so \
+  build/sqlite-amalgamation-3550000/sqlite3.c \
+  build/sqlite-amalgamation-3550000/sqlite3.h > build/standalone.csv
+```
+
 ## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.

@@ -1,0 +1,7 @@
+Darwin 25.5.0 arm64, Apple clang version 21.0.0 (clang-2100.1.1.101), Lean 4.24.0
+NEON, unpinned, SQLite 3.55.0
+The demo overlapped a cgrep proof replay. Before the standalone SQL repeat:
+Apple M4
+CPU usage: 5.75% user, 11.50% sys, 82.75% idle
+CPU usage: 6.22% user, 3.42% sys, 90.34% idle
+CPU usage: 5.75% user, 3.38% sys, 90.85% idle
