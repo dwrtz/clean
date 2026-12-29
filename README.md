@@ -88,6 +88,7 @@ This development verifier uses the same project audit.
 export LEAN="$(elan which lean)"
 make
 make short-check
+make five-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -97,6 +98,10 @@ The [short-literal project](examples/blood/short.clean) proves the scalar,
 AVX2 and native NEON C against one [reference](examples/blood/ShortSpec.lean).
 The mutation suite checks all source variants and runs the native kernels
 with and without sanitizers. See [the proof boundary](examples/blood/README.md#checked-short-literals).
+The [separate five-byte trial](examples/blood/five/README.md) checks
+reordered comparisons and selective early exits on NEON. Build the trial
+CLI with `make -C examples/blood five-candidate`. The default CLI retains
+its previous five-byte path after a regression on sparse logs.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
@@ -118,5 +123,6 @@ python3 toolchain/optimize.py examples/sqlite/length/optimize.json --target appl
 make -C examples/sqlite -j2 demo
 ```
 
-The [uncached Blood comparison](examples/blood/lab/apple/fused/README.md) uses
-whole commands. It is separate from the proof and the kernel timings.
+The uncached Blood comparisons for the [production build](examples/blood/lab/apple/fused/README.md)
+and [five-byte trial](examples/blood/lab/apple/five/README.md) use whole
+commands. Run `make -C examples/blood replay-apple` to check the records.

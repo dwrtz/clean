@@ -1,9 +1,32 @@
 """Exercise the production decision without generating or timing holdout files."""
+import json
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
+from pathlib import Path
 
 sys.dont_write_bytecode = True
-from confirm import PAIRS, TASKS, TOOLS, decision
+from confirm import BLOOD, HERE, PAIRS, TASKS, TOOLS, decision, digest
+
+
+class ArchivedTrial(unittest.TestCase):
+    def test_sources_match_frozen_experiment(self):
+        archive = HERE / "results/apple"
+        run = json.loads((archive / "run.json").read_text())
+        frozen = json.loads((archive / "cli-freeze.json").read_text())
+        self.assertEqual(run["proposal_files"], run["policy"]["targets"]["apple-silicon"]["proposals"])
+        for index, header in enumerate(run["proposal_files"], 1):
+            proposal = run["attempts"][f"c{index}"]
+            self.assertEqual(digest(HERE / header), proposal["snapshot"]["five_neon.h"])
+        self.assertEqual(digest(BLOOD / "cgrep.c"), frozen["source"]["before"])
+        with tempfile.TemporaryDirectory() as work:
+            trial = Path(work) / "cgrep.c"
+            shutil.copyfile(BLOOD / "cgrep.c", trial)
+            subprocess.run(["patch", "-s", "-F", "0", trial], check=True,
+                           input=(HERE / "dispatch.patch").read_bytes())
+            self.assertEqual(digest(trial), frozen["source"]["after"])
 
 
 class Confirmation(unittest.TestCase):

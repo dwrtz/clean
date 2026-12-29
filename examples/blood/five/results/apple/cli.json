@@ -1,0 +1,675 @@
+{
+  "freeze": "cc1821ce9ebc9217d61c2c7128dfc90caa469c01f967ed803f144dd59c115616",
+  "result": {
+    "decision": "KEEP",
+    "medians_ns": {
+      "after": {
+        "collisions": 6206375.0,
+        "frequent": 5730958.5,
+        "sparse": 7136104.0
+      },
+      "before": {
+        "collisions": 6953166.5,
+        "frequent": 9799416.5,
+        "sparse": 6735895.5
+      }
+    },
+    "ratios": {
+      "collisions": 1.1203265191033414,
+      "frequent": 1.7099088224072814,
+      "sparse": 0.9439177876331398
+    },
+    "speedup": 1.231475894159089,
+    "wins": 29
+  },
+  "rows": [
+    {
+      "count": 130897,
+      "ns": {
+        "after": 176401500,
+        "before": 395981375
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 130897,
+        "before": 130897
+      },
+      "seed": 15128398019199663684,
+      "sha256": "9ecf8e27f6c3390df32e55ec68f16a5d4c3f44f87462419c8b3f8a5f4b12b2e3",
+      "task": "frequent"
+    },
+    {
+      "count": 8081,
+      "ns": {
+        "after": 6904250,
+        "before": 8615083
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8081,
+        "before": 8081
+      },
+      "seed": 12269373394217506304,
+      "sha256": "a17cbecf27242c13d658c4ba97411a9bd1c1d7bdd0a8016de201285d45e3d68d",
+      "task": "sparse"
+    },
+    {
+      "count": 8089,
+      "ns": {
+        "after": 5715125,
+        "before": 7821334
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8089,
+        "before": 8089
+      },
+      "seed": 3296363090400698988,
+      "sha256": "0dede20036d64176e9f6d8cc8cadb0a8f52447e44c67622a51a3419865ee3281",
+      "task": "collisions"
+    },
+    {
+      "count": 8253,
+      "ns": {
+        "after": 6832667,
+        "before": 6050458
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8253,
+        "before": 8253
+      },
+      "seed": 4619851223985359852,
+      "sha256": "f5f60dd8d26223626207aa52b59c072368d3d9010bb9c9d1685a4ca0b971ee6a",
+      "task": "sparse"
+    },
+    {
+      "count": 8174,
+      "ns": {
+        "after": 6455709,
+        "before": 6657959
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8174,
+        "before": 8174
+      },
+      "seed": 11548855982754910112,
+      "sha256": "47bf42902290c3bb25eae412dadc864123bd4306747c5690d1615ac9204b79a0",
+      "task": "collisions"
+    },
+    {
+      "count": 131205,
+      "ns": {
+        "after": 6244833,
+        "before": 10521584
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 131205,
+        "before": 131205
+      },
+      "seed": 18194089963779664501,
+      "sha256": "8fbd7b4faa6b1200be92bace4c03699687dd5917c3336edd5e8aca062c5f604d",
+      "task": "frequent"
+    },
+    {
+      "count": 8299,
+      "ns": {
+        "after": 5299542,
+        "before": 6612417
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8299,
+        "before": 8299
+      },
+      "seed": 7973835248005495895,
+      "sha256": "1e1c62b6d5204d42647c80b1be33680cb78fed7a3a0a58c0bee4c2dd086b41ee",
+      "task": "collisions"
+    },
+    {
+      "count": 131255,
+      "ns": {
+        "after": 5682125,
+        "before": 9060292
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 131255,
+        "before": 131255
+      },
+      "seed": 9566895555598917640,
+      "sha256": "a15f61d5a2e1ae15b6fe33dd122c0e46ed319ea7405c2c311a36d70af80c6a99",
+      "task": "frequent"
+    },
+    {
+      "count": 8086,
+      "ns": {
+        "after": 5522583,
+        "before": 6199041
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8086,
+        "before": 8086
+      },
+      "seed": 7948794411018669059,
+      "sha256": "77e052d307e228a4667fa484aa2e787c865793a811633884a68cbfd2fa69bf3b",
+      "task": "sparse"
+    },
+    {
+      "count": 8157,
+      "ns": {
+        "after": 5367500,
+        "before": 6253959
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8157,
+        "before": 8157
+      },
+      "seed": 12533220263692597354,
+      "sha256": "045d242b6bad4159771009dbac77beeed8f9df21fbf999faa61848739381e668",
+      "task": "collisions"
+    },
+    {
+      "count": 130962,
+      "ns": {
+        "after": 5090916,
+        "before": 8964750
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 130962,
+        "before": 130962
+      },
+      "seed": 9259797613319757922,
+      "sha256": "a47bd33b900a8418dfed27d9ce29888c798e0af33767b4f03bf85c92417e8ffc",
+      "task": "frequent"
+    },
+    {
+      "count": 8350,
+      "ns": {
+        "after": 5294334,
+        "before": 5962208
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8350,
+        "before": 8350
+      },
+      "seed": 1366210924428462540,
+      "sha256": "e5c5ecab7e50bd0c9f3bc7bc83593a8eb3fc32416e5765d4ddc131521aee4fa5",
+      "task": "sparse"
+    },
+    {
+      "count": 131139,
+      "ns": {
+        "after": 6041334,
+        "before": 9989500
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 131139,
+        "before": 131139
+      },
+      "seed": 3051655348251589473,
+      "sha256": "41d047595e9a2c8ec42ca17e8bb770c4585634090178e1267d99f461978fa3c2",
+      "task": "frequent"
+    },
+    {
+      "count": 8267,
+      "ns": {
+        "after": 7493709,
+        "before": 6662625
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8267,
+        "before": 8267
+      },
+      "seed": 14832073675173990125,
+      "sha256": "dc00d9286713b60b0ae38d1fc514cb17fd2a5b7a63a77be9d9f328c2aa4bface",
+      "task": "sparse"
+    },
+    {
+      "count": 8208,
+      "ns": {
+        "after": 5734666,
+        "before": 8010458
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8208,
+        "before": 8208
+      },
+      "seed": 9286788940570896466,
+      "sha256": "7fb939a26245410854fc19c541566a666f22518f189de16c91894ab7b9dbcb21",
+      "task": "collisions"
+    },
+    {
+      "count": 8094,
+      "ns": {
+        "after": 7723750,
+        "before": 6386916
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8094,
+        "before": 8094
+      },
+      "seed": 10645894236169481182,
+      "sha256": "65b884fddb14f6e2e15d55ae58e75530931797900fbf66103ca67ce501937f0a",
+      "task": "sparse"
+    },
+    {
+      "count": 8287,
+      "ns": {
+        "after": 7257250,
+        "before": 7190333
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8287,
+        "before": 8287
+      },
+      "seed": 15854714879872068813,
+      "sha256": "1372fe9bee25a733f10c592a8ef447279856a81126415b043613214cce44d3d9",
+      "task": "collisions"
+    },
+    {
+      "count": 131066,
+      "ns": {
+        "after": 5356209,
+        "before": 9079417
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 131066,
+        "before": 131066
+      },
+      "seed": 3907482186861636591,
+      "sha256": "e7fa4285938311aa73c1a453fd7b9007411a095aec7e0d69c84fc491d1dc0798",
+      "task": "frequent"
+    },
+    {
+      "count": 8202,
+      "ns": {
+        "after": 7345167,
+        "before": 6459250
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8202,
+        "before": 8202
+      },
+      "seed": 7498495919929151960,
+      "sha256": "0feceaa2e72a11608594edcd69bdc0721b499e8179277d6eca66089ac639749b",
+      "task": "sparse"
+    },
+    {
+      "count": 8318,
+      "ns": {
+        "after": 6824583,
+        "before": 7158917
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8318,
+        "before": 8318
+      },
+      "seed": 681877276904274661,
+      "sha256": "d47c5011e6024d65adb15d8b559c8ce33d7f0f8a1acb2d9958418a4fcb881441",
+      "task": "collisions"
+    },
+    {
+      "count": 131126,
+      "ns": {
+        "after": 5867500,
+        "before": 9935792
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 131126,
+        "before": 131126
+      },
+      "seed": 7380555806179147615,
+      "sha256": "5c32bf4891d4aa3ce824e379f4fa6e130e099eac54b8ed0977a092b371323d67",
+      "task": "frequent"
+    },
+    {
+      "count": 131209,
+      "ns": {
+        "after": 7315042,
+        "before": 9931208
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 131209,
+        "before": 131209
+      },
+      "seed": 4462898995182057358,
+      "sha256": "1c0a766cbae4aaefc07d5a30e6db1d4a483c9538c38585890b22a136e10263a0",
+      "task": "frequent"
+    },
+    {
+      "count": 8233,
+      "ns": {
+        "after": 6292083,
+        "before": 6747416
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8233,
+        "before": 8233
+      },
+      "seed": 17927528771652986248,
+      "sha256": "f2ebc794d30ffb3a92a6ac61458a71dab9fea8b435586959e2b4676ffa4a7e6c",
+      "task": "collisions"
+    },
+    {
+      "count": 8166,
+      "ns": {
+        "after": 7243708,
+        "before": 7363750
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8166,
+        "before": 8166
+      },
+      "seed": 8258695530874273586,
+      "sha256": "5ce6db709cd2b9656faecd71b5233ec75af5b4d5ec37e2b58ea95f0edf42d316",
+      "task": "sparse"
+    },
+    {
+      "count": 8174,
+      "ns": {
+        "after": 7538958,
+        "before": 7071083
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8174,
+        "before": 8174
+      },
+      "seed": 376169351397741742,
+      "sha256": "c9b94c6815a18d09d3d043fa150f6d36c58dcfdaaacf7e5a56ac3b1367c98df9",
+      "task": "sparse"
+    },
+    {
+      "count": 8156,
+      "ns": {
+        "after": 6379375,
+        "before": 7817125
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8156,
+        "before": 8156
+      },
+      "seed": 11540594488385978974,
+      "sha256": "746344930c8aab73b0fb690394786c4486e8a69419f89aa3b1f6240dfef389d1",
+      "task": "collisions"
+    },
+    {
+      "count": 130877,
+      "ns": {
+        "after": 5779792,
+        "before": 9667625
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 130877,
+        "before": 130877
+      },
+      "seed": 3700578222573766227,
+      "sha256": "84a36167b1fd41eb08ba58d0983f30a712ac1941f45a84fa29fcb46e983f5a5a",
+      "task": "frequent"
+    },
+    {
+      "count": 8261,
+      "ns": {
+        "after": 6526375,
+        "before": 7171125
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8261,
+        "before": 8261
+      },
+      "seed": 9211349733813164556,
+      "sha256": "1b6b072e30937ec9050a47cf3fca8f32f5906dee4ed7ba9495b804eddfb8f621",
+      "task": "collisions"
+    },
+    {
+      "count": 8052,
+      "ns": {
+        "after": 7187750,
+        "before": 7218667
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8052,
+        "before": 8052
+      },
+      "seed": 2083101842040499155,
+      "sha256": "bb874bb067adcba5a368883e2518c56616a39e39cc2d4dad83e617dae3d810c1",
+      "task": "sparse"
+    },
+    {
+      "count": 131222,
+      "ns": {
+        "after": 5372875,
+        "before": 9440833
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 131222,
+        "before": 131222
+      },
+      "seed": 17905649894347902989,
+      "sha256": "871129e5f4b7b73d44ee61037f9d05da467de7e430ef7d8cd2384ea95ea509ad",
+      "task": "frequent"
+    },
+    {
+      "count": 130849,
+      "ns": {
+        "after": 5405541,
+        "before": 9631375
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 130849,
+        "before": 130849
+      },
+      "seed": 15430759124722262813,
+      "sha256": "2a45e960664f92e7d6214c171f36148b57eca11a12f3178f15acb6f501424d84",
+      "task": "frequent"
+    },
+    {
+      "count": 8172,
+      "ns": {
+        "after": 6120667,
+        "before": 6307375
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8172,
+        "before": 8172
+      },
+      "seed": 1080395360165710852,
+      "sha256": "de10fa620eb7a8117923c2ccc6828ffed18bc47abeb4a03abad5287be25dfeeb",
+      "task": "collisions"
+    },
+    {
+      "count": 8249,
+      "ns": {
+        "after": 7084458,
+        "before": 6809166
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 8249,
+        "before": 8249
+      },
+      "seed": 16246413064471984507,
+      "sha256": "6dd725bd8fbbf87d644a0aed2f988f044f6ab0adf6a9139b82d4ae6eacf2ea56",
+      "task": "sparse"
+    },
+    {
+      "count": 8143,
+      "ns": {
+        "after": 5690541,
+        "before": 6281958
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8143,
+        "before": 8143
+      },
+      "seed": 6948894060105240037,
+      "sha256": "49ae2d85c92defb08c8a7d5df19be8091bab5e466b86b5c8115f4c7f2f301513",
+      "task": "collisions"
+    },
+    {
+      "count": 130956,
+      "ns": {
+        "after": 5052417,
+        "before": 10094875
+      },
+      "order": [
+        "before",
+        "after"
+      ],
+      "outputs": {
+        "after": 130956,
+        "before": 130956
+      },
+      "seed": 13531753267740919488,
+      "sha256": "be061e35f6d08503871da77804d145b1fbe589f5d14c99f1f9695a395d90b88f",
+      "task": "frequent"
+    },
+    {
+      "count": 8171,
+      "ns": {
+        "after": 5295250,
+        "before": 7379042
+      },
+      "order": [
+        "after",
+        "before"
+      ],
+      "outputs": {
+        "after": 8171,
+        "before": 8171
+      },
+      "seed": 2405906914180290242,
+      "sha256": "f810e6e5bed9719d813ef123de726b49c41cace0b44276de517f006782fdd7f1",
+      "task": "sparse"
+    }
+  ]
+}

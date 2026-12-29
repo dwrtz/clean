@@ -10,8 +10,11 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c short.h short_neon.h five_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
-SIMD := ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean ../../toolchain/simd/Probes.lean
+NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
+SIMD := short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean
+ifeq ($(FIVE_TRIAL),1)
+SIMD += five.clean ../../toolchain/simd/Probes.lean five_neon.h
+endif
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
@@ -24,7 +27,7 @@ build:
 
 # Check content even for restored sources with old timestamps.
 .PHONY: force-snapshot
-$(D)/verified: force-snapshot $(CLEAN) project.clean short.clean five.clean $(SIMD) verify.sh $(NATIVE) $(wildcard *.lean) | build
+$(D)/verified: force-snapshot $(CLEAN) project.clean $(SIMD) verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh --if-current $(filter-out force-snapshot,$^)
 
 ifneq ($(DARWIN),)
@@ -73,7 +76,10 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple
+.PHONY: replay-apple five-candidate
+five-candidate: $(CLEAN)
+	sh five/stage.sh
+
 replay-apple: build/measure
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
@@ -82,6 +88,12 @@ replay-apple: build/measure
 	sh lab/threshold.sh lab/apple/fused/plain
 	build/measure --report <lab/apple/fused/change/samples.csv
 	python3 lab/apple/report.py --fused
+	cd five/results/apple && sha256sum --quiet --strict -c manifest.sha256
+	python3 five/test_confirm.py
+	python3 five/confirm.py --report five/results/apple
+	cd lab/apple/five && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/five/plain
+	python3 lab/apple/report.py --five
 
 compare-indexed: target-tools
 	sh lab/index.sh

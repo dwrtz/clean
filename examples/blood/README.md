@@ -14,6 +14,13 @@ by 1.18× over the previous binary and reached 2× against Blood on
 1/20 process workloads and 1/12 bbench tasks.
 See [the counter proof](#checked-short-literals).
 
+The [five-byte trial](five/README.md) verified four NEON schedules.
+Both the kernel and CLI decisions were **KEEP**. The filter regressed
+on dense data and the unfiltered CLI regressed on sparse files.
+Its separate [Blood tables](lab/apple/five/README.md) record 2/20
+and 0/12 at 2×. Use `make five-candidate` here to build that trial
+without replacing production.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
@@ -198,3 +205,10 @@ plan numbers with Clang -O3, without GCC PGO. The other grep predicates
 use [bytevec.h](bytevec.h). The Apple jq path uses its existing scalar
 fallback. Direct searches and strict mode are supported. The Linux
 inotify index and its test are excluded, and index commands return 2.
+
+The optional [five-byte contract](FiveSpec.lean) keeps the same byte
+reference and defines a separate domain for exactly five bytes.
+`make five-check` at the root exercises the new source obligations and
+mutation cases. The [trial build](five/stage.sh) applies a dispatch patch
+in a private directory and checks [five.clean](five.clean), which includes
+the original obligations. The normal build continues to use `short.clean`.

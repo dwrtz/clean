@@ -5,10 +5,11 @@ import sys
 from pathlib import Path
 from statistics import median
 
-if sys.argv[1:] not in ([], ["--fused"]):
-    raise SystemExit("usage: report.py [--fused]")
+if sys.argv[1:] not in ([], ["--fused"], ["--five"]):
+    raise SystemExit("usage: report.py [--fused | --five]")
 archive = Path(__file__).resolve().parent
-root = archive / "fused" if sys.argv[1:] else archive
+root = archive / sys.argv[1][2:] if sys.argv[1:] else archive
+label = "Trial" if sys.argv[1:] == ["--five"] else "Verified"
 
 
 def read(name):
@@ -26,7 +27,7 @@ with (root / "plain/samples.csv").open() as f:
         task = process.setdefault(row["workload"], {})
         task.setdefault(row["tool"], []).append(int(row["wall_ns"]))
 
-print("| Process workload | Main port ms | Verified ms | Blood ms | Blood / verified |")
+print(f"| Process workload | Main port ms | {label} ms | Blood ms | Blood / {label.lower()} |")
 print("| --- | ---: | ---: | ---: | ---: |")
 for name, task in process.items():
     old, new, blood = [median(task[c])/1e6 for c in ("before", "after", "blood")]
@@ -41,7 +42,8 @@ expected += [line for line in host if "  before/" in line]
 require(expected == (root / "with-main/binaries.sha256").read_text().splitlines(),
         "bbench control used different binaries")
 
-print("\n| bbench task | Sink | Verified ms | Blood ms | Blood / verified | Control main ms | Control verified ms | Control Blood ms |")
+print(f"\n| bbench task | Sink | {label} ms | Blood ms | Blood / {label.lower()} |"
+      f" Control main ms | Control {label.lower()} ms | Control Blood ms |")
 print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
 for base, control in zip(original, extra):
     for key in ("id", "version", "output", "config", "parity"):
@@ -87,7 +89,14 @@ def reads():
             print("| `" + name + "` | " + " | ".join(f"{v:.3f}" for v in times) + " |")
 
 
-if len(sys.argv) == 2:
+if sys.argv[1:] == ["--five"]:
+    freeze = archive.parents[1] / "five/results/apple/cli-freeze.json"
+    trial = json.loads(freeze.read_text())["binaries"]
+    earlier = binaries((archive / "fused/plain/host.txt").read_text().splitlines())
+    require(binaries(host)["cgrep"] == trial["after"] and earlier["cgrep"] == trial["before"],
+            "different executables in the CLI confirmation and Blood runs")
+
+if sys.argv[1:] == ["--fused"]:
     control = binaries((root / "change/host.txt").read_text().splitlines())
     main = binaries(host)
     previous = binaries((archive / "plain/host.txt").read_text().splitlines())

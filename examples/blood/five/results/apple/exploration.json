@@ -1,0 +1,777 @@
+{
+  "purpose": "exploration only",
+  "args": [
+    "--strict-fast",
+    "-j1",
+    "-c",
+    "ERROR"
+  ],
+  "host": "Apple M4",
+  "compiler": "Apple Clang 21.0.0",
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-D_DARWIN_C_SOURCE",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-I<verified>",
+    "-I<verified>/source",
+    "g3.c",
+    "-pthread",
+    "-o",
+    "cgrep"
+  ],
+  "baseline_ns": {
+    "edge.log": {
+      "incumbent": [
+        11937125,
+        11543833,
+        10690750,
+        9980750,
+        9588541,
+        9963542,
+        10201250,
+        8600334,
+        8915334,
+        9407042
+      ],
+      "blood": [
+        10175459,
+        8274000,
+        7461917,
+        6911084,
+        6671792,
+        9042084,
+        6606583,
+        7431750,
+        7953666,
+        7507083
+      ]
+    },
+    "log50m.txt": {
+      "incumbent": [
+        10357958,
+        9942333,
+        10802417,
+        10276000,
+        9403917,
+        10527583,
+        9234042,
+        10808375,
+        9056583,
+        10527125
+      ],
+      "blood": [
+        9387250,
+        9671834,
+        8105291,
+        8628375,
+        7506500,
+        8057917,
+        7472625,
+        8000750,
+        7302916,
+        7833875
+      ]
+    }
+  },
+  "source_sha256": "738c43dfe767151880b5f3682c2f69bf43d4dffe898d43f8a1ca6e4c5679a95d",
+  "headers": {
+    "full": {
+      "sha256": "91fa12bb8e51125a04e4f2e21815d27da04827c424b73a6b4f3e5dfb6b55024a",
+      "code": "static inline size_t count_five(const unsigned char *p, size_t n, const unsigned char *key) {\n    return short_scan(p, n, key, 5);\n}\n"
+    },
+    "end": {
+      "sha256": "96777cc552070ed20557cee2833a9d1f34e5dc93249dc330f5130004d1a129f0",
+      "file": "../../endpoints.h"
+    },
+    "end2": {
+      "sha256": "c121862fdfc3443e41ed22f49c451605fee54f3ddcb3a45a2b0dd1a1a08a7f1f",
+      "code": "static inline size_t count_five(const unsigned char *p, size_t n, const unsigned char *key) {\n    size_t i = 0, total = 0;\n    unsigned char pending = 0;\n    while (n - i >= 68) {\n        uint8x16x4_t x = vld1q_u8_x4(p + i);\n        uint8x16x4_t m, y;\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(key[0]));\n        y = vld1q_u8_x4(p + i + 4);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[4])));\n        uint8x16_t any = vorrq_u8(vorrq_u8(m.val[0], m.val[1]), vorrq_u8(m.val[2], m.val[3]));\n        if (!pending && !vmaxvq_u8(any)) {\n            i += 64;\n            continue;\n        }\n        y = vld1q_u8_x4(p + i + 3);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[3])));\n        y = vld1q_u8_x4(p + i + 2);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[2])));\n        y = vld1q_u8_x4(p + i + 1);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[1])));\n        uint64_t hits = short_mask(m);\n        for (unsigned k = 0; k < 4; ++k)\n            x.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(10));\n        uint64_t nl = short_mask(x);\n        unsigned char incoming = pending;\n        uint64_t diff = nl - hits - incoming;\n        pending = (nl < hits) | ((nl == hits) & incoming);\n        total += __builtin_popcountll(nl & ~diff);\n        i += 64;\n    }\n    return short_tail(p, n, key, 5, i, total, pending);\n}\n"
+    },
+    "start": {
+      "sha256": "e65c55f4e1801d92c6ca236d777291e8af07963e468333e0524f6ca7fbcad6ff",
+      "file": "../../first.h"
+    },
+    "first2": {
+      "sha256": "6bde9a89de40db7292694d7bdf3b6351f3cd7ba196945683fdd6a1d94fcd7567",
+      "file": "../../pair.h"
+    },
+    "all": {
+      "sha256": "be6b2aee1506867b8cbe99673f521f387d66075e27db73c9ae03a15a29ac15ad",
+      "code": "static inline size_t count_five(const unsigned char *p, size_t n, const unsigned char *key) {\n    size_t i = 0, total = 0;\n    unsigned char pending = 0;\n    while (n - i >= 68) {\n        uint8x16x4_t x = vld1q_u8_x4(p + i);\n        uint8x16x4_t m, y;\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(key[0]));\n        y = vld1q_u8_x4(p + i + 1);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[1])));\n        y = vld1q_u8_x4(p + i + 2);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[2])));\n        y = vld1q_u8_x4(p + i + 3);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[3])));\n        y = vld1q_u8_x4(p + i + 4);\n        for (unsigned k = 0; k < 4; ++k)\n            m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[4])));\n        uint8x16_t any = vorrq_u8(vorrq_u8(m.val[0], m.val[1]), vorrq_u8(m.val[2], m.val[3]));\n        if (!pending && !vmaxvq_u8(any)) {\n            i += 64;\n            continue;\n        }\n        uint64_t hits = short_mask(m);\n        for (unsigned k = 0; k < 4; ++k)\n            x.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(10));\n        uint64_t nl = short_mask(x);\n        unsigned char incoming = pending;\n        uint64_t diff = nl - hits - incoming;\n        pending = (nl < hits) | ((nl == hits) & incoming);\n        total += __builtin_popcountll(nl & ~diff);\n        i += 64;\n    }\n    return short_tail(p, n, key, 5, i, total, pending);\n}\n"
+    }
+  },
+  "binaries": {
+    "incumbent": "7c623e9d978896bd54e5e2bf45b3d027fa874eb3e9b0edccea64b6849ca4d7a3",
+    "blood": "ce1625401dff321e4c2151c5576a2559088f60e3ce1dba3042150de8a971ef01",
+    "full": "df2cebdd1d2f6122d3e7e78ba5bc92c5444eeb710cef8fdcd6ab1ad144853fbb",
+    "end": "8d3ac7f7e4fc1534be484c36a2fb69129e4511598df461628aaee103b3851757",
+    "end2": "3fe0df006260ea9829e23e29a81fb07177346076a1fc07fb7cfe607b3cbc062a",
+    "start": "05db720b6c38d848388d77b720ba0bde259aeb389c6ecace1520dcba1df215c8",
+    "first2": "5f96dea5393629936f1793a93acbe49448e13ac0dcfbcee210990698bf88973c",
+    "all": "a835c19666243d0dad58dbd0ddf35bdf56675b94afcd8f820a97993b017627fa"
+  },
+  "inputs": {
+    "edge.log": "998e9eed0e74fad1bdaa9ff79277c976a1e729bd6e62b8695d7bbb29121d0d04",
+    "log50m.txt": "5cd8bb327d8124c941add4ff761722957628528ea7ac02b142b62b2ff62663a4",
+    "dense.txt": "da80aef5e2bcdcad60c473d1da180f8f9ef4b323b77a0be3fad1083282a037ec",
+    "near.txt": "70b20c1734655240c475b1070de2aa0236319e579493191a16d46f5d022654c2",
+    "none.txt": "85440bee122b548c2092c5815989fb7ded575e777f095b9697207d7877d133a3"
+  },
+  "screen_ns": {
+    "edge.log": {
+      "incumbent": [
+        10520042,
+        10009042,
+        10386250,
+        9039792,
+        9831542,
+        8149667,
+        7886333
+      ],
+      "full": [
+        16073334,
+        7426709,
+        9935375,
+        8675125,
+        8801541,
+        8698042,
+        6822833
+      ],
+      "end": [
+        9392584,
+        6964292,
+        8434084,
+        5523292,
+        6065666,
+        5198083,
+        6707667
+      ],
+      "start": [
+        7386833,
+        7825791,
+        5665500,
+        7117417,
+        4827375,
+        4570625,
+        5316375
+      ],
+      "first2": [
+        10029666,
+        8109084,
+        6314750,
+        7060792,
+        7234166,
+        5521416,
+        7727625
+      ],
+      "end2": [
+        8855459,
+        6682875,
+        7135750,
+        7635000,
+        5559750,
+        6093917,
+        5252583
+      ],
+      "all": [
+        8964042,
+        7108417,
+        8413708,
+        7497083,
+        6686333,
+        6276459,
+        7246583
+      ]
+    },
+    "log50m.txt": {
+      "incumbent": [
+        10662791,
+        9124000,
+        9606958,
+        9132500,
+        9182042,
+        10173542,
+        10653125
+      ],
+      "full": [
+        7048167,
+        9512417,
+        6986209,
+        6863208,
+        8872542,
+        7755250,
+        7036042
+      ],
+      "end": [
+        6909208,
+        6573250,
+        7767208,
+        6077208,
+        7667875,
+        6376917,
+        5791417
+      ],
+      "start": [
+        7330666,
+        5794875,
+        7093375,
+        5964209,
+        5710917,
+        5572666,
+        5527000
+      ],
+      "first2": [
+        7057625,
+        6311958,
+        5799875,
+        5593000,
+        6008000,
+        6024750,
+        6446625
+      ],
+      "end2": [
+        7396500,
+        5929292,
+        6434709,
+        6454750,
+        5550708,
+        7001917,
+        6715209
+      ],
+      "all": [
+        7708125,
+        6351042,
+        6532583,
+        8503125,
+        6606791,
+        6537583,
+        7790042
+      ]
+    },
+    "dense.txt": {
+      "incumbent": [
+        11068792,
+        10765833,
+        10969333,
+        10682583,
+        10662125,
+        10511000,
+        11133625
+      ],
+      "full": [
+        4916584,
+        3285541,
+        4444834,
+        3305792,
+        3622083,
+        3545166,
+        4683833
+      ],
+      "end": [
+        4972500,
+        3591209,
+        3786250,
+        3856333,
+        3456042,
+        4678000,
+        3414334
+      ],
+      "start": [
+        5232959,
+        3474792,
+        3526000,
+        3332250,
+        4072792,
+        4261292,
+        3532834
+      ],
+      "first2": [
+        4782708,
+        4125667,
+        5032958,
+        3788000,
+        5028291,
+        3787166,
+        4425250
+      ],
+      "end2": [
+        4468458,
+        3888208,
+        3791708,
+        4759250,
+        4013083,
+        3535209,
+        3600208
+      ],
+      "all": [
+        4314333,
+        3606041,
+        3752458,
+        3320708,
+        4590708,
+        3352958,
+        3295583
+      ]
+    },
+    "near.txt": {
+      "incumbent": [
+        3662667,
+        4644416,
+        4006166,
+        13822209,
+        3769792,
+        3895875,
+        4796500
+      ],
+      "full": [
+        3418292,
+        4017958,
+        3202167,
+        3578250,
+        3710000,
+        3559708,
+        4459334
+      ],
+      "end": [
+        3916500,
+        3586667,
+        4070166,
+        3640458,
+        5456000,
+        3696167,
+        5043500
+      ],
+      "start": [
+        3362750,
+        3457791,
+        3353792,
+        4598792,
+        4112042,
+        4649333,
+        3702750
+      ],
+      "first2": [
+        2715583,
+        3020917,
+        2596375,
+        3147958,
+        2757666,
+        4165125,
+        3013500
+      ],
+      "end2": [
+        3908875,
+        3902458,
+        5544042,
+        9342583,
+        5042958,
+        4989625,
+        4028500
+      ],
+      "all": [
+        2841500,
+        3174209,
+        6522500,
+        3448458,
+        3154125,
+        3517875,
+        4033083
+      ]
+    },
+    "none.txt": {
+      "incumbent": [
+        4092334,
+        4834917,
+        4929166,
+        4126000,
+        3743791,
+        3643167,
+        4581208
+      ],
+      "full": [
+        3513917,
+        3594625,
+        3889000,
+        4084792,
+        3293458,
+        3476834,
+        3591750
+      ],
+      "end": [
+        4010292,
+        2785042,
+        3276208,
+        3166083,
+        2898125,
+        2880625,
+        3019416
+      ],
+      "start": [
+        4450958,
+        4778334,
+        4183791,
+        3682541,
+        3976791,
+        3403958,
+        4117917
+      ],
+      "first2": [
+        2796708,
+        3095042,
+        4550208,
+        3619959,
+        3532042,
+        3205292,
+        3475875
+      ],
+      "end2": [
+        3255250,
+        2905750,
+        4137541,
+        2985500,
+        2687375,
+        2918334,
+        3449541
+      ],
+      "all": [
+        4426958,
+        4819125,
+        3096916,
+        4034458,
+        4118625,
+        2882166,
+        3923250
+      ]
+    }
+  },
+  "order": {
+    "edge.log": [
+      [
+        "full",
+        "end2",
+        "first2",
+        "start",
+        "end",
+        "incumbent",
+        "all"
+      ],
+      [
+        "end",
+        "start",
+        "all",
+        "incumbent",
+        "end2",
+        "first2",
+        "full"
+      ],
+      [
+        "incumbent",
+        "end2",
+        "end",
+        "first2",
+        "full",
+        "start",
+        "all"
+      ],
+      [
+        "first2",
+        "all",
+        "start",
+        "incumbent",
+        "end2",
+        "end",
+        "full"
+      ],
+      [
+        "end2",
+        "end",
+        "incumbent",
+        "all",
+        "full",
+        "start",
+        "first2"
+      ],
+      [
+        "end2",
+        "all",
+        "end",
+        "start",
+        "first2",
+        "full",
+        "incumbent"
+      ],
+      [
+        "first2",
+        "start",
+        "all",
+        "end",
+        "full",
+        "end2",
+        "incumbent"
+      ]
+    ],
+    "log50m.txt": [
+      [
+        "full",
+        "all",
+        "start",
+        "end",
+        "incumbent",
+        "first2",
+        "end2"
+      ],
+      [
+        "end",
+        "end2",
+        "incumbent",
+        "full",
+        "first2",
+        "start",
+        "all"
+      ],
+      [
+        "first2",
+        "end",
+        "incumbent",
+        "all",
+        "full",
+        "end2",
+        "start"
+      ],
+      [
+        "end2",
+        "first2",
+        "full",
+        "end",
+        "all",
+        "start",
+        "incumbent"
+      ],
+      [
+        "all",
+        "full",
+        "incumbent",
+        "start",
+        "end2",
+        "first2",
+        "end"
+      ],
+      [
+        "end",
+        "first2",
+        "start",
+        "full",
+        "incumbent",
+        "end2",
+        "all"
+      ],
+      [
+        "full",
+        "all",
+        "first2",
+        "end2",
+        "end",
+        "start",
+        "incumbent"
+      ]
+    ],
+    "dense.txt": [
+      [
+        "first2",
+        "end",
+        "all",
+        "end2",
+        "start",
+        "incumbent",
+        "full"
+      ],
+      [
+        "first2",
+        "start",
+        "all",
+        "end",
+        "end2",
+        "full",
+        "incumbent"
+      ],
+      [
+        "first2",
+        "end",
+        "start",
+        "incumbent",
+        "end2",
+        "all",
+        "full"
+      ],
+      [
+        "incumbent",
+        "end",
+        "full",
+        "all",
+        "start",
+        "first2",
+        "end2"
+      ],
+      [
+        "end2",
+        "end",
+        "full",
+        "all",
+        "start",
+        "incumbent",
+        "first2"
+      ],
+      [
+        "end2",
+        "first2",
+        "all",
+        "incumbent",
+        "full",
+        "start",
+        "end"
+      ],
+      [
+        "start",
+        "end",
+        "first2",
+        "full",
+        "end2",
+        "all",
+        "incumbent"
+      ]
+    ],
+    "near.txt": [
+      [
+        "end2",
+        "first2",
+        "end",
+        "incumbent",
+        "full",
+        "start",
+        "all"
+      ],
+      [
+        "all",
+        "full",
+        "incumbent",
+        "first2",
+        "end2",
+        "start",
+        "end"
+      ],
+      [
+        "start",
+        "full",
+        "first2",
+        "incumbent",
+        "end2",
+        "end",
+        "all"
+      ],
+      [
+        "incumbent",
+        "end2",
+        "start",
+        "first2",
+        "all",
+        "full",
+        "end"
+      ],
+      [
+        "incumbent",
+        "full",
+        "end",
+        "start",
+        "first2",
+        "all",
+        "end2"
+      ],
+      [
+        "first2",
+        "full",
+        "incumbent",
+        "end2",
+        "start",
+        "end",
+        "all"
+      ],
+      [
+        "end",
+        "all",
+        "start",
+        "first2",
+        "full",
+        "incumbent",
+        "end2"
+      ]
+    ],
+    "none.txt": [
+      [
+        "full",
+        "start",
+        "end",
+        "incumbent",
+        "first2",
+        "end2",
+        "all"
+      ],
+      [
+        "start",
+        "end2",
+        "first2",
+        "incumbent",
+        "all",
+        "full",
+        "end"
+      ],
+      [
+        "start",
+        "first2",
+        "full",
+        "all",
+        "end",
+        "end2",
+        "incumbent"
+      ],
+      [
+        "end",
+        "start",
+        "full",
+        "all",
+        "incumbent",
+        "first2",
+        "end2"
+      ],
+      [
+        "end",
+        "end2",
+        "full",
+        "incumbent",
+        "first2",
+        "all",
+        "start"
+      ],
+      [
+        "end",
+        "first2",
+        "end2",
+        "full",
+        "start",
+        "all",
+        "incumbent"
+      ],
+      [
+        "start",
+        "incumbent",
+        "end2",
+        "full",
+        "end",
+        "first2",
+        "all"
+      ]
+    ]
+  }
+}

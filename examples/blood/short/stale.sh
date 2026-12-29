@@ -5,7 +5,7 @@ export CLEAN=$(realpath "${CLEAN:-../../build/clean}")
 mkdir -p build
 scratch=$(mktemp -d build/stale.XXXXXXXX)
 mkdir -p "$scratch/examples/blood" "$scratch/toolchain/simd"
-cp ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean ../../toolchain/simd/Probes.lean "$scratch/toolchain/simd/"
+cp ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean "$scratch/toolchain/simd/"
 cp ./*.h ./*.c ./*.lean ./*.clean Makefile verify.sh "$scratch/examples/blood/"
 cd "$scratch/examples/blood"
 make verify >../initial.log 2>&1 || { cat ../initial.log; exit 1; }

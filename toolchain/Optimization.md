@@ -118,6 +118,23 @@ kernels. See the [separate process comparison](../examples/blood/lab/apple/READM
 for the main revision and source-built Blood, and the [full SQL test](../examples/sqlite/README.md#apple-silicon)
 for the comparison against upstream SQLite.
 
+## Five-byte NEON schedules
+
+The [five-byte cgrep experiment](../examples/blood/five/README.md) uses
+the same optimizer with four C implementations. The [probe library](simd/Probes.lean)
+proves a conjunction of shifted byte comparisons exact for any covered
+width. A tested prefix that rejects a lane permits skipping the remaining
+comparisons on that lane. The block skip additionally requires every lane
+to fail and no incoming match. The owner pins the grammar, reference,
+domain and shared helpers. The agent can reorder probes and choose the
+skip point without a new grammar or a change to the theorem.
+
+The first-two-byte filter lost the dense workload. The unfiltered
+kernel then entered a [second comparison](../examples/blood/five/confirm.py)
+against the production CLI. It improved aggregate time but regressed
+on sparse logs. Neither proposal shipped. The two sets of raw samples,
+proof logs and replay commands are in the [experiment report](../examples/blood/five/README.md).
+
 ## Fused NEON scan
 
 **PROMOTE.** The [new cgrep kernel](../examples/blood/short_neon.h) won
