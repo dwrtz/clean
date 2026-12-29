@@ -122,7 +122,7 @@ the numbers of early retirements and subsequent publications.
 | Retire + links | 6 | 23.149 | 9.750 | 96.914 | 13.236 | 1.322 | 0 | 0.493 |
 | Wait + links | 6 | 23.489 | 9.671 | 94.204 | 12.797 | 1.203 | 0.509 | 0.180 |
 
-Elapsed uses uninstrumented phase timings. Phase columns are medians
+The elapsed column uses runs with phase timers disabled. Phase columns are medians
 of sums of exclusive wall milliseconds across threads in diagnostic
 processes. They overlap across threads. Open/read includes close and
 buffer management. Format includes emission to the per-worker buffer.

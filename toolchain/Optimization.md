@@ -26,8 +26,8 @@ The budget is in seconds for the experiment. Use `HOST_CC` and `CLEAN` for
 compiler and verifier paths. Run in a trusted checkout. Both submitted C
 and Lean elaborators can execute arbitrary code. Keep the toolchain,
 preprocessor environment, owner files and evidence directory under the
-reviewer's control. Hashes detect accidental changes, not malicious authors
-who can also rewrite the checker or records.
+reviewer's control. Hashes detect accidental changes. Anyone with write access to the
+checker or the full record can subvert the experiment.
 
 For another proposal, pass `--candidate path/to/implementation.h`. Repeat
 the option to compare several proposals in one run. This replaces the
