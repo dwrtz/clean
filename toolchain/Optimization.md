@@ -152,9 +152,12 @@ The skip helped slightly on sparse data and cost more on the dense
 screen. Only c1 advanced. The [freeze record](../examples/blood/short/results/fused/freeze.json)
 identifies the two timed test binaries. The [run](../examples/blood/short/results/fused/run.json)
 includes seeds, raw paired observations, compiler options, target,
-proof durations and hashes. See also the [proof logs](../examples/blood/short/results/fused/proofs.txt).
+proof durations and hashes. The [five verification runs](../examples/blood/short/results/fused/proofs.txt)
+took 44.19 seconds in total.
 The promoted header matches c1 byte for byte. The CLI compiles it in
-its own translation unit. Its binary has a separate hash.
+its own translation unit. Its binary has a separate hash. On this build
+`otool -L` reported only libSystem and `otool -tvV` showed NEON
+`addp.16b` and `addp.8b`. This inspection does not certify the linked code.
 
 The [input policy and reference](../examples/blood/ShortSpec.lean),
 scalar C, differential oracle, workload generator and decision thresholds
@@ -179,6 +182,22 @@ Use `make short-check` to rerun Lean. Use `--replay` on the local
 experiment directory for the original artifacts and full verifier logs.
 The [command measurements](../examples/blood/lab/apple/fused/README.md)
 compare the promoted binary with the previous version, main and Blood.
+
+On the measurement host this also reproduced the c1 **test binary**
+byte for byte. Keep the relative output name `../test`. Changing it
+to `test` produced different Mach-O metadata here. Binary identity
+across SDKs or compilers is not assumed.
+
+```sh
+d=$(mktemp -d)
+mkdir "$d/input"
+cp examples/blood/short_neon.h examples/blood/short_scalar.h examples/blood/short.h \
+   examples/blood/short/test.c toolchain/simd/bench.h "$d/input/"
+(cd "$d/input" && /usr/bin/cc -std=c17 -O3 -Wall -Wextra -Werror -fno-lto \
+    -mcpu=native test.c -o ../test)
+sha256sum "$d/test"
+"$d/test"
+```
 
 To regenerate the four proposals and run a **new** holdout, export the
 commit with the extended checker and the previous incumbent. This leaves
