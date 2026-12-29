@@ -80,7 +80,7 @@ python3 toolchain/optimize.py --report examples/blood/short/results/apple/run.js
 python3 toolchain/optimize.py --report examples/sqlite/results/apple/run.json
 ```
 
-## Apple M4 results
+## Initial Apple M4 results
 
 The [cgrep proposal](../examples/blood/short/movemask_neon.h) packs each
 shifted comparison into an integer and intersects the words. The incumbent
@@ -112,8 +112,79 @@ the sum of medians. Both decisions were **KEEP**.
   and 22/48 wins. [Proofs](../examples/sqlite/results/apple/proofs.txt)
   took 15.78 s and 15.53 s. There were 99,466 differential cases per build.
 
-These are the final driver runs, with no CPU pinning. Earlier development
+These were the initial driver runs, with no CPU pinning. Earlier development
 runs also returned KEEP. The baselines here are the extracted production
 kernels. See the [separate process comparison](../examples/blood/lab/apple/README.md)
 for the main revision and source-built Blood, and the [full SQL test](../examples/sqlite/README.md#apple-silicon)
 for the comparison against upstream SQLite.
+
+## Fused NEON scan
+
+**PROMOTE.** The [new cgrep kernel](../examples/blood/short_neon.h) won
+36 of 36 fresh Apple M4 pairs. The ratio of summed medians was **1.611×**.
+These are elapsed times per kernel batch. Process startup, mapping, parsing
+and output are outside this measurement.
+
+| Held-out workload | Previous µs | Packed µs | Speedup |
+| --- | ---: | ---: | ---: |
+| Dense, one byte | 561.5 | 310.5 | 1.808× |
+| Sparse, three bytes | 730.5 | 444.5 | 1.643× |
+| 129-byte suffix workload, four bytes | 3218.5 | 2045.0 | 1.574× |
+
+The starting hypothesis was to skip LF and popcount work on empty
+blocks. The [proposed loop](../examples/blood/short/sparse_neon.h) also
+uses a four-vector load, shares the unshifted load with the LF test,
+packs bits with pairwise adds and calls the loop with a constant width.
+[Controls](../examples/blood/short/variants.py) separate the branch and
+dispatch choices. All five builds passed 113,460 independent cases each
+and the same proof obligations. The fastest tested implementation also
+verified, giving a **0% verification gap** on the screen.
+
+| Screen implementation | Dense µs | Sparse µs | Tail µs | Proof s |
+| --- | ---: | ---: | ---: | ---: |
+| Previous, two 32-byte pieces | 566.5 | 735 | 3287 | 9.21 |
+| c1 packed, no skip | 317 | 453 | 2050.5 | 8.76 |
+| c2 skip if empty with no carry | 420 | 443 | 2045 | 8.72 |
+| c3 same skip for widths 2–4 only | 318.5 | 453 | 2067.5 | 8.80 |
+| c4 skip with a runtime width | 343 | 586.5 | 3242 | 8.71 |
+
+The skip helped slightly on sparse data and cost more on the dense
+screen. Only c1 advanced. The [freeze record](../examples/blood/short/results/fused/freeze.json)
+identifies the two timed test binaries. The [run](../examples/blood/short/results/fused/run.json)
+includes seeds, raw paired observations, compiler options, target,
+proof durations and hashes. See also the [proof logs](../examples/blood/short/results/fused/proofs.txt).
+The promoted header matches c1 byte for byte. The CLI compiles it in
+its own translation unit. Its binary has a separate hash.
+
+The [input policy and reference](../examples/blood/ShortSpec.lean),
+scalar C, differential oracle, workload generator and decision thresholds
+are unchanged. The owner added the new syntax and its semantics to the
+pinned checker before the comparison. The checker accepts OR trees over
+comparison vectors, a conditional skip with proof of coverage and carry
+safety, and an optional width dispatch. Other C control flow remains
+outside the grammar. See the [trust boundary](../examples/blood/README.md#checked-short-literals).
+
+Rescore the saved run from the repository root with
+
+```sh
+python3 toolchain/optimize.py --report examples/blood/short/results/fused/run.json
+```
+
+To regenerate the four proposals and run a **new** holdout, export the
+commit with the extended checker and the previous incumbent. This leaves
+the current checkout untouched. The default project command on the tip
+uses the promoted incumbent and the original proposal list.
+
+```sh
+set -eu
+export LEAN="$(elan which lean)"
+scratch=$(mktemp -d)
+git archive 572852f46ea1fe916c8c49ca54798f1a069d6221 | tar -x -C "$scratch"
+cd "$scratch"
+make
+python3 examples/blood/short/variants.py build/proposals
+python3 toolchain/optimize.py examples/blood/short/optimize.json \
+  --target apple-silicon --budget 180 \
+  --candidate build/proposals/packed.h --candidate build/proposals/sparse.h \
+  --candidate build/proposals/hybrid.h --candidate build/proposals/dynamic.h
+```

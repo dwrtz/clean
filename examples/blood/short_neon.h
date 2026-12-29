@@ -1,45 +1,35 @@
-static inline uint32_t short_bits(uint8x16_t x) {
-    const uint8x16_t weights = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
-    uint8x16_t v = vandq_u8(x, weights);
-    return vaddv_u8(vget_low_u8(v)) + 256u * vaddv_u8(vget_high_u8(v));
-}
-
 static inline uint32_t short_pack(uint8x16_t a, uint8x16_t b) {
-    return short_bits(a) + 65536u * short_bits(b);
+    const uint8x16_t weights = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
+    uint8x16_t pairs = vpaddq_u8(vandq_u8(a, weights), vandq_u8(b, weights));
+    uint8x8_t quads = vpadd_u8(vget_low_u8(pairs), vget_high_u8(pairs));
+    uint8x8_t bytes = vpadd_u8(quads, quads);
+    return vget_lane_u32(vreinterpret_u32_u8(bytes), 0);
 }
 
-static inline uint32_t short_piece(const unsigned char *p, const unsigned char *key,
-                                   size_t w, uint32_t *lf) {
-    uint8x16x2_t x = vld1q_u8_x2(p);
-    uint8x16_t line = vdupq_n_u8(10);
-    *lf = short_pack(vceqq_u8(x.val[0], line), vceqq_u8(x.val[1], line));
-    uint8x16_t a = vdupq_n_u8(255), b = vdupq_n_u8(255);
-    for (size_t j = 0; j < w; ++j) {
-        x = vld1q_u8_x2(p + j);
-        uint8x16_t k = vdupq_n_u8(key[j]);
-        uint8x16_t lo = vceqq_u8(x.val[0], k), hi = vceqq_u8(x.val[1], k);
-        a = vandq_u8(a, lo);
-        b = vandq_u8(b, hi);
-    }
-    return short_pack(a, b);
-}
-
-static inline uint64_t short_block(const unsigned char *p, const unsigned char *key,
-                                   size_t w, uint64_t *lf) {
-    uint32_t a, b;
-    uint64_t lo = short_piece(p, key, w, &a);
-    uint64_t hi = short_piece(p + 32, key, w, &b);
-    *lf = a | ((uint64_t)b << 32);
+static inline uint64_t short_mask(uint8x16x4_t x) {
+    uint64_t lo = short_pack(x.val[0], x.val[1]);
+    uint64_t hi = short_pack(x.val[2], x.val[3]);
     return lo | (hi << 32);
 }
 
-static inline size_t count_short(const unsigned char *p, size_t n,
-                                 const unsigned char *key, size_t w) {
+static inline size_t short_scan(const unsigned char *p, size_t n,
+                                const unsigned char *key, size_t w) {
     size_t i = 0, total = 0;
     unsigned char pending = 0;
     while (n - i >= w + 63) {
-        uint64_t nl;
-        uint64_t hits = short_block(p + i, key, w, &nl);
+        uint8x16x4_t x = vld1q_u8_x4(p + i);
+        uint8x16x4_t m;
+        for (unsigned k = 0; k < 4; ++k)
+            m.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(key[0]));
+        for (size_t j = 1; j < w; ++j) {
+            uint8x16x4_t y = vld1q_u8_x4(p + i + j);
+            for (unsigned k = 0; k < 4; ++k)
+                m.val[k] = vandq_u8(m.val[k], vceqq_u8(y.val[k], vdupq_n_u8(key[j])));
+        }
+        uint64_t hits = short_mask(m);
+        for (unsigned k = 0; k < 4; ++k)
+            x.val[k] = vceqq_u8(x.val[k], vdupq_n_u8(10));
+        uint64_t nl = short_mask(x);
         unsigned char incoming = pending;
         uint64_t diff = nl - hits - incoming;
         pending = (nl < hits) | ((nl == hits) & incoming);
@@ -47,4 +37,12 @@ static inline size_t count_short(const unsigned char *p, size_t n,
         i += 64;
     }
     return short_tail(p, n, key, w, i, total, pending);
+}
+
+static inline size_t count_short(const unsigned char *p, size_t n,
+                                 const unsigned char *key, size_t w) {
+    if (w == 1) return short_scan(p, n, key, 1);
+    if (w == 2) return short_scan(p, n, key, 2);
+    if (w == 3) return short_scan(p, n, key, 3);
+    return short_scan(p, n, key, 4);
 }

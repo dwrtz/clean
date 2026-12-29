@@ -95,13 +95,15 @@ examples/blood/build/cgrep --strict-fast -c the README.md
 
 The [short-literal project](examples/blood/short.clean) proves the scalar,
 AVX2 and native NEON C against one [reference](examples/blood/ShortSpec.lean).
-The mutation suite checks all source variants, then executes the native
-pair on the host. See [the proof boundary](examples/blood/README.md#checked-short-literals).
+The mutation suite checks all source variants and runs the native kernels
+with and without sanitizers. See [the proof boundary](examples/blood/README.md#checked-short-literals).
 
 ## Agent proposals
 
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
+The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)
+won 36/36 held-out kernel pairs on an M4 with a 1.61× aggregate speedup.
 
 ```sh
 python3 toolchain/optimize.py examples/blood/short/optimize.json --target apple-silicon --budget 120

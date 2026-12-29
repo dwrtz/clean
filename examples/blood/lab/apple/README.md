@@ -16,6 +16,9 @@ different scanner. The [independent optimizer holdout](../../../../toolchain/Opt
 kept the lane-reduction kernel. **No scheduler or further kernel rewrite
 was promoted.**
 
+The results here describe the initial run, before the
+[fused NEON promotion](../../../../toolchain/Optimization.md#fused-neon-scan).
+
 ## Starting point and host
 
 - Started from fetched `main` at `c024b2c1791406b258f1dffff4f79542be2b871e`.

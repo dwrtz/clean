@@ -6,9 +6,10 @@ Two C17 programs run the [Blood homepage](https://blood-lang.org/) search and fi
 
 The [Apple M4 comparison](lab/apple/README.md) includes all 20 direct
 process workloads, the 12 overlapping bbench tasks, the directory
-experiment and replay commands. Only one process workload reached 2×
-and none did in bbench. [The verified rewrite experiment](../../toolchain/Optimization.md)
-kept the existing NEON reduction. See [the counter proof](#checked-short-literals).
+experiment and replay commands. The first run reached 2× on one process
+workload and none in bbench. A [second kernel experiment](../../toolchain/Optimization.md#fused-neon-scan)
+promoted the fused NEON scan after it won all 36 fresh comparisons.
+See [the counter proof](#checked-short-literals).
 
 ## A per-workload 2× target on the archived Linux host
 
@@ -141,8 +142,9 @@ The [v0.0.17 CLI suite](https://github.com/anomalyco/blood-benchmarks/blob/0e909
 From the repository root with Lean 4.24.0, run `LEAN="$(elan which lean)" make CC=clang short-check`.
 This builds the public verifier directly from C, runs the proposition substitution
 tests, checks both headers and tries each mutation with a fresh manifest. It
-runs independent line-splitting tests and ASan/UBSan for the incumbent and the
-integer-mask rewrite. The full project also checks the production headers
+runs independent line-splitting tests and ASan/UBSan for the incumbent,
+the optional sparse skip and the integer-mask rewrite on Apple Silicon.
+The full project also checks the production headers
 before compiling from the same snapshot. After the root build, run
 `(cd examples/blood && sh short/stale.sh)` to verify that changing one
 shift invalidates the previous receipt even with the old file timestamp.
@@ -173,11 +175,21 @@ the decimal-pair scanner and recursive walker remain outside this theorem.
 Use a trusted build directory and reviewed scripts as Lean elaboration can
 execute code. No proof or range monitor is linked into either counter.
 
-On Apple Silicon the CLI uses [short_neon.h](short_neon.h). Two 16-byte
-NEON vectors cover each half of the block. Each eight-byte reduction sums
-the powers of two selected by comparison lanes. The largest sum is 255.
-Lean checks those sums, the packing into 32-bit masks, and the equivalence
-of two unsigned subtractions plus a separate borrow comparison. NEON and
+On Apple Silicon the CLI uses [short_neon.h](short_neon.h). It selects the
+literal width once, loads four 16-byte vectors at a time and reuses the
+first load for LF. Three pairwise additions reduce each group of eight
+weighted lanes to one byte. The largest sum is 255. On little-endian
+AArch64 the low 32-bit lane contains the first four such bytes in order.
+[Neon.lean](../../toolchain/simd/Neon.lean) proves the weighted sums and
+packing. Lean checks the width selection, the high half shift and the
+equivalence of the two unsigned subtractions and separate borrow comparison.
+
+The [sparse candidate](short/sparse_neon.h) can skip the LF calculation
+when no match is pending and an OR tree followed by an unsigned vector
+maximum finds no hits. The checker interprets OR trees over vector indices
+0–3, requires all four indices and proves the skip preserves both count
+and carry. The test suite drops a vector and ignores the carry separately.
+The shipped loop always computes LF. NEON and
 AVX2+POPCNT are separate compile targets. Native Apple builds use the same
 plan numbers with Clang -O3, without GCC PGO. The other grep predicates
 use [bytevec.h](bytevec.h). The Apple jq path uses its existing scalar

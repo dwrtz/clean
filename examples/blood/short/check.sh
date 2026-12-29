@@ -35,11 +35,21 @@ attempt() {
     if "$bin" verify "$d/run.clean" "$d/out" >"$d/log" 2>&1; then
         test "$#" -eq 1 && test -f "$d/out/verified" || { echo "accepted $name"; exit 1; }
     else
+        # Both targets share the scalar suffix. In the fused scan the
+        # same short_mask shift serves hits and LF. Match every error.
+        expected=${4:-}
+        if test "$name" = eof; then
+            expected="$expected
+$expected"
+        elif test "$name" = armshift && grep -q 'short_mask(' "$d/short_neon.h"; then
+            expected="$expected
+high LF bit must map to lane 32"
+        fi
         if test "$#" -eq 1 || test -e "$d/out/verified" || test -e "$d/out/.verified" ||
-           ! grep -Fq "error: $4" "$d/log" || grep 'error:' "$d/log" | grep -Fqv "error: $4"; then
+           test "$(sed -n 's/^.*error: //p' "$d/log")" != "$expected"; then
             cat "$d/log"; exit 1
         fi
-        echo "Rejected $name: $4"
+        echo "Rejected $name: $expected"
         return
     fi
     (
@@ -57,13 +67,13 @@ attempt shift 's/hi << 32/hi << 31/' short.h 'high hit bit must map to lane 32'
 attempt carry 's/subborrow_u64(pending,/subborrow_u64(0,/' short.h 'incoming borrow must propagate'
 attempt read 's/(p + j))/(p + j + 1))/' short.h 'shifted load exceeds the exact span'
 attempt eof 's/return total + pending;/return total + 0;/' short_scalar.h 'unterminated matching line must count'
-attempt extra 's/i += 64;/i += 64; total++;/' short.h 'unsupported SIMD syntax'
+attempt extra 's/i += 64;/i += 64; total++;/' short.h 'unsupported SIMD syntax: header does not round-trip'
 attempt armshift 's/hi << 32/hi << 31/' short_neon.h 'high hit bit must map to lane 32'
 attempt armcarry 's/incoming = pending;/incoming = 0;/' short_neon.h 'incoming borrow must propagate'
 attempt armread 's/x2(p + j);/x2(p + j + 1);/;s/x4(p + i + j);/x4(p + i + j + 1);/' short_neon.h 'shifted load exceeds the exact span'
 attempt sparse
 attempt pending 's/!pending/!0/' short/sparse_neon.h 'empty block cannot skip an incoming match' short_neon.h
 attempt omitted 's/m.val\[3\]/m.val[2]/' short/sparse_neon.h 'empty test must cover all 64 lanes' short_neon.h
-attempt row 's/vget_high_u8(pairs)/vget_low_u8(pairs)/' short/sparse_neon.h 'unsupported SIMD syntax' short_neon.h
-attempt width 's/return short_scan(p, n, key, 4);/return short_scan(p, n, key, 3);/' short/sparse_neon.h 'unsupported SIMD syntax' short_neon.h
+attempt row 's/vget_high_u8(pairs)/vget_low_u8(pairs)/' short/sparse_neon.h 'unsupported SIMD syntax: header does not round-trip' short_neon.h
+attempt width 's/return short_scan(p, n, key, 4);/return short_scan(p, n, key, 3);/' short/sparse_neon.h 'unsupported SIMD syntax: header does not round-trip' short_neon.h
 attempt rewrite
