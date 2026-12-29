@@ -152,6 +152,17 @@ won 94/96 kernel pairs and 34/36 process pairs. The [source proof](../examples/b
 shows why any remaining LF bytes have no effect on the result.
 Use `make compact-check` for the new proof and mutation suite.
 
+## Protecting other literal widths
+
+The [single-lane short-count experiment](../examples/blood/layout/README.md)
+reuses the compact mask with the original one-to-four-byte contract.
+Its kernel won 112/120 pairs, but the process vote kept the incumbent.
+The [process check](../examples/blood/layout/guard.py) requires both a
+gain on the proposed path and evidence of stable performance on the
+other scanner. A short-count trial protects three five-byte workloads.
+A new five-byte confirmation protects all four shorter widths. The
+two original Blood suites are reported separately and have no vote.
+
 ## Fused NEON scan
 
 **PROMOTE.** The [new cgrep kernel](../examples/blood/short_neon.h) won

@@ -180,3 +180,16 @@ The local run retains binaries, raw logs and all captured inputs. The
 checked-in archive retains hashes, test and proof logs with local paths
 shortened, and all observations. Further experiments leave the installed
 sources in place.
+
+New `confirm` runs use the [cross-workload check](../layout/README.md)
+with the three five-byte tasks as the primary comparison and all four
+short widths protected. They still use the pre-dispatch control.
+To rescore one of these runs, supply its printed vote directory as
+`VOTE` and keep the optimizer directory intact.
+
+```sh
+python3 examples/blood/compact/review.py replay --kernel "$run" --evidence "$VOTE"
+```
+
+The original archive replays its original three-task vote with
+`make -C examples/blood replay-compact`.

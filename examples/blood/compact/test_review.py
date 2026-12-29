@@ -6,13 +6,16 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
-from review import BLOOD, HERE, ROOT, workspace
+from review import BLOOD, HERE, ROOT, guarded, workspace
 
 sys.path.insert(0, str(ROOT / "toolchain"))
+sys.path.insert(0, str(BLOOD / "layout"))
+import guard
 from check_promotion import check_snapshot
-from optimize import digest, decide
+from optimize import digest, decide, save
 
 ARCHIVE = HERE / "results/apple"
 PREVIOUS = BLOOD / "adaptive/results/apple"
@@ -29,6 +32,50 @@ def pilot(folder):
 
 
 class Compact(unittest.TestCase):
+    def test_guarded_five(self):
+        # Reconstruct the archived five-byte build inputs. Substitute only
+        # the expensive native rebuild and timing, never the decision.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            d = workspace(root, False)
+            sys.path.insert(0, str(d / "adaptive"))
+            import process
+            control = load(ARCHIVE, "cli-freeze.json")
+            policy = process.policy(ARCHIVE, False)
+            evidence = root / "vote"
+            evidence.mkdir()
+
+            def measure(out, rebuild, primary):
+                self.assertEqual(primary, guard.FIVE)
+                base = rebuild(out)
+                freeze = dict(base, **guard.policy(), primary=primary, rg=control["rg"])
+                self.assertNotIn("args", freeze)
+                self.assertEqual(freeze["pairs"], 32)
+                self.assertEqual(freeze["commands"]["lib"], ["--strict-fast", "-j1", "-c", "lib"])
+                path = out / "cli-freeze.json"
+                save(path, freeze)
+                rows = load(BLOOD / "layout/results/apple", "cli.json")["rows"]
+                for row in rows:
+                    row["ns"] = dict(before=1000, after=1093 if row["task"] == "lib" else 700)
+                result = guard.vote(rows, freeze["kernel_vote"], primary)
+                save(out / "cli.json", dict(rows=rows, freeze=digest(path), result=result))
+                return result
+
+            with patch("review.tempfile.mkdtemp", return_value=str(evidence)), \
+                    patch.object(process, "rebuild", return_value=control), \
+                    patch.object(guard, "measure", side_effect=measure):
+                result = guarded(d, ARCHIVE, d / "build/cgrep", None)
+            self.assertEqual(result["decision"], "KEEP")
+            self.assertIn("regression on lib", result["reasons"])
+            with patch.object(process, "policy", return_value=policy), \
+                    patch.object(guard, "replay_inputs"):
+                self.assertEqual(guarded(d, ARCHIVE, None, evidence), result)
+                record = load(evidence, "cli.json")
+                record["result"]["decision"] = "PROMOTE"
+                save(evidence / "cli.json", record)
+                with self.assertRaisesRegex(ValueError, "incorrect decision"):
+                    guarded(d, ARCHIVE, None, evidence)
+
     def test_same_comparison(self):
         old, new = load(PREVIOUS), load(ARCHIVE)
         for key in ("driver", "target", "compiler", "flags"):

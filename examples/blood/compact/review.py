@@ -1,4 +1,4 @@
-"""Run the frozen adaptive protocol with the pre-dispatch CLI in its before slot."""
+"""Rebuild the pre-dispatch control. Protect the short scanner on new comparisons."""
 import argparse
 import hashlib
 import json
@@ -46,19 +46,62 @@ def workspace(root, previous):
     return d
 
 
+def guarded(directory, kernel, cli, evidence):
+    # Import the archived build protocol from the reconstructed checkout.
+    # Leave its old three-task votes and their replay unchanged.
+    sys.dont_write_bytecode = True
+    sys.path[:0] = [str(directory / "adaptive"), str(BLOOD / "layout")]
+    import process
+    import guard
+    from optimize import check, digest
+
+    def common(old):
+        # guard supplies the oracle identity and seven-task schedule.
+        new = {k: v for k, v in old.items() if k not in ("pairs", "tasks", "args", "rg")}
+        return dict(new, adapter=digest(Path(__file__)))
+
+    if evidence:
+        expected, _ = process.policy(kernel, True)
+        required = dict(common(expected), **guard.policy(), primary=guard.FIVE,
+                        builder=digest(directory / "tune/build.sh"))
+        frozen = evidence / "cli-freeze.json"
+        meta = json.loads(frozen.read_text())
+        record = json.loads((evidence / "cli.json").read_text())
+        check(record["freeze"] == digest(frozen) and
+              all(meta[k] == v for k, v in required.items()), "changed process inputs")
+        actual = guard.vote(record["rows"], meta["kernel_vote"], guard.FIVE)
+        check(record["result"] == actual, "incorrect decision")
+        guard.replay_inputs(record["rows"])
+        return actual
+
+    check(cli.name == "cgrep" and cli.parent.name == "build", "pass the trial executable")
+    rg = shutil.which("rg")
+    check(rg, "missing ripgrep")
+    out = Path(tempfile.mkdtemp(prefix="guarded-five.", dir=ROOT / "build"))
+    print(out, flush=True)
+
+    def rebuild(dest):
+        return common(process.rebuild(dest, kernel, cli.parents[1], Path(rg).resolve()))
+
+    return guard.measure(out, rebuild, guard.FIVE)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("build", "confirm", "replay", "blood"))
     parser.add_argument("--previous", action="store_true", help="use the original adaptive project")
     parser.add_argument("--kernel", type=Path, help="optimizer directory")
     parser.add_argument("--cli", type=Path, help="verified trial executable")
+    parser.add_argument("--evidence", type=Path, help="replay a new seven-task process vote")
     args = parser.parse_args()
     if args.action == "confirm" and not (args.kernel and args.cli):
         parser.error("confirmation requires --kernel and --cli")
     if args.action == "blood" and not args.cli:
         parser.error("Blood comparison requires --cli")
+    if args.evidence and (args.action != "replay" or not args.kernel):
+        parser.error("use replay --kernel RUN --evidence VOTE")
     if (args.action not in ("blood", "confirm") and args.cli) or (
-            args.action not in ("build", "confirm") and args.kernel):
+            args.action not in ("build", "confirm") and args.kernel and not args.evidence):
         parser.error("unexpected evidence path")
     env = dict(os.environ, CLEAN=str(Path(os.environ.get("CLEAN", ROOT / "build/clean")).resolve()),
                COMPACT_TRIAL="0" if args.previous else "1", HOST_CC="clang")
@@ -73,14 +116,15 @@ def main():
         if args.action == "build":
             extra = ["--kernel", args.kernel.resolve()] if args.kernel else []
             run(python, "adaptive/stage.py", *extra)
+        elif args.evidence:
+            print(json.dumps(guarded(d, args.kernel.resolve(), None, args.evidence), indent=2))
         elif args.action in ("confirm", "blood"):
             run("make", "PRIOR_CLI=1", "build/cgrep")
             if args.action == "blood":
                 subprocess.run(["sh", "adaptive/blood.sh", args.cli.resolve(), d / "build/cgrep"],
                                cwd=BLOOD, check=True, env=env)
             else:
-                run(python, "adaptive/process.py", "--kernel", args.kernel.resolve(),
-                    "--cli", args.cli.resolve())
+                print(json.dumps(guarded(d, args.kernel.resolve(), args.cli.resolve(), None), indent=2))
         else:
             if args.previous:
                 run(python, "adaptive/test_process.py")
