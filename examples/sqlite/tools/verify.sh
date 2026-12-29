@@ -1,11 +1,13 @@
 #!/bin/sh
 # A fresh manifest binds the proof and the build to the same inputs.
 set -eu
+if test -L build/release; then unlink build/release; fi
 stage=$(mktemp -d build/proof.XXXXXXXX)
 case "$1" in
     audited)
+        if test -L build/audited; then unlink build/audited; fi
         sed -n '/^static void lengthFunc(/,/^}/p' build/sqlite-amalgamation-3550000/sqlite3.c > "$stage/original.c"
-        cp src/*.c src/*.h proof/*.lean "$stage/"
+        cp src/*.c src/*.h proof/*.lean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Masked.lean "$stage/"
         (cd "$stage" && ../tune --emit)
         ;;
     release)
@@ -25,7 +27,7 @@ esac
     digest=$(sha256sum inputs.sha256)
     printf 'manifest %s inputs.sha256\n' "${digest%% *}" > run.clean
 )
-cat project.clean >> "$stage/run.clean"
+cat length.clean project.clean >> "$stage/run.clean"
 if [ "$1" = release ]; then cat delivery.clean >> "$stage/run.clean"; fi
 "$CLEAN" verify "$stage/run.clean" "$stage/checked"
 test -f "$stage/checked/verified"

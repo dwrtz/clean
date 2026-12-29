@@ -1,0 +1,27 @@
+incumbent
+99466 differential cases passed
+Checked 18 declarations in incumbent/proof/Tail/Translation.lean
+Checked 2 declarations in incumbent/proof/Tail/Tail.lean
+Matched original and generated C objects for tail.c
+Checked 14 declarations in incumbent/proof/Length.lean
+Checked 12 declarations in incumbent/proof/Masks.lean
+Checked 3 declarations in incumbent/proof/Partial.lean
+Checked 6 declarations in incumbent/proof/Scan.lean
+Checked 6 declarations in incumbent/proof/Simd.lean
+Checked 1 declarations in incumbent/proof/Masked.lean
+Checked 1 declarations in incumbent/proof/Native.lean
+Checked 6 declarations in incumbent/proof/NativeProof.lean
+
+c1
+99466 differential cases passed
+Checked 18 declarations in c1/proof/Tail/Translation.lean
+Checked 2 declarations in c1/proof/Tail/Tail.lean
+Matched original and generated C objects for tail.c
+Checked 14 declarations in c1/proof/Length.lean
+Checked 12 declarations in c1/proof/Masks.lean
+Checked 3 declarations in c1/proof/Partial.lean
+Checked 6 declarations in c1/proof/Scan.lean
+Checked 6 declarations in c1/proof/Simd.lean
+Checked 1 declarations in c1/proof/Masked.lean
+Checked 1 declarations in c1/proof/Native.lean
+Checked 6 declarations in c1/proof/NativeProof.lean

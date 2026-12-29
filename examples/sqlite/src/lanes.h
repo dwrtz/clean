@@ -1,12 +1,33 @@
 /* ISA boundary. Low address = low bit. Zero-extend 32-bit movemasks. */
+#ifdef __aarch64__
+#include <arm_neon.h>
+#else
 #include <immintrin.h>
+#endif
 #include <stdint.h>
 
 struct cl_masks {
     uint64_t high, cont, nul;
 };
 
-#if CL_WIDTH == 64
+#ifdef __aarch64__
+#if CL_WIDTH != 16
+#error NEON profile uses 16 lanes
+#endif
+static inline uint32_t cl_pack(uint8x16_t x) {
+    const uint8x16_t weights = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
+    uint8x16_t v = vandq_u8(x, weights);
+    return vaddv_u8(vget_low_u8(v)) + 256u * vaddv_u8(vget_high_u8(v));
+}
+
+static inline struct cl_masks cl_load(const unsigned char *z) {
+    uint8x16_t x = vld1q_u8(z);
+    uint64_t high = cl_pack(vcgeq_u8(x, vdupq_n_u8(128)));
+    uint64_t cont = cl_pack(vceqq_u8(vandq_u8(x, vdupq_n_u8(192)), vdupq_n_u8(128)));
+    uint64_t nul = cl_pack(vceqq_u8(x, vdupq_n_u8(0)));
+    return (struct cl_masks){high, cont, nul};
+}
+#elif CL_WIDTH == 64
 static inline struct cl_masks cl_classify(__m512i x) {
     uint64_t high = _mm512_movepi8_mask(x);
     uint64_t cont = _mm512_cmpeq_epi8_mask(

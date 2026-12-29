@@ -1,0 +1,1068 @@
+{
+  "attempts": {
+    "c1": {
+      "artifact": "f4eca3c61c80cb896a1b497fb816c5a701a974b195108530e0dac59e0300374f",
+      "inputs": {
+        "Length.lean": "5f431e04494b1c26fb6eca9247f33798c685f6ddc7e488b871a2775e2bf4515f",
+        "LengthAgent.lean": "ce6aede7708e5ac52e6c146cd1a3825dfd0c2b606c7989dcaeb000888bbec431",
+        "Masked.lean": "f694a2b9e29ce0090b0efd41b04fa204a97dc97ce71a55ece1e37d6ad471fe8c",
+        "Masks.lean": "46f366914abe9a5c65d0fa8718788022ed5c42f0a311d8b31118f3804ec5364e",
+        "Native.lean": "1fec47adab6b00a0c8c922a5498ef4704f68ae8ef2be559c2c6bd9367a983562",
+        "NativeProof.lean": "fd1e8046eec334f6ff05d2df6244e2af57185a22703027c1ac3b56edef3cc90e",
+        "Partial.lean": "c0beaf27d6571ca9ae5c097cb199784704eb3a66f8918179446d0989be238a72",
+        "Scan.lean": "d307e6276e83098222f1528f7ec29e3fbb1a0ec0f2c1cfd821394d4fbf1273dd",
+        "Simd.lean": "29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5",
+        "Tail.lean": "4bb203452ced3224562c23c8e79f665af3453b39d7084736df314a4f188cea69",
+        "Tail/checked.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "bench.h": "3d6ac78770d6e01570b7ba074b58a8a6358992dc111ce571e13228ca54b5cd29",
+        "inputs.sha256": "73fdcd4aa0e69cde26a4994f24b3fb8fbf7f9ea4d12f13e36179b724b98ed999",
+        "kernel.h": "b6932856e5aad081b8248abcc4bb41b9f668d607ae112ddb933aa8ee89d1ab0a",
+        "lanes.h": "0a9ae049d6e1441b0876848f77768b37c2056dbd13f3cb4a3d1766bec5be4ef2",
+        "run.clean": "b66743a159454854ec97b812206934194ca7b8a8f1c4543a95e101f70f8ad49d",
+        "tail.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "test.c": "90663c71ee7d3e22446a179fff0cdd846ad1e530f72e1dd5d257aa71b51451b4"
+      },
+      "proof_log": "9065c7bbab9ab4318784be3542ff815a475b5f354b64eab7922784a4f7d8a7ac",
+      "proof_seconds": 15.534305625013076,
+      "receipt": "10a92ab731da8ab86e0c036dc453921bc39d994266ba703534131f2bfbd2a0f7",
+      "snapshot": {
+        "Length.lean": "5f431e04494b1c26fb6eca9247f33798c685f6ddc7e488b871a2775e2bf4515f",
+        "LengthAgent.lean": "ce6aede7708e5ac52e6c146cd1a3825dfd0c2b606c7989dcaeb000888bbec431",
+        "Masked.lean": "f694a2b9e29ce0090b0efd41b04fa204a97dc97ce71a55ece1e37d6ad471fe8c",
+        "Masks.lean": "46f366914abe9a5c65d0fa8718788022ed5c42f0a311d8b31118f3804ec5364e",
+        "Native.lean": "1fec47adab6b00a0c8c922a5498ef4704f68ae8ef2be559c2c6bd9367a983562",
+        "NativeProof.lean": "fd1e8046eec334f6ff05d2df6244e2af57185a22703027c1ac3b56edef3cc90e",
+        "Partial.lean": "c0beaf27d6571ca9ae5c097cb199784704eb3a66f8918179446d0989be238a72",
+        "Scan.lean": "d307e6276e83098222f1528f7ec29e3fbb1a0ec0f2c1cfd821394d4fbf1273dd",
+        "Simd.lean": "29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5",
+        "Tail.lean": "4bb203452ced3224562c23c8e79f665af3453b39d7084736df314a4f188cea69",
+        "Tail/checked.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "bench.h": "3d6ac78770d6e01570b7ba074b58a8a6358992dc111ce571e13228ca54b5cd29",
+        "inputs.sha256": "73fdcd4aa0e69cde26a4994f24b3fb8fbf7f9ea4d12f13e36179b724b98ed999",
+        "kernel.h": "b6932856e5aad081b8248abcc4bb41b9f668d607ae112ddb933aa8ee89d1ab0a",
+        "lanes.h": "0a9ae049d6e1441b0876848f77768b37c2056dbd13f3cb4a3d1766bec5be4ef2",
+        "tail.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "test.c": "90663c71ee7d3e22446a179fff0cdd846ad1e530f72e1dd5d257aa71b51451b4"
+      },
+      "test_log": "30204ad2197bf66d3f566138a1702987bc38268c93376b4525907b6a6210bfee",
+      "tested": true,
+      "verified": true
+    },
+    "incumbent": {
+      "artifact": "f4eca3c61c80cb896a1b497fb816c5a701a974b195108530e0dac59e0300374f",
+      "inputs": {
+        "Length.lean": "5f431e04494b1c26fb6eca9247f33798c685f6ddc7e488b871a2775e2bf4515f",
+        "LengthAgent.lean": "ce6aede7708e5ac52e6c146cd1a3825dfd0c2b606c7989dcaeb000888bbec431",
+        "Masked.lean": "f694a2b9e29ce0090b0efd41b04fa204a97dc97ce71a55ece1e37d6ad471fe8c",
+        "Masks.lean": "46f366914abe9a5c65d0fa8718788022ed5c42f0a311d8b31118f3804ec5364e",
+        "Native.lean": "1fec47adab6b00a0c8c922a5498ef4704f68ae8ef2be559c2c6bd9367a983562",
+        "NativeProof.lean": "fd1e8046eec334f6ff05d2df6244e2af57185a22703027c1ac3b56edef3cc90e",
+        "Partial.lean": "c0beaf27d6571ca9ae5c097cb199784704eb3a66f8918179446d0989be238a72",
+        "Scan.lean": "d307e6276e83098222f1528f7ec29e3fbb1a0ec0f2c1cfd821394d4fbf1273dd",
+        "Simd.lean": "29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5",
+        "Tail.lean": "4bb203452ced3224562c23c8e79f665af3453b39d7084736df314a4f188cea69",
+        "Tail/checked.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "bench.h": "3d6ac78770d6e01570b7ba074b58a8a6358992dc111ce571e13228ca54b5cd29",
+        "inputs.sha256": "9ec982b2a3c18c358a7410771e22a4320102d3306e5f7a877c0db822fa6c311e",
+        "kernel.h": "b6932856e5aad081b8248abcc4bb41b9f668d607ae112ddb933aa8ee89d1ab0a",
+        "lanes.h": "8fa8b0867b71bf6fe14d238636c767b8103e06393eac7d021f2637080c67146c",
+        "run.clean": "e667b20fbd101f19bff9cde10ec029db173205f7200797e904754cb359fd08ae",
+        "tail.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "test.c": "90663c71ee7d3e22446a179fff0cdd846ad1e530f72e1dd5d257aa71b51451b4"
+      },
+      "proof_log": "8e62693361a38303c1f58ba89802473740528072210819a53d3017a78b82a79a",
+      "proof_seconds": 15.781820750038605,
+      "receipt": "10a92ab731da8ab86e0c036dc453921bc39d994266ba703534131f2bfbd2a0f7",
+      "snapshot": {
+        "Length.lean": "5f431e04494b1c26fb6eca9247f33798c685f6ddc7e488b871a2775e2bf4515f",
+        "LengthAgent.lean": "ce6aede7708e5ac52e6c146cd1a3825dfd0c2b606c7989dcaeb000888bbec431",
+        "Masked.lean": "f694a2b9e29ce0090b0efd41b04fa204a97dc97ce71a55ece1e37d6ad471fe8c",
+        "Masks.lean": "46f366914abe9a5c65d0fa8718788022ed5c42f0a311d8b31118f3804ec5364e",
+        "Native.lean": "1fec47adab6b00a0c8c922a5498ef4704f68ae8ef2be559c2c6bd9367a983562",
+        "NativeProof.lean": "fd1e8046eec334f6ff05d2df6244e2af57185a22703027c1ac3b56edef3cc90e",
+        "Partial.lean": "c0beaf27d6571ca9ae5c097cb199784704eb3a66f8918179446d0989be238a72",
+        "Scan.lean": "d307e6276e83098222f1528f7ec29e3fbb1a0ec0f2c1cfd821394d4fbf1273dd",
+        "Simd.lean": "29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5",
+        "Tail.lean": "4bb203452ced3224562c23c8e79f665af3453b39d7084736df314a4f188cea69",
+        "Tail/checked.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "bench.h": "3d6ac78770d6e01570b7ba074b58a8a6358992dc111ce571e13228ca54b5cd29",
+        "inputs.sha256": "9ec982b2a3c18c358a7410771e22a4320102d3306e5f7a877c0db822fa6c311e",
+        "kernel.h": "b6932856e5aad081b8248abcc4bb41b9f668d607ae112ddb933aa8ee89d1ab0a",
+        "lanes.h": "8fa8b0867b71bf6fe14d238636c767b8103e06393eac7d021f2637080c67146c",
+        "tail.c": "70cb90883b34d00a202ae4e1abd888ee522204cda3fe2708ce0c3488d3041874",
+        "test.c": "90663c71ee7d3e22446a179fff0cdd846ad1e530f72e1dd5d257aa71b51451b4"
+      },
+      "test_log": "30204ad2197bf66d3f566138a1702987bc38268c93376b4525907b6a6210bfee",
+      "tested": true,
+      "verified": true
+    }
+  },
+  "budget_s": 210.0,
+  "cc": "/usr/bin/cc",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "confirmation": [
+    {
+      "checksum": "1505658",
+      "ns": {
+        "c1": 568000,
+        "incumbent": 559000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 1827962329,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8389760",
+      "ns": {
+        "c1": 856000,
+        "incumbent": 866000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 717760219,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661056",
+      "ns": {
+        "c1": 857000,
+        "incumbent": 848000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3641249469,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7335616",
+      "ns": {
+        "c1": 874000,
+        "incumbent": 850000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 1254366452,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1133600",
+      "ns": {
+        "c1": 477000,
+        "incumbent": 519000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 512260110,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8390720",
+      "ns": {
+        "c1": 848000,
+        "incumbent": 848000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1096408649,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662528",
+      "ns": {
+        "c1": 851000,
+        "incumbent": 858000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1931974790,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7330560",
+      "ns": {
+        "c1": 860000,
+        "incumbent": 846000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 2746727905,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1230339",
+      "ns": {
+        "c1": 540000,
+        "incumbent": 505000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 4052845089,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8390912",
+      "ns": {
+        "c1": 849000,
+        "incumbent": 869000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 719525867,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662272",
+      "ns": {
+        "c1": 867000,
+        "incumbent": 893000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2640382460,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7325184",
+      "ns": {
+        "c1": 861000,
+        "incumbent": 849000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3246866491,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1592775",
+      "ns": {
+        "c1": 610000,
+        "incumbent": 604000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1646798091,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8391936",
+      "ns": {
+        "c1": 869000,
+        "incumbent": 854000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 2145932492,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4660544",
+      "ns": {
+        "c1": 867000,
+        "incumbent": 858000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3399983262,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7322560",
+      "ns": {
+        "c1": 857000,
+        "incumbent": 877000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3055817750,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1592775",
+      "ns": {
+        "c1": 625000,
+        "incumbent": 602000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 878199247,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8392384",
+      "ns": {
+        "c1": 851000,
+        "incumbent": 870000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 1810439062,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661376",
+      "ns": {
+        "c1": 868000,
+        "incumbent": 895000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 4154092661,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7335680",
+      "ns": {
+        "c1": 853000,
+        "incumbent": 859000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3755473126,
+      "task": "malformed"
+    },
+    {
+      "checksum": "719028",
+      "ns": {
+        "c1": 306000,
+        "incumbent": 296000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 4261582373,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8390848",
+      "ns": {
+        "c1": 849000,
+        "incumbent": 875000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1590720892,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662272",
+      "ns": {
+        "c1": 848000,
+        "incumbent": 890000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 604721068,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7334592",
+      "ns": {
+        "c1": 865000,
+        "incumbent": 864000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3509925328,
+      "task": "malformed"
+    },
+    {
+      "checksum": "0",
+      "ns": {
+        "c1": 165000,
+        "incumbent": 162000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2288303447,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8392000",
+      "ns": {
+        "c1": 877000,
+        "incumbent": 886000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 1381373651,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4660736",
+      "ns": {
+        "c1": 854000,
+        "incumbent": 883000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3758803073,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7321728",
+      "ns": {
+        "c1": 849000,
+        "incumbent": 853000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2776473206,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1034217",
+      "ns": {
+        "c1": 429000,
+        "incumbent": 483000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3677063394,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8391168",
+      "ns": {
+        "c1": 883000,
+        "incumbent": 854000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3392660596,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662336",
+      "ns": {
+        "c1": 848000,
+        "incumbent": 849000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 626680675,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7326912",
+      "ns": {
+        "c1": 852000,
+        "incumbent": 846000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3391143446,
+      "task": "malformed"
+    },
+    {
+      "checksum": "0",
+      "ns": {
+        "c1": 171000,
+        "incumbent": 167000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3622845158,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8390912",
+      "ns": {
+        "c1": 859000,
+        "incumbent": 851000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2859518826,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662464",
+      "ns": {
+        "c1": 852000,
+        "incumbent": 852000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3251716527,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7324992",
+      "ns": {
+        "c1": 896000,
+        "incumbent": 848000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 493207593,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1034217",
+      "ns": {
+        "c1": 496000,
+        "incumbent": 461000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 546131937,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8390656",
+      "ns": {
+        "c1": 878000,
+        "incumbent": 871000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1712236039,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661952",
+      "ns": {
+        "c1": 857000,
+        "incumbent": 876000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 2073445686,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7334720",
+      "ns": {
+        "c1": 907000,
+        "incumbent": 863000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 2462259800,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1133600",
+      "ns": {
+        "c1": 490000,
+        "incumbent": 492000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 2913728466,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8389696",
+      "ns": {
+        "c1": 850000,
+        "incumbent": 888000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3430524368,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662144",
+      "ns": {
+        "c1": 869000,
+        "incumbent": 860000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1459807253,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7325888",
+      "ns": {
+        "c1": 845000,
+        "incumbent": 878000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 4057170748,
+      "task": "malformed"
+    },
+    {
+      "checksum": "827050",
+      "ns": {
+        "c1": 347000,
+        "incumbent": 336000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 590459632,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8391744",
+      "ns": {
+        "c1": 851000,
+        "incumbent": 861000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 4037195161,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661760",
+      "ns": {
+        "c1": 858000,
+        "incumbent": 874000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3456650286,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7328896",
+      "ns": {
+        "c1": 887000,
+        "incumbent": 869000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3636489189,
+      "task": "malformed"
+    }
+  ],
+  "driver": "5513c6427a01e2f1c934b3aeb4f80f9fe7d816a1735cc2c029c794ecb9750b54",
+  "elapsed_s": 32.933710250013974,
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-mcpu=native",
+    "-DCL_WIDTH=16"
+  ],
+  "frozen": {
+    "c1": "f4eca3c61c80cb896a1b497fb816c5a701a974b195108530e0dac59e0300374f",
+    "incumbent": "f4eca3c61c80cb896a1b497fb816c5a701a974b195108530e0dac59e0300374f"
+  },
+  "host": "macOS-26.5.2-arm64-arm-64bit",
+  "lean": "Lean (version 4.24.0, arm64-apple-darwin23.6.0, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+  "order": [
+    "incumbent",
+    "c1"
+  ],
+  "policy": {
+    "aliases": {
+      "Tail/checked.c": "tail.c"
+    },
+    "inputs": [
+      "../proof/Length.lean",
+      "../proof/Masks.lean",
+      "../proof/Partial.lean",
+      "../proof/Scan.lean",
+      "../proof/Tail.lean",
+      "../proof/Native.lean",
+      "../proof/NativeProof.lean",
+      "../proof/LengthAgent.lean",
+      "../../../toolchain/simd/Masked.lean",
+      "../src/tail.c",
+      "../src/kernel.h",
+      "../src/lanes.h",
+      "test.c"
+    ],
+    "min_speedup": 1.02,
+    "min_wins": 0.7,
+    "pairs": 12,
+    "proofs": [
+      "NativeProof.lean",
+      "LengthAgent.lean"
+    ],
+    "recipe": "../length.clean",
+    "screen": 4,
+    "targets": {
+      "apple-silicon": {
+        "arch": "arm64",
+        "flags": [
+          "-mcpu=native",
+          "-DCL_WIDTH=16"
+        ],
+        "header": "lanes.h",
+        "proposals": [
+          "signed.h"
+        ],
+        "system": "Darwin"
+      },
+      "avx512bw": {
+        "arch": "x86_64",
+        "flags": [
+          "-mavx512bw",
+          "-mpopcnt",
+          "-DCL_WIDTH=64"
+        ],
+        "header": "lanes.h",
+        "proposals": [],
+        "system": "Linux"
+      }
+    },
+    "tasks": [
+      "tiny",
+      "ascii",
+      "mixed",
+      "malformed"
+    ]
+  },
+  "proposal_files": [
+    "signed.h"
+  ],
+  "result": {
+    "challenger": "c1",
+    "confirmation_ns": {
+      "c1": {
+        "ascii": 853500.0,
+        "malformed": 860500.0,
+        "mixed": 857000.0,
+        "tiny": 483500.0
+      },
+      "incumbent": {
+        "ascii": 867500.0,
+        "malformed": 856000.0,
+        "mixed": 867000.0,
+        "tiny": 487500.0
+      }
+    },
+    "decision": "KEEP",
+    "gap": 0.0,
+    "paired_wins": 22,
+    "ratios": {
+      "ascii": 1.0164030462800235,
+      "malformed": 0.9947704822777454,
+      "mixed": 1.0116686114352391,
+      "tiny": 1.0082730093071355
+    },
+    "reason": "workload regression",
+    "screen_ns": {
+      "c1": {
+        "ascii": 866500.0,
+        "malformed": 882000.0,
+        "mixed": 862500.0,
+        "tiny": 512000.0
+      },
+      "incumbent": {
+        "ascii": 866500.0,
+        "malformed": 853000.0,
+        "mixed": 857000.0,
+        "tiny": 541000.0
+      }
+    },
+    "speedup": 1.0076935668685545
+  },
+  "screen": [
+    {
+      "checksum": "1133600",
+      "ns": {
+        "c1": 595000,
+        "incumbent": 623000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3451011000,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8391232",
+      "ns": {
+        "c1": 969000,
+        "incumbent": 991000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 1308813320,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661952",
+      "ns": {
+        "c1": 923000,
+        "incumbent": 946000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2014054870,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7341568",
+      "ns": {
+        "c1": 888000,
+        "incumbent": 894000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3952306134,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1133600",
+      "ns": {
+        "c1": 510000,
+        "incumbent": 507000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 975408839,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8391872",
+      "ns": {
+        "c1": 886000,
+        "incumbent": 881000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 836876118,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4662144",
+      "ns": {
+        "c1": 875000,
+        "incumbent": 848000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1399218007,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7333632",
+      "ns": {
+        "c1": 880000,
+        "incumbent": 852000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 3138870774,
+      "task": "malformed"
+    },
+    {
+      "checksum": "375612",
+      "ns": {
+        "c1": 216000,
+        "incumbent": 217000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1086121007,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8389248",
+      "ns": {
+        "c1": 847000,
+        "incumbent": 849000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1955855220,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661312",
+      "ns": {
+        "c1": 850000,
+        "incumbent": 848000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 1302263690,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7336512",
+      "ns": {
+        "c1": 884000,
+        "incumbent": 854000
+      },
+      "order": [
+        "c1",
+        "incumbent"
+      ],
+      "seed": 863652266,
+      "task": "malformed"
+    },
+    {
+      "checksum": "1416259",
+      "ns": {
+        "c1": 514000,
+        "incumbent": 575000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 254563045,
+      "task": "tiny"
+    },
+    {
+      "checksum": "8389504",
+      "ns": {
+        "c1": 846000,
+        "incumbent": 852000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3275336445,
+      "task": "ascii"
+    },
+    {
+      "checksum": "4661120",
+      "ns": {
+        "c1": 847000,
+        "incumbent": 866000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 3883507483,
+      "task": "mixed"
+    },
+    {
+      "checksum": "7328768",
+      "ns": {
+        "c1": 869000,
+        "incumbent": 850000
+      },
+      "order": [
+        "incumbent",
+        "c1"
+      ],
+      "seed": 2002890725,
+      "task": "malformed"
+    }
+  ],
+  "target": "apple-silicon",
+  "verifier": "8d883fe41a9262a9f32f1bea42011c28deebba7bcf2b75a2c6690be3afd8ed19"
+}

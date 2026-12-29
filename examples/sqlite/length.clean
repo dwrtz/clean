@@ -1,0 +1,54 @@
+pin 5f431e04494b1c26fb6eca9247f33798c685f6ddc7e488b871a2775e2bf4515f Length.lean
+pin 46f366914abe9a5c65d0fa8718788022ed5c42f0a311d8b31118f3804ec5364e Masks.lean
+pin c0beaf27d6571ca9ae5c097cb199784704eb3a66f8918179446d0989be238a72 Partial.lean
+pin d307e6276e83098222f1528f7ec29e3fbb1a0ec0f2c1cfd821394d4fbf1273dd Scan.lean
+pin 4bb203452ced3224562c23c8e79f665af3453b39d7084736df314a4f188cea69 Tail.lean
+pin 1fec47adab6b00a0c8c922a5498ef4704f68ae8ef2be559c2c6bd9367a983562 Native.lean
+pin 29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5 Simd.lean
+pin f694a2b9e29ce0090b0efd41b04fa204a97dc97ce71a55ece1e37d6ad471fe8c Masked.lean
+
+unit Tail tail.c Tail.lean
+
+module Length.lean
+append Length.lean
+require SQLite.Length classify offsets equivalent pointerBounds terminator result append carry_append chunks partition firstNul truncate beforeNul_noZero bound
+audit
+
+module Masks.lean
+append Masks.lean
+require SQLite.Masks highBit continuationBit bounds zeroMask hasNul skipExact increment subtract carryOut correct append streamCorrect
+audit
+
+module Partial.lean
+append Partial.lean
+require SQLite.Partial live neutral conclude
+audit
+
+module Scan.lean
+append Scan.lean
+require SQLite.Scan scalarStep scalarCarry tailLoad progress correct bounds
+audit
+
+module Simd.lean
+append Simd.lean
+require CLean.Simd bit bound packAnd halves bitsExact noSaturation
+audit
+
+module Masked.lean
+append Masked.lean
+require CLean.Simd maskedExact
+audit
+
+module Native.lean
+append Native.lean
+source candidateKernel kernel.h
+source candidateLanes lanes.h
+require SQLite.Native high
+audit
+
+module NativeProof.lean
+append NativeProof.lean
+append LengthAgent.lean
+require SQLite.Native armPack fullExact masked refinement verify
+oblige SQLite.Native.checked SQLite.Native.Contract candidateKernel candidateLanes
+audit

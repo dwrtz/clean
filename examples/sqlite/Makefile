@@ -1,16 +1,21 @@
 # Run from this directory after building CLean at the repository root.
 FTLC ?= ftlc
 ifneq ($(filter default undefined,$(origin CC)),)
-CC := $(FTLC)
+CC := $(if $(wildcard /usr/bin/sw_vers),clang,$(FTLC))
 endif
 CLEAN ?= ../../build/clean
 HOST_CC ?= gcc
+ifneq ($(wildcard /usr/bin/sw_vers),)
+NATIVE_FLAGS := -std=c17 -O3 -mcpu=native -D_DARWIN_C_SOURCE -DSQLITE_THREADSAFE=1 -fPIC
+SHARED := -dynamiclib
+else
 NATIVE_FLAGS := -std=c17 -O3 -march=native -fno-semantic-interposition -DSQLITE_THREADSAFE=1 -fPIC
 SHARED := -shared -Wl,-Bsymbolic
+endif
 WARN := -Wall -Wextra -Werror
 SQL := build/sqlite-amalgamation-3550000
 ARCHIVE := https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip
-export CC HOST_CC CLEAN NATIVE_FLAGS
+export CC HOST_CC CLEAN NATIVE_FLAGS SHARED
 
 .PHONY: demo repeat report verify search certify mutations source baseline optimized sanitize clean
 demo: baseline optimized certify

@@ -1,0 +1,22 @@
+{
+  "recipe": "../length.clean",
+  "proofs": ["NativeProof.lean", "LengthAgent.lean"],
+  "inputs": ["../proof/Length.lean", "../proof/Masks.lean", "../proof/Partial.lean",
+             "../proof/Scan.lean", "../proof/Tail.lean", "../proof/Native.lean",
+             "../proof/NativeProof.lean", "../proof/LengthAgent.lean",
+             "../../../toolchain/simd/Masked.lean", "../src/tail.c",
+             "../src/kernel.h", "../src/lanes.h", "test.c"],
+  "aliases": {"Tail/checked.c": "tail.c"},
+  "targets": {
+    "apple-silicon": {
+      "system": "Darwin", "arch": "arm64", "flags": ["-mcpu=native", "-DCL_WIDTH=16"],
+      "header": "lanes.h", "proposals": ["signed.h"]
+    },
+    "avx512bw": {
+      "system": "Linux", "arch": "x86_64", "flags": ["-mavx512bw", "-mpopcnt", "-DCL_WIDTH=64"],
+      "header": "lanes.h", "proposals": []
+    }
+  },
+  "tasks": ["tiny", "ascii", "mixed", "malformed"],
+  "screen": 4, "pairs": 12, "min_speedup": 1.02, "min_wins": 0.70
+}

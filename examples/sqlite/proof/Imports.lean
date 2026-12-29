@@ -1,2 +1,1 @@
-import Scan
-import Partial
+import NativeProof

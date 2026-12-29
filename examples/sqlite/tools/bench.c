@@ -44,6 +44,9 @@ static _Noreturn void fail(const char *where,const char *why) {
 }
 
 static int pin(void) {
+#ifdef __APPLE__
+    return -1;
+#else
     cpu_set_t allowed,one;
     if (sched_getaffinity(0,sizeof allowed,&allowed)) {
         perror("sched_getaffinity");
@@ -60,6 +63,7 @@ static int pin(void) {
         return cpu;
     }
     fail("affinity","no allowed CPU");
+#endif
 }
 
 static uint64_t now(clockid_t clock) {

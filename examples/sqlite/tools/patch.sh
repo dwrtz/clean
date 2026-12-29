@@ -14,7 +14,7 @@ sed '/^static void lengthFunc(/,/^}/ {
   /^static void lengthFunc(/r build/function.inc
   d
 }' "$upstream" > build/optimized.c
-diff -u --label a/sqlite3.c --label b/sqlite3.c "$upstream" build/optimized.c > build/winner.diff ||
+diff -u -L a/sqlite3.c -L b/sqlite3.c "$upstream" build/optimized.c > build/winner.diff ||
     test "$?" = 1
-patch --batch --fuzz=0 -s -o build/replayed.c "$upstream" < build/winner.diff
+patch -t -F 0 -s -o build/replayed.c "$upstream" < build/winner.diff
 cmp build/optimized.c build/replayed.c

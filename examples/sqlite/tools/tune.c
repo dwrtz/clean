@@ -34,7 +34,7 @@ static int available(int width) {
 #ifdef __AVX2__
     case 32: return 1;
 #endif
-#ifdef __SSE2__
+#if defined(__SSE2__) || defined(__aarch64__)
     case 16: return 1;
 #endif
     default: return 0;
@@ -117,6 +117,9 @@ static int rank(const void *a,const void *b) {
 }
 
 static void search(struct entry *field,int n,const char *output) {
+#ifdef __APPLE__
+    int cpu=-1; /* macOS does not expose Linux CPU affinity */
+#else
     cpu_set_t set;
     if (sched_getaffinity(0,sizeof set,&set)) fail("cannot read affinity");
     int cpu=0;
@@ -125,6 +128,7 @@ static void search(struct entry *field,int n,const char *output) {
     CPU_ZERO(&set);
     CPU_SET(cpu,&set);
     if (sched_setaffinity(0,sizeof set,&set)) fail("cannot pin tuner");
+#endif
     prepare();
     uint64_t expected[64];
     for (int i=0;i<64;++i) expected[i]=batch(reference,i);
@@ -182,7 +186,7 @@ int main(int argc,char **argv) {
             else load(e);
         }
     }
-    if (!n) fail("requires x86 SSE2 or better");
+    if (!n) fail("requires NEON or SSE2");
     if (!emit_all && !list) {
         search(field,n,argv[1]);
         for (int i=0;i<n;++i) dlclose(field[i].handle);

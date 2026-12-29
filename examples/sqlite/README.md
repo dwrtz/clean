@@ -2,7 +2,43 @@
 
 This example patches the built-in `length(TEXT)` function in [SQLite 3.55.0](https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip). The C tuner tries different vector widths and compiler unroll hints. CLean checks the search space before timing, then checks the chosen source against the proof inputs. The timed queries use two complete SQLite libraries and the public SQLite API.
 
-## Measured results
+## Apple Silicon
+
+From the repository root on an arm64 Mac with Apple Clang, Lean 4.24.0,
+Make, sha256sum, curl, unzip and patch, run
+
+```sh
+export LEAN="$(elan which lean)"
+make
+make -C examples/sqlite -j2 demo sanitize mutations
+python3 toolchain/optimize.py examples/sqlite/length/optimize.json --target apple-silicon --budget 210
+```
+
+The M4 [demo run](results/apple/sql.csv) used the [NEON patch](results/apple/winner.diff) with 16-byte vectors and
+the [tuner](results/apple/tuning.csv) selected an unroll hint of 8. A
+separate sanitizer rerun selected 4. Both are in the checked space. The
+demo compared stock SQLite 3.55.0 with the selected patch on 113,988 rows
+and 482,430 typed cells. Each of four eligible builds passed 219,322
+direct cases. macOS leaves the threads unpinned. Both libraries used
+Apple Clang 21.0.0, `-O3 -mcpu=native -D_DARWIN_C_SOURCE -DSQLITE_THREADSAFE=1 -fPIC -dynamiclib`.
+These are 12 ABBA/BAAB pairs per case. Times are independent medians.
+
+| SQL workload | Stock µs | Patched µs | Median paired speedup |
+| --- | ---: | ---: | ---: |
+| Source in 8 KiB chunks | 2781.04 | 1300.76 | 2.135× |
+| 276,609 source lines | 12112.06 | 10836.70 | 1.115× |
+| Multilingual rows | 2960.07 | 888.62 | 3.323× |
+| 131,072 strings of 0–15 bytes | 3054.85 | 3134.45 | **0.975×** |
+| One bound MiB | 276.96 | 120.55 | 2.298× |
+| BLOB control | 27.13 | 27.25 | 0.992× |
+| API filter | 175.70 | 85.16 | 2.068× |
+
+Tiny strings regressed even with the original short path. The separate
+[source rewrite experiment](../../toolchain/Optimization.md) compared
+signed and unsigned high-byte tests inside the kernel. Its holdout voted
+KEEP. That decision does not select the SQL patch for deployment.
+
+## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.
 
@@ -40,7 +76,7 @@ Use `demo` instead of `repeat` for one benchmark run. Run `make -C examples/sqli
 | `make certify` | Search, replay the proof project with the actual winner and check the assembled function |
 | `make demo` | Certify, build both SQLite libraries, compare SQL results and measure seven workloads |
 | `make repeat` | Run the demo, two additional comparisons and an independent stock-versus-stock control |
-| `make mutations` | Confirm that corrupting a carry or changing a width to 128 fails verification |
+| `make mutations` | Regenerate manifests and reject a bad carry, width 128 and a masked fill byte of zero |
 | `make sanitize` | Run the selected kernel’s direct tests with AddressSanitizer and UndefinedBehaviorSanitizer |
 
 Each invocation that searches can choose a different winner. To test one selection throughout, pass the targets together, for example `make -j3 repeat sanitize mutations`. Use `make clean` to remove the downloaded source, temporary proofs and local measurements. The SQLite source tree and compiled libraries stay in the ignored build directory.
@@ -63,12 +99,31 @@ The first search improved long strings but slowed tiny rows. The second revision
 | [Original loop](proof/Length.lean) | The two-pointer model agrees with a byte recurrence for every byte sequence, including malformed UTF-8 and embedded NULs. |
 | [Vector masks](proof/Masks.lean) and [partial loads](proof/Partial.lean) | Bit packing, suppression, carry, NUL detection, count arithmetic, the exact live-lane mask and the neutrality of padding. |
 | [Repeated scan](proof/Scan.lean) | The modeled result agrees with the original. Loads stay in the live span, accumulator updates fit and the signed return is exact for lengths below 2³¹. |
+| [Native headers](proof/Native.lean) and [refinement](proof/NativeProof.lean) | Both full source files must match the checked grammar. NEON packing and the enabled lanes and contents of a fault-suppressing AVX-512BW load refine the scan, including the transition to scalar processing at NUL. |
 | [Candidate profile](proof/Profile.lean) | The old and new SQL text share their surrounding code. Each header matches the width and hint grammar. Dispatch preserves the result for every admitted candidate. |
 | [Delivery](proof/Delivery.lean) | The recorded winner belongs to the checked space. Expanding its includes and giving the generated helpers internal linkage reproduces the delivered replacement exactly. |
 
 Inspect `build/release/Delivery.lean` for the assembled theorem and `build/release/Delivery.log` for the axiom audit. The [initial recipe](project.clean) and [delivery recipe](delivery.clean) use CLean’s existing public verification interface. The negative tests require both a failed theorem and an absent verification receipt.
 
-**Trust boundary.** The scanner proofs use models of the reviewed C loops. Their correspondence to C control flow, the intrinsic semantics in [lanes.h](src/lanes.h), compiler behavior and the SQLite API remain trusted. The project pins the intrinsic adapter by digest. It assumes a successful UTF-8 conversion gives a live, terminated span whose internal `n` is the byte count excluding the terminator. This depends on the pinned SQLite internals. The upstream model has a trailing NUL. The replacement kernel itself needs only the exact span. No claim is made about all SQLite behavior, optimality of the sampled winner or correctness of the final machine code.
+The owner [length project](length.clean) precedes the patch recipe in both audits.
+It pins the semantics and uses `oblige` to require exactly
+`SQLite.Native.Contract candidateKernel candidateLanes`. It shares [lane packing](../../toolchain/simd/Simd.lean)
+with cgrep. The [masked-load rule](../../toolchain/simd/Masked.lean)
+requires in-bounds reads only on enabled lanes. The proof connects that
+mask to the live prefix and shows that filling with 1 preserves the count.
+The checked header accepts either signed or unsigned NEON sign tests.
+Other changes outside the closed grammar are rejected, including changes
+to inactive ISA branches.
+
+**Trust boundary.** Review the canonical grammar's mapping to C control
+flow, intrinsic semantics (including fault suppression, lane order and
+full x86 classification by `Masks.block`), fixed-width ABI, preprocessing,
+compiler, linker and SQLite API. The caller must supply an initialized
+span shorter than 2³¹ bytes. The patch assumes successful UTF-8 conversion
+gives a live, terminated span with an internal `n` excluding the terminator.
+The upstream model has a trailing NUL. The kernel needs only the exact span.
+The theorem concerns source semantics. There is no linked instruction
+proof, optimality claim or proof of general SQLite behavior.
 
 ## Measurement protocol
 
