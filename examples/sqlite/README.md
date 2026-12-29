@@ -38,6 +38,13 @@ Tiny strings regressed even with the original short path. The separate
 signed and unsigned high-byte tests inside the kernel. Its holdout voted
 KEEP. That decision does not select the SQL patch for deployment.
 
+An independent [M4 rerun](results/apple/recheck/sql.csv) during the
+five-byte cgrep trial [selected v16u8 again](results/apple/recheck/tuning.csv)
+and reproduced the [same artifact hashes](results/apple/recheck/artifacts.sha256).
+All 113,988 rows and 482,430 typed cells matched. The tiny-string
+regression persisted across all 12 pairs, with a median speedup of
+**0.987×**. The 8 KiB and multilingual cases reached 2.124× and 3.443×.
+
 ## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.
