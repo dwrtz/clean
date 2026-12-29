@@ -12,8 +12,11 @@ CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall
 D := build/verified
 NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
 SIMD := short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean
-ifeq ($(FIVE_TRIAL),1)
+ifneq ($(filter 1,$(FIVE_TRIAL) $(ADAPTIVE_TRIAL)),)
 SIMD += five.clean ../../toolchain/simd/Probes.lean five_neon.h
+endif
+ifeq ($(ADAPTIVE_TRIAL),1)
+SIMD += adaptive.clean five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h
 endif
 TOOLS := build/cgrep build/cjq
 
@@ -76,9 +79,12 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple five-candidate
+.PHONY: replay-apple five-candidate adaptive-candidate
 five-candidate: $(CLEAN)
 	sh five/stage.sh
+
+adaptive-candidate: $(CLEAN)
+	python3 adaptive/stage.py $(if $(ADAPTIVE_RUN),--kernel "$(ADAPTIVE_RUN)")
 
 replay-apple: build/measure
 	sh lab/threshold.sh lab/apple/plain

@@ -53,7 +53,8 @@ attempt() {
 }
 attempt overread brief adaptive.h 's/n < 513/n < 512/' 'guard permits a shifted overread'
 attempt partial brief adaptive.h 's/i < 512/i < 511/' 'sample requires whole blocks'
-attempt key brief adaptive.h 's/key\[1\]/key[5]/' 'sample reads beyond key'
+attempt key brief adaptive.h 's/key\[1\]/key[5]/' 'sample reads beyond key
+sample compares the wrong key byte'
 attempt wrong brief adaptive.h 's/key\[1\]/key[3]/' 'sample compares the wrong key byte'
 attempt skipped brief adaptive.h 's/five_pair(p, n, key)/five_pair(p+64, n-64, key)/' \
     'adaptive dispatch must round-trip and pass the full span'

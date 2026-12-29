@@ -29,6 +29,14 @@ for path do
             five.clean | cmp - short.clean
         cp ../../toolchain/simd/Probes.lean five_neon.h "$dir/"
         counter=five.clean
+    elif test "$path" = adaptive.clean; then
+        test "$counter" = five.clean
+        sed -e '/^pin .* AdaptiveSource\.lean$/d' \
+            -e '/^module AdaptiveSource\.lean$/,/^module ShortProof\.lean$/{ /^module ShortProof\.lean$/!d; }' \
+            -e '/^append Adaptive/d' -e '/^oblige CLean\.Adaptive\./d' \
+            adaptive.clean | cmp - five.clean
+        cp five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/adaptive.h "$dir/"
+        counter=adaptive.clean
     fi
 done
 cp *.lean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean short.h short_neon.h bytevec.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
