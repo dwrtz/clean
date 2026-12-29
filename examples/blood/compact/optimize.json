@@ -1,0 +1,21 @@
+{
+  "recipe": "../compact.clean",
+  "proofs": ["CompactAgent.lean", "CompactProof.lean"],
+  "inputs": ["../ShortSpec.lean", "../ShortSource.lean", "../ShortProof.lean",
+             "../ShortAgent.lean", "../../../toolchain/simd/Neon.lean", "../Count.lean",
+             "../short.h", "../short_scalar.h", "../short_neon.h", "../adaptive/test.c",
+             "../FiveSpec.lean", "../FiveSource.lean", "../FiveProof.lean",
+             "../FiveAgent.lean", "../FiveImports.lean", "../../../toolchain/simd/Probes.lean",
+             "../five_neon.h", "../five/first.h", "../five/pair.h", "../five/endpoints.h",
+             "../AdaptiveSource.lean", "../AdaptiveProof.lean",
+             "../AdaptiveImports.lean", "../CompactSource.lean", "../CompactProof.lean",
+             "../CompactAgent.lean", "../CompactImports.lean", "../adaptive/router.h", "../adaptive/adaptive.h"],
+  "targets": {
+    "apple-silicon": {
+      "system": "Darwin", "arch": "arm64", "flags": ["-mcpu=native"],
+      "header": "adaptive.h", "proposals": ["first.h", "all.h", "first_reverse.h", "all_reverse.h"]
+    }
+  },
+  "tasks": ["sparse", "dense", "near", "tail", "mixed", "frequent"],
+  "screen": 5, "pairs": 16, "min_speedup": 1.02, "min_wins": 0.70
+}
