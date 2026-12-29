@@ -92,6 +92,7 @@ make five-check
 make adaptive-check
 make compact-check
 make layout-check
+make workers-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -124,6 +125,12 @@ the rewrite and it won 112/120 kernel pairs. The whole-command test
 won 78/128 short-count pairs and failed two five-byte protections.
 Production stayed unchanged. Run `make -C examples/blood replay-layout`
 to check the vote, placement controls and both Blood suites.
+
+The [directory scheduling trial](examples/blood/lab/apple/workers/README.md)
+won 86 of 96 fresh comparisons on the M4. It consumed 3.23% more CPU,
+so cgrep retains the existing walker. Lean checks an abstract queue model.
+The native pthread implementation has separate stress and sanitizer tests.
+Use `make -C examples/blood replay-workers` to replay the vote and tables.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,

@@ -131,7 +131,21 @@ replay-layout: build/measure
 	sh lab/threshold.sh lab/apple/layout/plain
 	python3 lab/apple/report.py --layout
 
-replay-apple: build/measure replay-adaptive replay-compact replay-layout
+.PHONY: replay-workers reproduce-workers
+replay-workers: build/measure build/tune-replay
+	cd lab/apple/workers/results && sha256sum --quiet --strict -c manifest.sha256
+	python3 lab/apple/workers/test_replay.py
+	python3 lab/apple/workers/replay.py
+	sh lab/threshold.sh lab/apple/workers/results/plain
+	python3 lab/apple/report.py --workers
+	sh lab/threshold.sh lab/apple/workers/results/main-port/plain
+	python3 lab/apple/report.py --workers-main
+
+# Exact reproduction needs Apple Clang and the Apple production build.
+reproduce-workers: build/cgrep replay-workers
+	python3 lab/apple/workers/reproduce.py
+
+replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

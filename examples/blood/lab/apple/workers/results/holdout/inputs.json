@@ -1,0 +1,37 @@
+{
+  "freeze": "7e34d7d02f3e91ae4f130b591a6c68f872b1888b73344632d90ef8e7d0e4f704",
+  "oracles": {
+    "flat.stdout": "2da4ced45d41feb3cbf7ca93deb6930d9f1e07b8c9eae2f84490d14ca46a21c7",
+    "nested.stdout": "2348d30f159d104fb1a69550e3d554cb1e60cf4a5fcc0799a8134c2061fe29e0",
+    "skew.stdout": "8212d86d1c5ef04803d13a8e59a282f3a5d7b337b7b605ad926948fd79e1503e",
+    "wide.stdout": "eefc0c18e1d5882327459273b5866eee39e5b2dcc254818df7b1bd0b8e8bf7e0"
+  },
+  "seeds": {
+    "flat": 14107494634225457225,
+    "nested": 16067326011085458737,
+    "skew": 15340276009057363972,
+    "wide": 15321233228778594872
+  },
+  "trees": {
+    "flat": {
+      "bytes": 46842959,
+      "files": 1536,
+      "sha256": "e63f7b24192961f1e252ee9ea6ed26d1b1249773390305ecd830c11debb6c3f8"
+    },
+    "nested": {
+      "bytes": 47695731,
+      "files": 1536,
+      "sha256": "f267385b65cdd35228ab9608d904097ebca984a9540f330734fc33a01307c6d8"
+    },
+    "skew": {
+      "bytes": 47605807,
+      "files": 1536,
+      "sha256": "e50d7e471e11b8d85af43c566678dd46f7cf9ffaed2e9925d043360d2c57794c"
+    },
+    "wide": {
+      "bytes": 46426539,
+      "files": 1536,
+      "sha256": "0dc2d7e231756b76dbbc858dfacf9067214eb67403119a359b9e5c56e75b7c7d"
+    }
+  }
+}

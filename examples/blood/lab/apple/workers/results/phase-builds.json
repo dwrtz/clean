@@ -1,0 +1,14 @@
+{
+  "script": "c30f34a528bd67231b554bc574624a20c5387b4f67bdccd48db5b134ab349892",
+  "stock": {
+    "binary": "6611dae438f7d956f26bd5ceeca65bfbd57872392456a28402f34999ef201d9c",
+    "instrumented": "8bed30a26d39af69c7d103ba3c6a5bad4ab35fbe08b5207a64676012dcde7ee2",
+    "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+  },
+  "timer": "9679271fe88ce877d592caea2be25841dadb1adc0c4b5681aabd6e8ac922029b",
+  "trial": {
+    "binary": "6f80aec1a2baa7e5b8606b60a93a5ec201c63d8b45d319e10a34fb2d8d065bbc",
+    "instrumented": "bda6576e5473fc761abc6057c327022529eebdcfa2814f145e7b48f28139d818",
+    "source": "8c4117eea125ca497ba0fd621553e1bfcf866f57eaf3f66ddded8ea1c3ebf152"
+  }
+}

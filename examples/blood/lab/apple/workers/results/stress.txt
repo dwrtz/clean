@@ -1,0 +1,7 @@
+retire {'observed': 5, 'early': 5, 'late': 3, 'full': 0, 'claimed': 4}
+wait {'observed': 5, 'early': 0, 'late': 0, 'full': 0, 'claimed': 4}
+saturated {'observed': 0, 'early': 0, 'late': 0, 'full': 331, 'claimed': 175}
+cgrep matched rg for line output, counts, boundaries, statuses and fallback
+Directory search matched rg for numbered lines, file counts, ordering and statuses
+Directory search matched rg for numbered lines, file counts, ordering and statuses
+24 ordinary concurrent walks matched rg

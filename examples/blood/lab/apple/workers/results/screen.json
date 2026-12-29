@@ -1,0 +1,20 @@
+{
+  "freeze": "fccef46368765a2b33e00a46d722d3ac9b6c42603d8ef309c40d79fd20abf895",
+  "scores": {
+    "directories": {
+      "cpu": 1.548160969,
+      "decision": "TRAIN",
+      "wall": 0.835297003,
+      "wins": 12,
+      "worst": 0.585068335
+    },
+    "shared": {
+      "cpu": 0.977595364,
+      "decision": "TRAIN",
+      "wall": 1.052285325,
+      "wins": 22,
+      "worst": 1.015348866
+    }
+  },
+  "selected": "shared"
+}

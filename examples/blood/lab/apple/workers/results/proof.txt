@@ -1,0 +1,29 @@
+mkdir -p build
+sh verify.sh --if-current build/clean project.clean short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean five.clean ../../toolchain/simd/Probes.lean five_neon.h compact.clean five/first.h five/pair.h five/endpoints.h adaptive/router.h compact/first_reverse.h verify.sh cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c AdaptiveAgent.lean AdaptiveImports.lean AdaptiveProof.lean AdaptiveSource.lean CompactAgent.lean CompactImports.lean CompactProof.lean CompactSource.lean Count.lean FiveAgent.lean FiveImports.lean FiveProof.lean FiveSource.lean FiveSpec.lean Index.lean Policy.lean Prefilter.lean Projection.lean Query.lean Search.lean ShortAgent.lean ShortProof.lean ShortSource.lean ShortSpec.lean Tree.lean Tuning.lean WorkQueue.lean
+Checked 6 declarations in build/verify.uor68czT/out/Count.lean
+Checked 7 declarations in build/verify.uor68czT/out/Simd.lean
+Checked 3 declarations in build/verify.uor68czT/out/Neon.lean
+Checked 1 declarations in build/verify.uor68czT/out/ShortSpec.lean
+Checked 2 declarations in build/verify.uor68czT/out/ShortSource.lean
+Checked 3 declarations in build/verify.uor68czT/out/Probes.lean
+Checked 1 declarations in build/verify.uor68czT/out/FiveSpec.lean
+Checked 1 declarations in build/verify.uor68czT/out/FiveSource.lean
+Checked 2 declarations in build/verify.uor68czT/out/AdaptiveSource.lean
+Checked 6 declarations in build/verify.uor68czT/out/AdaptiveProof.lean
+Checked 2 declarations in build/verify.uor68czT/out/CompactSource.lean
+Checked 22 declarations in build/verify.uor68czT/out/ShortProof.lean
+Checked 18 declarations in build/verify.uor68czT/out/Search/Translation.lean
+Checked 2 declarations in build/verify.uor68czT/out/Search/Search.lean
+Matched original and generated C objects for search.c
+Checked 18 declarations in build/verify.uor68czT/out/Query/Translation.lean
+Checked 2 declarations in build/verify.uor68czT/out/Query/Query.lean
+Matched original and generated C objects for query.c
+Checked 17 declarations in build/verify.uor68czT/out/Policy/Translation.lean
+Checked 1 declarations in build/verify.uor68czT/out/Policy/Policy.lean
+Matched original and generated C objects for policy.c
+Checked 9 declarations in build/verify.uor68czT/out/Prefilter.lean
+Checked 11 declarations in build/verify.uor68czT/out/Projection.lean
+Checked 6 declarations in build/verify.uor68czT/out/Tree.lean
+Checked 9 declarations in build/verify.uor68czT/out/Index.lean
+Checked 3 declarations in build/verify.uor68czT/out/Tuning.lean
+Checked 9 declarations in build/verify.uor68czT/out/WorkQueue.lean

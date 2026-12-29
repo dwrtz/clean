@@ -1,0 +1,59 @@
+{
+  "binaries": {
+    "shared": "612e90f81efb3db892ef053e207c9f4d330a4297d8c55eabebf72892c03b19d8",
+    "stock": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e"
+  },
+  "proof": {
+    "name": "shared",
+    "proof_log": "ef07a7a376294be163e139d2023432cc3148c96e46c084c113bc8ce4f901e0f7",
+    "proof_seconds": 41.048935167025775,
+    "snapshot": {
+      "audit": "3954feaac80d670ca7c801c976cd9378f27797a37cea4bc3900cf8e191b7577e",
+      "binary": "612e90f81efb3db892ef053e207c9f4d330a4297d8c55eabebf72892c03b19d8",
+      "generated": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+      "model": {
+        "WorkQueue.lean": "18accd6dad4dca54f25a87f9d6167ccb7b95009a2bf85d3e2987495838ca5e87",
+        "model.clean": "e6e9b8bfb9c756b1198b15e8513c21545da8b0f0b69be80e46bc5204994ccad3",
+        "stage.py": "581aa93802f6d2e7f84a2658d85def2fb96c23b19275e5f95c3612f190204110"
+      },
+      "receipt": "277e253273e87fd743ab94a743636f35045198d539b7ff61b5aa05c752ef9687",
+      "source": "856dc26404910ac4ec3a2b0e925ebab7c3a8b735ecea89bf47ad1bd2d9c79130"
+    }
+  },
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "screen": "00e20733f13dcad12ae86152b0d5f9332f1833399ab3f549d88d8b896b13874e",
+  "script": "9da0351f96412a0f8b40097bece17b906b9b6766989235b85220ab889dd37ac6",
+  "selected": "shared",
+  "stress": {
+    "binary": "612e90f81efb3db892ef053e207c9f4d330a4297d8c55eabebf72892c03b19d8",
+    "results": {
+      "retire": {
+        "claimed": 4,
+        "early": 5,
+        "full": 0,
+        "late": 3,
+        "observed": 5
+      },
+      "saturated": {
+        "claimed": 175,
+        "early": 0,
+        "full": 331,
+        "late": 0,
+        "observed": 0
+      },
+      "wait": {
+        "claimed": 4,
+        "early": 0,
+        "full": 0,
+        "late": 0,
+        "observed": 5
+      }
+    },
+    "script": "6de26223ff0a81e2cef9a45da6b0dde8cd89bf9db8813eed577f50bd89fe0c2b",
+    "source": "8c4117eea125ca497ba0fd621553e1bfcf866f57eaf3f66ddded8ea1c3ebf152",
+    "tests": {
+      "test-grep.sh": "b99dc43dec31365c4f6a0e74138c1ab83854a699f964e8facb7170ef138d7b54",
+      "test-tree.sh": "33b09088a68d02a03b40cc248848eee3572728729ec0144b80294d76b3716a3e"
+    }
+  }
+}

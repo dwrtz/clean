@@ -5,15 +5,23 @@ import sys
 from pathlib import Path
 from statistics import median
 
-if sys.argv[1:] not in ([], ["--fused"], ["--five"], ["--adaptive"], ["--compact"], ["--compact-initial"], ["--layout"]):
-    raise SystemExit("usage: report.py [--fused | --five | --adaptive | --compact | --compact-initial | --layout]")
+choices = ["fused", "five", "adaptive", "compact", "compact-initial", "layout", "workers", "workers-main"]
+if sys.argv[1:] and sys.argv[1:] not in [["--" + option] for option in choices]:
+    raise SystemExit("usage: report.py [" + " | ".join("--" + option for option in choices) + "]")
 archive = Path(__file__).resolve().parent
 name = sys.argv[1][2:] if sys.argv[1:] else ""
 compact = name in ("compact", "compact-initial")
-root = archive / ("compact/initial" if name == "compact-initial" else name)
-adaptive = name in ("adaptive", "layout") or compact
-project = "compact" if compact else name
-prior = "Previous" if compact else "Production" if adaptive else "Main port"
+main_control = name == "workers-main"
+project = "compact" if compact else "workers" if main_control else name
+root = archive / project
+if name == "compact-initial":
+    root = root / "initial"
+if project == "workers":
+    root = root / "results"
+    if main_control:
+        root = root / "main-port"
+adaptive = project in ("adaptive", "layout", "workers", "compact")
+prior = "Previous" if compact else "Production" if adaptive and not main_control else "Main port"
 label = "Winner" if compact else "Trial" if adaptive or name == "five" else "Verified"
 
 
@@ -96,12 +104,22 @@ def reads():
 
 
 if adaptive:
-    freeze = archive.parents[1] / project / "results/apple/cli-freeze.json"
-    trial = json.loads(freeze.read_text())["binaries"]
+    if project == "workers":
+        freeze = json.loads((archive / "workers/results/holdout/freeze.json").read_text())
+        trial = dict(before=freeze["binaries"]["stock"], after=freeze["binaries"][freeze["selected"]])
+        if main_control:
+            original = binaries((archive / "plain/host.txt").read_text().splitlines())
+            trial["before"] = original["before/cgrep"]
+            production = binaries((root.parent / "plain/host.txt").read_text().splitlines())
+            production["before/cgrep"] = trial["before"]
+            require(binaries(host) == production, "main control changed more than the baseline")
+    else:
+        freeze = archive.parents[1] / project / "results/apple/cli-freeze.json"
+        trial = json.loads(freeze.read_text())["binaries"]
     installed = binaries(host)
     require(installed["cgrep"] == trial["after"] and installed["before/cgrep"] == trial["before"]
             and installed["cjq"] == installed["before/cjq"],
-            "different executables in the adaptive holdout and Blood runs")
+            "different executables in the holdout and Blood runs")
 
 if sys.argv[1:] == ["--five"]:
     freeze = archive.parents[1] / "five/results/apple/cli-freeze.json"

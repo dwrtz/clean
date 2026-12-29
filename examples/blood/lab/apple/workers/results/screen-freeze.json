@@ -1,0 +1,74 @@
+{
+  "binaries": {
+    "directories": {
+      "binary": "1a3e4c0092a4f9ccdb2ee46b81d1992c2fdf7f507a05b37a956b087d0958fc5d",
+      "source": "d739931e9177132cf70cda1a852f4e71aaab27b4bb747c4484a7b0755fcdbac4"
+    },
+    "shared": {
+      "binary": "612e90f81efb3db892ef053e207c9f4d330a4297d8c55eabebf72892c03b19d8",
+      "source": "8c4117eea125ca497ba0fd621553e1bfcf866f57eaf3f66ddded8ea1c3ebf152"
+    },
+    "stock": {
+      "binary": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e",
+      "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+    }
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-D_DARWIN_C_SOURCE",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Ibuild/verified",
+    "-pthread"
+  ],
+  "generator": {
+    "cgrep.c": "04ff5ae4be8ca1152527ec58a700b53366ef076357fcfdca997f0eef6645f5f0",
+    "lab/apple/workers/queue.patch": "98e378e5ac63dcbc6b2e5011a94ef377140f843e2d76607b7c535f29f3826612",
+    "lab/apple/workers/screen.py": "a09462dd15eb8a4bbe53e10856390ca42915cc8e5ff3fce177641a12f57a5ee9",
+    "lab/apple/workers/trees.py": "308d10325914d087357536fb694a5d86ac868160aeac70694d0125f7ac876f9f",
+    "lab/command.h": "ce2bc91f5376c8c3cf291960d859f53157bf2f62d4c6c5fcb7f97f17886a9146",
+    "policy.c": "a406b6d92d6c8940356b21a4460db6b283b344e50ef3b9dae5cba5b65ae8742c",
+    "tree.h": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658",
+    "tune/build.sh": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+    "tune/defaults": "20d37fb181195d0427968646365a050f39e2e3da67ab10752a091f54bee03489",
+    "tune/loop.c": "dd6a2a4f163cddfdd4f0024f0cbc764ea2905715938ff01286bf0ee55f1d0572",
+    "tune/workloads.h": "77f54744cf9dd598c49e6810483bfddf733915e975431bee4fa1b2cacc4b9a8b"
+  },
+  "ledger": "7ccd4d9a31cd02e3e0d2dbc9eec3386496fafc37ac8e6f97b7d2594c6060d3bc",
+  "oracles": {
+    "flat.stdout": "1746bca65b8d14ad4def77b64ab9b403ad22d6c41869a4ea7ed5d7835d610e4f",
+    "public.stdout": "e73e3c6161b475f20403377dbbd8a2b31059fab8fc94fe1f7b5021750ebfe25d",
+    "rare.stdout": "fda59c575e5042eff3ba8a528de54f64c5459d6f9201dc1218b6d49d07551ccb",
+    "skew.stdout": "d7c91ea552db4eb0b807575ff70209110b4b40617b777f8d110fc9bfd8cda2d6"
+  },
+  "order": [
+    "shared",
+    "directories"
+  ],
+  "receipt": "d26d51c70dc7439fee4642324df1354aa9633629c47bb101292bdd70ba1a9b85",
+  "recipe": "3-o3",
+  "reference": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "target": "macOS-26.5.2-arm64-arm-64bit",
+  "trees": {
+    "compiler": {
+      "bytes": 103357273,
+      "files": 2388,
+      "sha256": "ead2e78046e0592aa877bc5fe30ada1810fa48dc6ba05aae8009e2393d829223"
+    },
+    "flat": {
+      "bytes": 49192552,
+      "files": 1536,
+      "sha256": "7fa961e1ef2ef78536ef20a85e2890a5d17d84254a73d924b12b53e5cc43642e"
+    },
+    "skew": {
+      "bytes": 49192552,
+      "files": 1536,
+      "sha256": "5909c1b3138c8508d8302f192d8c0a5b7fa830c36d77df7c661a29297a1a702c"
+    }
+  },
+  "verifier": "c08a19aae514ebdae17b81e28dad28e5ba25c7b9b6070b8a54373979bdbe1247"
+}

@@ -40,6 +40,13 @@ vote kept production. Run `make replay-layout` for the placement tests,
 held-out timings and [direct Blood tables](lab/apple/layout/README.md).
 New CLI confirmations check all literal widths from one to five.
 
+The [parallel directory experiment](lab/apple/workers/README.md)
+reduced the median numbered `pub fn` search from 27.285 to 25.062 ms.
+Sharing directory and file jobs won 86/96 pairs on fresh trees. The CPU
+regression kept the original walker in production. Run `make replay-workers`
+for the two screens, held-out vote and direct Blood tables, or
+`make reproduce-workers HOST_CC=clang` to reverify and stress the private build.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
