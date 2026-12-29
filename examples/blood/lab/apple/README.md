@@ -1,6 +1,7 @@
 # Direct search on Apple Silicon
 
-For the promoted build see the [follow-up comparison](fused/README.md).
+See the [shipping Apple CLI](compact/README.md) and the
+[single-lane trial](layout/README.md) for the latest comparisons.
 The tables below retain the first run for comparison.
 
 The goal remains at least **2× against source-built Blood on every workload**.

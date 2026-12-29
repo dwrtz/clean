@@ -1,0 +1,32 @@
+sysctl -n machdep.cpu.brand_string
+top -l 3 -s 1 -n 0 -stats cpu | grep 'CPU usage'
+
+pilotCpu
+Apple M4
+CPU usage: 4.42% user, 14.49% sys, 81.8% idle
+CPU usage: 7.77% user, 4.20% sys, 88.2% idle
+CPU usage: 9.57% user, 5.14% sys, 85.27% idle
+
+kernelCpu
+Apple M4
+CPU usage: 3.47% user, 10.17% sys, 86.35% idle
+CPU usage: 3.30% user, 3.12% sys, 93.56% idle
+CPU usage: 4.52% user, 3.16% sys, 92.30% idle
+
+cliCpu
+Apple M4
+CPU usage: 3.95% user, 10.61% sys, 85.43% idle
+CPU usage: 10.74% user, 10.38% sys, 78.86% idle
+CPU usage: 7.23% user, 4.48% sys, 88.27% idle
+
+cliStart
+Apple M4
+CPU usage: 4.47% user, 11.44% sys, 84.7% idle
+CPU usage: 7.44% user, 4.66% sys, 87.89% idle
+CPU usage: 6.17% user, 4.8% sys, 89.74% idle
+
+bloodCpu
+Apple M4
+CPU usage: 4.32% user, 10.43% sys, 85.24% idle
+CPU usage: 6.79% user, 4.71% sys, 88.49% idle
+CPU usage: 8.46% user, 6.55% sys, 84.97% idle

@@ -1,0 +1,12 @@
+layout evidence in build/layout.wJOiRPL3
+Testing pairwise
+113460 differential cases passed
+113460 differential cases passed
+Testing control
+113460 differential cases passed
+113460 differential cases passed
+Rejected carry: packed scan must propagate the incoming borrow
+Rejected overread: shifted read must fit the final legal vector
+Rejected order: packed high half must follow the low half
+packed scan requires low half first
+Rejected missing: packed scan must round-trip

@@ -88,7 +88,7 @@ target-tools: check independent rivals build/measure
 compare-plain: target-tools $(if $(COMPARE_BEFORE),,baseline)
 	sh lab/plain.sh
 
-.PHONY: replay-apple replay-adaptive replay-compact reproduce-compact five-candidate adaptive-candidate compact-candidate
+.PHONY: replay-apple replay-adaptive replay-compact replay-layout reproduce-compact five-candidate adaptive-candidate compact-candidate
 five-candidate: $(CLEAN)
 	sh five/stage.sh
 
@@ -122,7 +122,16 @@ replay-compact: build/measure
 	sh lab/threshold.sh lab/apple/compact/plain
 	python3 lab/apple/report.py --compact
 
-replay-apple: build/measure replay-adaptive replay-compact
+replay-layout: build/measure
+	cd layout/results/apple && sha256sum --quiet --strict -c manifest.sha256
+	python3 layout/test_guard.py
+	python3 layout/diagnose.py --report layout/results/apple/layout.json
+	python3 layout/review.py replay
+	cd lab/apple/layout && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/layout/plain
+	python3 lab/apple/report.py --layout
+
+replay-apple: build/measure replay-adaptive replay-compact replay-layout
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

@@ -1,0 +1,86 @@
+{
+  "binaries": {
+    "after": "96256ff052d543a3b0465ca7393acc228c59f5f26192e3d72062ffbcfc79decc",
+    "before": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e"
+  },
+  "builder": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+  "commands": {
+    "collisions": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "ERROR"
+    ],
+    "frequent": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "ERROR"
+    ],
+    "l": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "l"
+    ],
+    "li": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "li"
+    ],
+    "lib": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "lib"
+    ],
+    "libc": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "libc"
+    ],
+    "sparse": [
+      "--strict-fast",
+      "-j1",
+      "-c",
+      "ERROR"
+    ]
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "finalist": "c1",
+  "generated": {
+    "after": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+    "before": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105"
+  },
+  "guard": "ff3a6d9b3521e01a5e4e7a7a2b51c4b0337fca7b6eea8b4a090ecfa7861e686d",
+  "host": "macOS-26.5.2-arm64-arm-64bit",
+  "kernel": "2d47fbd09992fcae5a0bc3d7f03bcbe04a296efeae1c156a0d3397ae42ed5baa",
+  "kernel_vote": "PROMOTE",
+  "ledgers": {
+    "after": "e62876c06ffd217b9a2346337d7bddce151d18fefa9a5ef7bc0e25d1d06390c7",
+    "before": "7ccd4d9a31cd02e3e0d2dbc9eec3386496fafc37ac8e6f97b7d2594c6060d3bc"
+  },
+  "logs": "eea0fd60e1730ea5e5d7d09eebcaf6658ea3bb9a9d55785cb9182e65a272ad71",
+  "packages": "1699a2a23231a4c4a3baa04fc3998ca18f50460f2219d367c48f98170178ba04",
+  "pairs": 32,
+  "patch": "57da0f95d5767dd5789d6eb9454012b3df11c33b0f2da370cf476d16be0b275c",
+  "primary": [
+    "l",
+    "li",
+    "lib",
+    "libc"
+  ],
+  "receipts": {
+    "after": "277e253273e87fd743ab94a743636f35045198d539b7ff61b5aa05c752ef9687",
+    "before": "d26d51c70dc7439fee4642324df1354aa9633629c47bb101292bdd70ba1a9b85"
+  },
+  "recipe": "3-o3",
+  "rg": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+  "script": "2b63a593d1a5a4c4674f47e176b178fff17a1a4d6f4728f1c8cb5169a5750ef7",
+  "source": {
+    "after": "43b2afcb1cc18cd2a4a0734fe8e9ded01f7b7f822376af9a6133a8f60d45cf5f",
+    "before": "04ff5ae4be8ca1152527ec58a700b53366ef076357fcfdca997f0eef6645f5f0"
+  }
+}

@@ -1,7 +1,7 @@
 """Check both directions of the cgrep regression veto and the archived evidence."""
 import collections
 import copy
-import json
+import hashlib
 import sys
 import unittest
 from pathlib import Path
@@ -59,6 +59,25 @@ class Guard(unittest.TestCase):
 
 
 class Evidence(unittest.TestCase):
+    def test_cli_ledgers(self):
+        freeze = read(ARCHIVE / "cli-freeze.json")
+        run = read(ARCHIVE / "run.json")
+        ledgers = {}
+        for role in guard.TOOLS:
+            path = ARCHIVE / (role + ".sha256")
+            self.assertEqual(digest(path), freeze["ledgers"][role])
+            ledgers[role] = {name: sha for sha, name in map(str.split, path.read_text().splitlines())}
+            self.assertEqual(ledgers[role].pop("cgrep.c"), freeze["source"][role])
+        self.assertEqual(freeze["binaries"]["before"], read(PRIOR)["binaries"]["after"])
+        self.assertEqual(freeze["generated"]["before"], freeze["generated"]["after"])
+        for name, sha in run["attempts"][freeze["finalist"]]["snapshot"].items():
+            if name not in ("inputs.sha256", "test.c", "bench.h", "first_reverse.h"):
+                self.assertEqual(ledgers["after"][name], sha)
+        self.assertEqual(ledgers["before"].items() - ledgers["after"].items(), set())
+        self.assertEqual(set(ledgers["after"]) - set(ledgers["before"]),
+                         {"packed.h", "PackedSource.lean", "PackedImports.lean",
+                          "PackedProof.lean", "PackedAgent.lean"})
+
     def test_placement(self):
         data = read(ARCHIVE / "layout.json")
         fixed = read(ARCHIVE / "original.json")
@@ -79,6 +98,10 @@ class Evidence(unittest.TestCase):
                 self.assertGreater(min(r["ns"].values()), 0)
             for column in zip(*(r["order"] for r in case["rows"])):
                 self.assertEqual(set(collections.Counter(column).values()), {3})
+        for row in data["rows"]:
+            payload = diagnose.packages(row["seed"])
+            self.assertEqual(hashlib.sha256(payload).hexdigest(), row["sha256"])
+            self.assertEqual(sum(b"lib" in s for s in payload.split(b"\n")), row["count"])
 
     def test_fresh_files(self):
         cli = read(ARCHIVE / "cli.json")["rows"]

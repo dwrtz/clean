@@ -34,6 +34,12 @@ fresh pairs and passed both promotion tests. See the [direct
 comparison](lab/apple/compact/README.md) for all original Blood tasks.
 Run `make replay-compact` to check those records and both votes.
 
+The later [short-counter rewrite](layout/README.md) passed the same
+reference and improved kernel time by 1.149×. Its seven-workload CLI
+vote kept production. Run `make replay-layout` for the placement tests,
+held-out timings and [direct Blood tables](lab/apple/layout/README.md).
+New CLI confirmations check all literal widths from one to five.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.

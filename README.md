@@ -91,6 +91,7 @@ make short-check
 make five-check
 make adaptive-check
 make compact-check
+make layout-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -116,6 +117,13 @@ for single-literal counts. It stops at the last legal start, including
 when the final line has no LF. It won 16/16 short-input pairs and 94/96
 kernel pairs. The full CLI improved by 1.417× on fresh five-byte logs.
 Run `make -C examples/blood replay-compact` to rescore both votes.
+
+The [single-lane short-count trial](examples/blood/layout/README.md)
+reused that NEON reduction for one-to-four-byte literals. Lean verified
+the rewrite and it won 112/120 kernel pairs. The whole-command test
+won 78/128 short-count pairs and failed two five-byte protections.
+Production stayed unchanged. Run `make -C examples/blood replay-layout`
+to check the vote, placement controls and both Blood suites.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
