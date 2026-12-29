@@ -21,8 +21,13 @@ private theorem shift {n : Nat} (h : n < 64 ∧ join 0 1 n = 2^32) : n = 32 := b
 private theorem keep {c : Carry} (h : c.read true = true) (p : Bool) : c.read p = p := by
   cases c <;> simp [Carry.read] at *
 
-private theorem folded (f : Nat → Lanes) (w : Nat) :
-    wordAnd f w = pack 32 (laneAnd f w) := by
+private theorem bits (isa : ISA) (f : Lanes) : isa.bits f = pack 32 f := by
+  cases isa
+  · rfl
+  · exact neonExact f
+
+private theorem folded (isa : ISA) (f : Nat → Lanes) (w : Nat) :
+    wordAnd isa f w = pack 32 (laneAnd f w) := by
   induction w with
   | zero =>
     have full (n : Nat) : pack n (fun _ => true) = 2^n - 1 := by
@@ -33,7 +38,7 @@ private theorem folded (f : Nat → Lanes) (w : Nat) :
         have := Nat.two_pow_pos n
         omega
     rw [wordAnd, laneAnd, full]
-  | succ w ih => rw [wordAnd, ih, packAnd]; rfl
+  | succ w ih => rw [wordAnd, ih, bits, packAnd]; rfl
 
 private theorem compareBytes (f : Nat → Lanes) (k w : Nat) :
     laneAnd f w k = (List.range w).all (fun j => f j k) := by
@@ -58,7 +63,7 @@ private theorem pieceBits {a : Program} (valid : Obligations a) (x : Input) (i :
     rw [compareBytes]
     simp only [hit, cmp, load, d, Nat.add_zero, Nat.add_right_comm i _ k]
   unfold piece
-  cases a.reduce <;> simp only [folded,eq]
+  cases a.reduce <;> simp only [bits,folded,eq]
 
 private theorem combine (f : Nat → Bool) (i : Nat) :
     join (pack 32 fun j => f (i+j)) (pack 32 fun j => f (i+32+j)) 32 =
@@ -158,10 +163,19 @@ theorem blockExact {a : Program} (valid : Obligations a) (x : Input) (ok : Allow
   obtain ⟨ha,hb⟩ := masks x ok i
   unfold block nl
   rw [pieceBits valid, pieceBits valid, shift valid.highHit, shift valid.highLF,
-    combine (hit x) i, ← ha]
+    combine (hit x) i, ← ha, bits, bits]
   have f : (fun j => load x.text i j == 10) = (fun j => lf x (i+j)) := rfl
   have g : (fun j => load x.text (i+32) j == 10) = (fun j => lf x (i+32+j)) := rfl
   rw [f,g, combine (lf x) i, ← hb, keep valid.incoming, word _ len]
+  have bd (m : Mark) : mask m (marks x i 64) < 2^64 := by
+    rw [maskBits]; exact bound _ _
+  have sub (l h : Nat) (hl : l < 2^64) (hh : h < 2^64) :
+      a.isa.subtract p l h = subborrow p l h := by
+    cases a.isa
+    · rfl
+    · exact armExact p l h hl hh
+  dsimp only
+  rw [sub _ _ (bd _) (bd _)]
   dsimp only [subborrow]
   rw [popWord _ len]
 

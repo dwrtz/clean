@@ -1,6 +1,6 @@
 pin 11771587c0d961afc9c1ca04b237739e9cda24ca297e8798833fdf91abdf762b ShortSpec.lean
-pin f5caf5971723ae64bdc76c7baacdb2c9257339807ceb2d1b6673e6a0651b4af8 ShortSource.lean
-pin f0a9bc6b2efbc0f79949114eed252fb9d18ff0e9ac0d741e3f4aff7127a3c529 Simd.lean
+pin 47e1138c883afcfc5104d3932fd3acaae6c36750ec3601115437719b90b09ca4 ShortSource.lean
+pin 29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5 Simd.lean
 
 module Count.lean
 append Count.lean
@@ -9,7 +9,7 @@ audit
 
 module Simd.lean
 append Simd.lean
-require CLean.Simd bit bound packAnd halves
+require CLean.Simd bit bound packAnd halves noSaturation neonExact armExact
 audit
 
 module ShortSpec.lean
@@ -21,6 +21,7 @@ module ShortSource.lean
 append ShortSource.lean
 source shortScalar short_scalar.h
 source shortVector short.h
+source shortNeon short_neon.h
 require CLean.Short tail_unique unique
 audit
 
@@ -28,5 +29,6 @@ module ShortProof.lean
 append ShortProof.lean
 append ShortAgent.lean
 require CLean.Short pop blockExact tailExact scanExact certify
+oblige CLean.Short.neon CLean.Short.Contract shortScalar shortNeon
 oblige CLean.Short.verified CLean.Short.Contract shortScalar shortVector
 audit

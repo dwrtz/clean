@@ -158,13 +158,13 @@ static void challenges(struct project *p,FILE *f) {
         char **terms=p->exact[i].terms;
         if (!terms) continue;
         fprintf(f,"  let some (.thmInfo info) := env.find? `%s | throwError \"missing proof\"\n"
-                  "  let mut expected := mkConst `%s\n",p->goals.names[i],terms[0]);
+                  "  let expected := mkConst `%s\n",p->goals.names[i],terms[0]);
         for (size_t j=0;j<p->exact[i].n;++j) {
             fprintf(f,"  let some owner := env.getModuleIdxFor? `%s | throwError \"missing input %s\"\n"
                       "  if env.header.moduleNames[owner.toNat]! == `%s then\n"
                       "    throwError \"contract and inputs must precede the proof module\"\n",
                       terms[j],terms[j],p->name);
-            if (j) fprintf(f,"  expected := mkApp expected (mkConst `%s)\n",terms[j]);
+            if (j) fprintf(f,"  let expected := mkApp expected (mkConst `%s)\n",terms[j]);
         }
         fprintf(f,"  unless info.levelParams.isEmpty && info.type == expected do\n"
                   "    throwError \"wrong proposition for %s, expected {expected}\"\n",p->goals.names[i]);

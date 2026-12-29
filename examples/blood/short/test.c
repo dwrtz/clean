@@ -1,12 +1,20 @@
 #define _POSIX_C_SOURCE 200809L
+#if defined(__aarch64__) && !defined(TEST_PORTABLE)
+#include <arm_neon.h>
+#else
 #include <immintrin.h>
+#endif
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include "short_scalar.h"
+#if defined(__aarch64__) && !defined(TEST_PORTABLE)
+#include "short_neon.h"
+#else
 #include "short.h"
+#endif
 
 #define kernel count_short
 #define scalar count_scalar

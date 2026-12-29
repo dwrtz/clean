@@ -162,3 +162,14 @@ linked instruction certificate here. CLI parsing, mapping, dispatch, output,
 the decimal-pair scanner and recursive walker remain outside this theorem.
 Use a trusted build directory and reviewed scripts as Lean elaboration can
 execute code. No proof or range monitor is linked into either counter.
+
+On Apple Silicon the CLI uses [short_neon.h](short_neon.h). Two 16-byte
+NEON vectors cover each half of the block. Each eight-byte reduction sums
+the powers of two selected by comparison lanes. The largest sum is 255.
+Lean checks those sums, the packing into 32-bit masks, and the equivalence
+of two unsigned subtractions plus a separate borrow comparison. NEON and
+AVX2+POPCNT are separate compile targets. Native Apple builds use the same
+plan numbers with Clang -O3, without GCC PGO. The other grep predicates
+use [bytevec.h](bytevec.h). The Apple jq path uses its existing scalar
+fallback. Direct searches and strict mode are supported. The Linux
+inotify index and its test are excluded, and index commands return 2.

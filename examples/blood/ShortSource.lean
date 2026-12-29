@@ -18,7 +18,10 @@ def Carry.c : Carry → String
   | .pending => "pending"
   | .zero => "0"
 
+inductive ISA | avx2 | neon deriving Repr
+
 structure Program where
+  isa : ISA
   reduce : Reduction
   displacement : Nat
   hitShift : Nat
@@ -61,7 +64,7 @@ def Reduction.result : Reduction → String
   | .lanes => "(uint32_t)_mm256_movemask_epi8(m)"
   | .words => "m"
 
-def Program.vector (a : Program) : String :=
+def Program.avxPiece (a : Program) : String :=
   r#"static inline uint32_t short_piece(const unsigned char *p, const unsigned char *key,
                                    size_t w, uint32_t *lf) {
     __m256i x = _mm256_loadu_si256((const __m256i_u *)p);
@@ -76,7 +79,55 @@ def Program.vector (a : Program) : String :=
     return "# ++ a.reduce.result ++ r#";
 }
 
-static inline uint64_t short_block(const unsigned char *p, const unsigned char *key,
+"#
+
+def Program.neonPiece (a : Program) : String :=
+  r#"static inline uint32_t short_bits(uint8x16_t x) {
+    const uint8x16_t weights = {1,2,4,8,16,32,64,128,1,2,4,8,16,32,64,128};
+    uint8x16_t v = vandq_u8(x, weights);
+    return vaddv_u8(vget_low_u8(v)) + 256u * vaddv_u8(vget_high_u8(v));
+}
+
+static inline uint32_t short_pack(uint8x16_t a, uint8x16_t b) {
+    return short_bits(a) + 65536u * short_bits(b);
+}
+
+static inline uint32_t short_piece(const unsigned char *p, const unsigned char *key,
+                                   size_t w, uint32_t *lf) {
+    uint8x16x2_t x = vld1q_u8_x2(p);
+    uint8x16_t line = vdupq_n_u8(10);
+    *lf = short_pack(vceqq_u8(x.val[0], line), vceqq_u8(x.val[1], line));
+    "# ++ (match a.reduce with
+      | .lanes => "uint8x16_t a = vdupq_n_u8(255), b = vdupq_n_u8(255);"
+      | .words => "uint32_t m = UINT32_MAX;") ++ r#"
+    for (size_t j = 0; j < w; ++j) {
+        x = vld1q_u8_x2(p + j"# ++
+          (if a.displacement = 0 then "" else " + " ++ toString a.displacement) ++ r#");
+        uint8x16_t k = vdupq_n_u8(key[j]);
+        uint8x16_t lo = vceqq_u8(x.val[0], k), hi = vceqq_u8(x.val[1], k);
+        "# ++ (match a.reduce with
+          | .lanes => "a = vandq_u8(a, lo);\n        b = vandq_u8(b, hi);"
+          | .words => "m &= short_pack(lo, hi);") ++ r#"
+    }
+    return "# ++ (match a.reduce with
+      | .lanes => "short_pack(a, b)"
+      | .words => "m") ++ r#";
+}
+
+"#
+
+def Program.subtract (a : Program) : String :=
+  match a.isa with
+  | .avx2 => r#"unsigned long long diff;
+        pending = _subborrow_u64("# ++ a.borrow.c ++ r#", nl, hits, &diff);"#
+  | .neon => "unsigned char incoming = " ++ a.borrow.c ++ r#";
+        uint64_t diff = nl - hits - incoming;
+        pending = (nl < hits) | ((nl == hits) & incoming);"#
+
+def Program.vector (a : Program) : String :=
+  (match a.isa with
+   | .avx2 => a.avxPiece
+   | .neon => a.neonPiece) ++ r#"static inline uint64_t short_block(const unsigned char *p, const unsigned char *key,
                                    size_t w, uint64_t *lf) {
     uint32_t a, b;
     uint64_t lo = short_piece(p, key, w, &a);
@@ -92,8 +143,7 @@ static inline size_t count_short(const unsigned char *p, size_t n,
     while (n - i >= w + 63) {
         uint64_t nl;
         uint64_t hits = short_block(p + i, key, w, &nl);
-        unsigned long long diff;
-        pending = _subborrow_u64("# ++ a.borrow.c ++ r#", nl, hits, &diff);
+        "# ++ a.subtract ++ r#"
         total += __builtin_popcountll(nl & ~diff);
         i += 64;
     }
@@ -110,22 +160,30 @@ def laneAnd (f : Nat → Lanes) : Nat → Lanes
   | 0 => fun _ => true
   | n+1 => fun k => laneAnd f n k && f n k
 
-def wordAnd (f : Nat → Lanes) : Nat → Nat
+def ISA.bits : ISA → Lanes → Nat
+  | .avx2 => pack 32
+  | .neon => neonMask
+
+def ISA.subtract : ISA → Bool → Nat → Nat → UInt64 × Bool
+  | .avx2 => subborrow
+  | .neon => armSub
+
+def wordAnd (isa : ISA) (f : Nat → Lanes) : Nat → Nat
   | 0 => 4294967295
-  | n+1 => wordAnd f n &&& pack 32 (f n)
+  | n+1 => wordAnd isa f n &&& isa.bits (f n)
 
 def piece (a : Program) (x : Input) (i : Nat) : Nat :=
   let f := cmp x i a.displacement
   match a.reduce with
-  | .lanes => pack 32 (laneAnd f x.w)
-  | .words => wordAnd f x.w
+  | .lanes => a.isa.bits (laneAnd f x.w)
+  | .words => wordAnd a.isa f x.w
 
-def nl (x : Input) (i : Nat) := pack 32 fun k => load x.text i k == 10
+def nl (a : Program) (x : Input) (i : Nat) := a.isa.bits fun k => load x.text i k == 10
 
 def block (a : Program) (x : Input) (i : Nat) (p : Bool) :=
-  let lf := join (nl x i) (nl x (i+32)) a.lfShift
+  let lf := join (nl a x i) (nl a x (i+32)) a.lfShift
   let hits := join (piece a x i) (piece a x (i+32)) a.hitShift
-  let (diff, out) := subborrow (a.borrow.read p) lf hits
+  let (diff, out) := a.isa.subtract (a.borrow.read p) lf hits
   (popclear lf diff, out)
 
 /-- Safety checks in the semantics only. Spans are exact. A successful

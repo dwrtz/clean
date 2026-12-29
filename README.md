@@ -76,3 +76,24 @@ The audio example includes a [proof of how much buffer space is sufficient](exam
 The [original design](https://github.com/dwrtz/clean/blob/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/docs/C-Lean-Design-Spec.md) and [milestone snapshots](https://github.com/dwrtz/clean/tree/dc47af21d20b0a8a046989b687a2f5c1357e8cc3/milestones) remain available in Git history, including the earlier frontends, experiments and generated evidence.
 
 CLean uses the [Apache License 2.0](LICENSE) and is independent of [Certora’s CLean](https://github.com/Certora/clean).
+
+## Apple Silicon
+
+Use Apple Clang, Make, Lean 4.24.0, sha256sum, rg and jq. On macOS
+`make` builds the C seed and fresh Lean checker modules. Its launcher finds
+them without Linux procfs. This is a development verifier with the same
+project audit, without the two-generation Linux bootstrap or ELF checks.
+
+```sh
+export LEAN="$(elan which lean)"
+make
+make short-check
+make -C examples/blood check
+make -C examples/blood sanitize
+examples/blood/build/cgrep --strict-fast -c the README.md
+```
+
+The [short-literal project](examples/blood/short.clean) proves the scalar,
+AVX2 and native NEON C against one [reference](examples/blood/ShortSpec.lean).
+The mutation suite checks all source variants, then executes the native
+pair on the host. See [the proof boundary](examples/blood/README.md#checked-short-literals).

@@ -3,7 +3,7 @@
 set -eu
 if test -L build/verified; then unlink build/verified; fi
 dir=$(mktemp -d build/verify.XXXXXXXX)
-cp *.lean ../../toolchain/simd/Simd.lean short.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
+cp *.lean ../../toolchain/simd/Simd.lean short.h short_neon.h bytevec.h short_scalar.h query.c search.c policy.c cgrep.c cjq.c tree.h index.h "$dir/"
 (
     cd "$dir"
     for n in 0 1 2 3; do

@@ -22,8 +22,13 @@ short-check: build/seed
 	CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" sh toolchain/tests/oblige.sh "$(CURDIR)/build/seed"
 	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh short/check.sh
 
+ifneq ($(wildcard /usr/bin/sw_vers),)
+build/clean: build/seed $(PROOFS) toolchain/darwin.sh
+	sh toolchain/darwin.sh
+else
 build/clean: build/seed $(PROOFS)
 	./build/seed bootstrap
+endif
 
 bootstrap: build/seed
 	./build/seed bootstrap

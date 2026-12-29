@@ -70,4 +70,51 @@ def subborrow (incoming : Bool) (a b : Nat) :=
 def popclear (nl : Nat) (diff : UInt64) :=
   ones (UInt64.ofNat nl &&& ~~~diff).toNat 64
 
+/- A NEON comparison produces 0xff or 0. AND with the positional
+   weights, then horizontally sum each group of eight bytes. -/
+def weighted (f : Lanes) : Nat → Nat
+  | 0 => 0
+  | n+1 => weighted f n + (if f n then 2^n else 0)
+
+theorem splitPack (f : Lanes) (a b : Nat) :
+    pack (a+b) f = pack a f + 2^a * pack b (fun j => f (a+j)) := by
+  induction a generalizing f with
+  | zero => simp [pack]
+  | succ a ih =>
+    rw [Nat.succ_add, pack, pack, ih, Nat.pow_succ, Nat.mul_add]
+    simp only [Nat.succ_add, Nat.add_assoc, ← Nat.mul_assoc, Nat.mul_comm 2 (2^a)]
+    rfl
+
+theorem horizontal (f : Lanes) (n : Nat) : weighted f n = pack n f := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [weighted, ih, splitPack f n 1]
+    simp [pack]; cases f n <;> simp
+
+theorem noSaturation (f : Lanes) : weighted f 8 < 256 := by
+  rw [horizontal]
+  exact bound 8 f
+
+def bits16 (f : Lanes) := weighted f 8 + 256 * weighted (fun i => f (8+i)) 8
+def neonMask (f : Lanes) := bits16 f + 65536 * bits16 (fun i => f (16+i))
+
+theorem bitsExact (f : Lanes) : bits16 f = pack 16 f := by
+  rw [bits16,horizontal,horizontal,splitPack f 8 8]
+
+theorem neonExact (f : Lanes) : neonMask f = pack 32 f := by
+  rw [neonMask,bitsExact,bitsExact,splitPack f 16 16]
+
+def armSub (p : Bool) (a b : Nat) :=
+  (UInt64.ofNat a - UInt64.ofNat b - UInt64.ofNat p.toNat,
+   decide (a < b) || (decide (a = b) && p))
+
+theorem armExact (p : Bool) (a b : Nat) (ha : a < 2^64) (hb : b < 2^64) :
+    armSub p a b = subborrow p a b := by
+  unfold armSub subborrow
+  congr 1
+  · rw [← UInt64.toNat_inj, UInt64.toNat_sub, UInt64.toNat_sub]
+    cases p <;> simp only [UInt64.toNat_ofNat', Bool.toNat_false, Bool.toNat_true] <;> omega
+  · apply Bool.eq_iff_iff.mpr; cases p <;> simp <;> omega
+
 end CLean.Simd

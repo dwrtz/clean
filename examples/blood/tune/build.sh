@@ -23,8 +23,10 @@ esac
 tmp=$(mktemp -d "$PWD/build/compile.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
 file=build/verified/source/$unit${recipe%%-*}.c
+arch=-march=x86-64-v3
+if test "$(uname -s)" = Darwin; then arch=-D_DARWIN_C_SOURCE; fi
 compile() {
-    "$cc" -std=c17 -O3 -march=x86-64-v3 -Wall -Wextra -Werror -Ibuild/verified \
+    "$cc" -std=c17 -O3 "$arch" -Wall -Wextra -Werror -Ibuild/verified \
         "$@" "$file" $threads -o "$tmp/tool"
 }
 case "$recipe" in

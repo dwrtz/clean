@@ -5,12 +5,14 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <immintrin.h>
+#include "bytevec.h"
 #include <limits.h>
 #if __has_include(<linux/close_range.h>)
 #include <linux/close_range.h>
 #endif
+#ifdef __linux__
 #include <sys/syscall.h>
+#endif
 #include <pthread.h>
 #include <sched.h>
 #include <stdatomic.h>
@@ -138,19 +140,19 @@ static int tree_order(const void *left,const void *right) {
    independent comparisons at a time for long gaps. */
 static size_t tree_newlines(const unsigned char *s,size_t n) {
     size_t count=0;
-    const __m256i nl=_mm256_set1_epi8('\n');
+    const bytes32 nl=splat32('\n');
     while (n>=128) {
 #pragma GCC unroll 4
         for (size_t i=0;i<128;i+=32) {
-            __m256i v=_mm256_loadu_si256((const __m256i_u *)(s+i));
-            count+=__builtin_popcount((unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(v,nl)));
+            bytes32 v=load32((s+i));
+            count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
         }
         n-=128;
         s+=128;
     }
     while (n>=32) {
-        __m256i v=_mm256_loadu_si256((const __m256i_u *)s);
-        count+=__builtin_popcount((unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(v,nl)));
+        bytes32 v=load32(s);
+        count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
         n-=32;
         s+=32;
     }
@@ -178,11 +180,14 @@ static int tree_emit(struct tree_worker *w,const char *path,size_t line,
         else if (cap<=PTRDIFF_MAX/2) cap*=2;
         if (cap<needed) cap=needed;
         char *next;
+#ifdef __linux__
         if (w->plan->mapped) {
             next=w->room ? mremap(w->output,w->room,cap,MREMAP_MAYMOVE)
                          : mmap(NULL,cap,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
             if (next==MAP_FAILED) return -1;
-        } else {
+        } else
+#endif
+        {
             next=realloc(w->output,cap);
             if (!next) return -1;
         }
@@ -200,12 +205,12 @@ static int tree_emit(struct tree_worker *w,const char *path,size_t line,
 
 /* Validate the first 32 bytes while comparing the two mandatory bytes.
    A lane's unsigned minimum is zero exactly when that lane saw a NUL. */
-static inline __m256i tree_hit_mask(const unsigned char *s,size_t offset,
-                                    __m256i first,__m256i last,__m256i *minima) {
-    __m256i a=_mm256_loadu_si256((const __m256i_u *)s);
-    __m256i b=_mm256_loadu_si256((const __m256i_u *)(s+offset));
-    *minima=_mm256_min_epu8(*minima,a);
-    return _mm256_and_si256(_mm256_cmpeq_epi8(a,first),_mm256_cmpeq_epi8(b,last));
+static inline bytes32 tree_hit_mask(const unsigned char *s,size_t offset,
+                                    bytes32 first,bytes32 last,bytes32 *minima) {
+    bytes32 a=load32(s);
+    bytes32 b=load32((s+offset));
+    *minima=min32(*minima,a);
+    return and32(eq32(a,first),eq32(b,last));
 }
 
 static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
@@ -219,9 +224,9 @@ static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
         if (p->numbers) *offset+=tree_newlines(data,n);
         return !p->text && memchr(data,0,n) ? -1 : 0;
     }
-    const __m256i first=_mm256_set1_epi8(p->pattern[0]);
-    const __m256i last=_mm256_set1_epi8(p->pattern[width-1]);
-    __m256i minima=_mm256_set1_epi8(-1);
+    const bytes32 first=splat32(p->pattern[0]);
+    const bytes32 last=splat32(p->pattern[width-1]);
+    bytes32 minima=splat32(-1);
     size_t line=*offset,starts=n-width+1;
     size_t i=0;
     while (starts) {
@@ -229,9 +234,9 @@ static int tree_scan(struct tree_worker *w,struct tree_file *file,size_t n,
         uint64_t mask;
         if (starts>=64) {
             if (starts>2048) __builtin_prefetch(s+2048,0,3);
-            __m256i a=tree_hit_mask(s,width-1,first,last,&minima);
-            __m256i b=tree_hit_mask(s+32,width-1,first,last,&minima);
-            mask=(unsigned)_mm256_movemask_epi8(a) | (uint64_t)(unsigned)_mm256_movemask_epi8(b)<<32;
+            bytes32 a=tree_hit_mask(s,width-1,first,last,&minima);
+            bytes32 b=tree_hit_mask(s+32,width-1,first,last,&minima);
+            mask=(unsigned)mask32(a) | (uint64_t)(unsigned)mask32(b)<<32;
             i+=64;
             starts-=64;
         } else {
@@ -262,7 +267,7 @@ finish:
     /* i counts only complete SIMD blocks. Inspect the entire suffix,
        even after a match on the last unterminated line. */
     if (p->numbers && !last_chunk) *offset=line+tree_newlines(seen,(size_t)(end-seen));
-    if (!p->text && (_mm256_movemask_epi8(_mm256_cmpeq_epi8(minima,_mm256_setzero_si256())) ||
+    if (!p->text && (mask32(eq32(minima,splat32(0))) ||
                       memchr(data+i,0,n-i))) return -1;
     return 0;
 }
@@ -346,8 +351,12 @@ static int tree_process(struct tree_plan *p,int single,int sort) {
     _Alignas(64) struct tree_worker worker[TREE_THREADS]={0};
     pthread_t threads[TREE_THREADS];
     int jobs=1;
+#ifdef __APPLE__
+    if (!single) jobs=(int)sysconf(_SC_NPROCESSORS_ONLN);
+#else
     cpu_set_t cpus;
     if (!single && !sched_getaffinity(0,sizeof cpus,&cpus)) jobs=CPU_COUNT(&cpus);
+#endif
     int active=1;
     size_t batch=p->split ? 1 : TREE_BATCH;
     while (active<jobs && active<TREE_THREADS && (size_t)active*batch<p->count) {

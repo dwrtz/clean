@@ -1,15 +1,16 @@
+DARWIN := $(wildcard /usr/bin/sw_vers)
 FTLC ?= ftlc
 ifneq ($(filter default undefined,$(origin CC)),)
-CC := $(FTLC)
+CC := $(if $(DARWIN),clang,$(FTLC))
 endif
 CLEAN ?= ../../build/clean
 HOST_CC ?= gcc
 BBENCH ?= $(if $(wildcard build/upstream/bbench),build/upstream/bbench,bbench)
 export CC FTLC HOST_CC CLEAN BBENCH
 
-CFLAGS := -std=c17 -O3 -march=x86-64-v3 -Wall -Wextra -Werror
+CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c short.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
+NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
@@ -23,11 +24,17 @@ build:
 $(D)/verified: $(CLEAN) project.clean short.clean ../../toolchain/simd/Simd.lean verify.sh $(NATIVE) $(wildcard *.lean) | build
 	sh verify.sh
 
+ifneq ($(DARWIN),)
+# Build the same plan numbers, with native Apple Clang and no GCC profile data.
+recipe = $(shell awk -v tool=$(1) '$$1 == tool {print substr($$2,1,1)"-o3"}' tune/defaults)
+else
 # Only PGO defaults require training inputs for an ordinary build.
 ifneq ($(findstring -pgo,$(shell cat tune/defaults)),)
 $(TOOLS): build/tune-loop tune/workloads.h tune/generate.c tune/inputs.sha256 | train
 endif
 recipe = $(shell awk -v tool=$(1) '$$1 == tool {print $$2}' tune/defaults)
+
+endif
 
 $(TOOLS): $(D)/verified tune/defaults tune/build.sh
 	sh tune/build.sh $(@F) $(call recipe,$(@F)) $@
@@ -100,7 +107,11 @@ check: all corpus
 	sh test-grep.sh ./build/cgrep
 	sh test-jq.sh ./build/cjq
 	sh test-tree.sh ./build/cgrep
+ifeq ($(DARWIN),)
 	sh test-index.sh ./build/cgrep
+else
+	@echo "Linux inotify index tests excluded on macOS"
+endif
 
 rivals: | build
 	sh rivals.sh
@@ -158,7 +169,11 @@ sanitize: verify corpus
 	sh test-grep.sh ./build/cgrep-san
 	sh test-jq.sh ./build/cjq-san
 	sh test-tree.sh ./build/cgrep-san
+ifeq ($(DARWIN),)
 	sh test-index.sh ./build/cgrep-san
+else
+	@echo "Linux inotify index tests excluded on macOS"
+endif
 
 clean:
 	rm -rf build

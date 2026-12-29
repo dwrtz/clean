@@ -1,6 +1,6 @@
 # LP64, checked by the static assertion in verify_project.
 source project.c
-context 1096ab1671369d50c371695a39cf374fb5951133e28b2f85da3b8abf14af0cf4
+context 04b628791a49aa41a6c455db389069a853d2dcd5d2abbdb3e9bde5994458f315
 namespace ProjectC
 
 guard full u64:n |if (*s=='#') break;\n            if (

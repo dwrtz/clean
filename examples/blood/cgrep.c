@@ -6,7 +6,7 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
-#include <immintrin.h>
+#include "bytevec.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,6 +15,14 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include "Search/checked.c"
+#ifdef __APPLE__
+#define fwrite_unlocked fwrite
+static const unsigned char *reverse_find(const unsigned char *s, int byte, size_t n) {
+    while (n) if (s[--n] == byte) return s+n;
+    return NULL;
+}
+#define memrchr reverse_find
+#endif
 #include "tree.h"
 
 #ifndef CGREP_PLAN
@@ -139,14 +147,14 @@ static inline int matches(const struct piece *pat, const unsigned char *p) {
 /* A prefix must end at or before stop. Never search a failed starting
    position again, even on very long lines with many suffix candidates. */
 static int contains(const struct piece *pat, const unsigned char *p, const unsigned char *stop) {
-    __m256i first = _mm256_set1_epi8(pat->text[0]);
+    bytes32 first = splat32(pat->text[0]);
     size_t offset = pat->literal - 1;
-    __m256i last = _mm256_set1_epi8(pat->text[offset]);
+    bytes32 last = splat32(pat->text[offset]);
     while ((size_t)(stop - p) >= pat->width + 31) {
-        __m256i a = _mm256_loadu_si256((const __m256i_u *)p);
-        __m256i b = _mm256_loadu_si256((const __m256i_u *)(p + offset));
-        uint32_t mask = (uint32_t)_mm256_movemask_epi8(_mm256_and_si256(
-            _mm256_cmpeq_epi8(first, a), _mm256_cmpeq_epi8(last, b)));
+        bytes32 a = load32(p);
+        bytes32 b = load32((p + offset));
+        uint32_t mask = (uint32_t)mask32(and32(
+            eq32(first, a), eq32(last, b)));
         while (mask) {
             if (matches(pat, p + __builtin_ctz(mask))) return 1;
             mask &= mask - 1;
@@ -213,7 +221,7 @@ static void candidate(struct search *s, const unsigned char *p) {
    byte. When the first digit class is a pair differing by just one bit,
    OR that bit into the input and test the pair with one comparison. */
 struct filter {
-    __m256i first, other, fold;
+    bytes32 first, other, fold;
     size_t offset;
 };
 static struct filter compile(const struct piece *pat) {
@@ -229,36 +237,36 @@ static struct filter compile(const struct piece *pat) {
             offset = pat->literal;
         }
     }
-    return (struct filter){_mm256_set1_epi8(pat->text[0]), _mm256_set1_epi8((char)other),
-        _mm256_set1_epi8((char)fold), offset};
+    return (struct filter){splat32(pat->text[0]), splat32((char)other),
+        splat32((char)fold), offset};
 }
 
 static inline uint32_t starts(const struct filter *f, const unsigned char *p) {
-    __m256i a = _mm256_loadu_si256((const __m256i_u *)p);
-    __m256i b = _mm256_loadu_si256((const __m256i_u *)(p + f->offset));
-    __m256i hits = _mm256_and_si256(_mm256_cmpeq_epi8(a, f->first),
-        _mm256_cmpeq_epi8(_mm256_or_si256(b, f->fold), f->other));
-    return (uint32_t)_mm256_movemask_epi8(hits);
+    bytes32 a = load32(p);
+    bytes32 b = load32((p + f->offset));
+    bytes32 hits = and32(eq32(a, f->first),
+        eq32(or32(b, f->fold), f->other));
+    return (uint32_t)mask32(hits);
 }
 
 /* Form one exact bit per legal start. The decimal suffix is
    only for pieces admitted by simple_piece below. */
 static inline unsigned piece_mask(const struct piece *pat, const unsigned char *p,
                                     unsigned *lf) {
-    __m256i x = _mm256_loadu_si256((const __m256i_u *)p);
-    *lf = (unsigned)_mm256_movemask_epi8(_mm256_cmpeq_epi8(x, _mm256_set1_epi8('\n')));
-    __m256i m = _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[0]));
+    bytes32 x = load32(p);
+    *lf = (unsigned)mask32(eq32(x, splat32('\n')));
+    bytes32 m = eq32(x, splat32(pat->text[0]));
     for (size_t i = 1; i < pat->literal; ++i) {
-        x = _mm256_loadu_si256((const __m256i_u *)(p + i));
-        m = _mm256_and_si256(m, _mm256_cmpeq_epi8(x, _mm256_set1_epi8(pat->text[i])));
+        x = load32((p + i));
+        m = and32(m, eq32(x, splat32(pat->text[i])));
     }
     /* Adding 80 maps ASCII 0 through 9 to signed bytes -128 through -119. */
     for (size_t i = pat->literal; i < pat->width; ++i) {
-        x = _mm256_loadu_si256((const __m256i_u *)(p + i));
-        x = _mm256_add_epi8(x, _mm256_set1_epi8(80));
-        m = _mm256_and_si256(m, _mm256_cmpgt_epi8(_mm256_set1_epi8(-118), x));
+        x = load32((p + i));
+        x = add32(x, splat32(80));
+        m = and32(m, gt32(splat32(-118), x));
     }
-    return (unsigned)_mm256_movemask_epi8(m);
+    return (unsigned)mask32(m);
 }
 
 static inline uint64_t block_mask(const struct piece *pat, const unsigned char *p,
@@ -273,7 +281,11 @@ static inline uint64_t block_mask(const struct piece *pat, const unsigned char *
 /* Checked as a separate exact-span kernel. The decimal-pair masks
    above are for count_pair and have a different proof boundary. */
 #include "short_scalar.h"
+#ifdef __aarch64__
+#include "short_neon.h"
+#else
 #include "short.h"
+#endif
 
 static inline uint64_t probes(const struct filter *f, const unsigned char *p) {
     return starts(f, p) | ((uint64_t)starts(f, p + 32) << 32);
@@ -305,7 +317,7 @@ static struct filter select_filter(const struct piece *pat, const unsigned char 
     for (unsigned i = 0; i < 3 && score > 4; ++i) {
         struct filter f = best;
         f.offset = positions[i];
-        f.other = _mm256_set1_epi8(pat->text[f.offset]);
+        f.other = splat32(pat->text[f.offset]);
         unsigned count = rank_filter(&f, p);
         if (count < score) {
             score = count;
@@ -324,6 +336,7 @@ static int simple_piece(const struct piece *pat) {
     return 1;
 }
 
+#ifndef __aarch64__
 /* Use the same 64 legal starts as block_mask, with one AVX-512BW
    comparison per byte in the pattern. No native v4 requirement. */
 __attribute__((target("avx512f,avx512bw")))
@@ -339,6 +352,10 @@ static inline uint64_t wide_mask(const struct piece *pat, const unsigned char *p
     }
     return mask;
 }
+
+#else
+#define wide_mask block_mask
+#endif
 
 /* Align the last byte of each left piece with the first byte of each
    right piece and its line feed. Subtraction produces the incoming
@@ -358,9 +375,9 @@ static inline size_t count_pair(const struct search *s, const unsigned char *p, 
         uint64_t ends = wide ? wide_mask(&s->left, p, &unused) : block_mask(&s->left, p, &unused);
         uint64_t hits = wide ? wide_mask(&s->right, q, &lines) : block_mask(&s->right, q, &lines);
         unsigned long long diff;
-        ready = _subborrow_u64(ready, lines, ends, &diff);
+        ready = borrow64(ready, lines, ends, &diff);
         hits &= lines ^ ends ^ diff;
-        found = _subborrow_u64(found, lines, hits, &diff);
+        found = borrow64(found, lines, hits, &diff);
         total += __builtin_popcountll(lines & ~diff);
         p += 64;
         left -= 64;
@@ -378,10 +395,13 @@ static inline size_t count_pair(const struct search *s, const unsigned char *p, 
     return total + found;
 }
 
+#ifndef __aarch64__
 __attribute__((target("avx512f,avx512bw")))
 static size_t count_pair_wide(const struct search *s, const unsigned char *p, size_t length) {
     return count_pair(s, p, length, 1);
 }
+
+#endif
 
 enum direction { RIGHT_FIRST, LEFT_FIRST, DENSE_PAIR };
 
@@ -409,8 +429,11 @@ static void scan(struct search *s, const unsigned char *p, size_t length) {
     if (length < s->right.width || length - s->right.width < s->left.width) return;
     enum direction plan = s->count_only && s->left.width ? choose_scan(s, p, length) : RIGHT_FIRST;
     if (plan == DENSE_PAIR) {
-        s->found += __builtin_cpu_supports("avx512bw") ? count_pair_wide(s, p, length)
-            : count_pair(s, p, length, 0);
+#ifndef __aarch64__
+        if (__builtin_cpu_supports("avx512bw")) s->found += count_pair_wide(s, p, length);
+        else
+#endif
+            s->found += count_pair(s, p, length, 0);
         return;
     }
     s->forward = plan == LEFT_FIRST;
@@ -456,12 +479,19 @@ static int fallback(int strict, char **argv) {
     return 2;
 }
 
+#if defined(__linux__) && defined(__x86_64__)
 #include "index.h"
+#define CGREP_INDEX_AVAILABLE
+#endif
 
 int main(int argc, char **argv) {
     if (argc>1 && (!strcmp(argv[1],"--index") || !strcmp(argv[1],"--build-index") ||
                    !strcmp(argv[1],"--watch-index")))
+#ifdef CGREP_INDEX_AVAILABLE
         return ix_main(argc,argv);
+#else
+        return 2;
+#endif
     struct search s = {0};
     int fixed = 0, strict = 0, other = 0, i = 1;
     for (int j = 1; j < argc && argv[j][0] == '-' && strcmp(argv[j], "--"); ++j) {
@@ -503,7 +533,9 @@ int main(int argc, char **argv) {
         /* Prefault small and medium files while retaining demand paging
            for larger mappings. MAP_POPULATE is a best-effort hint. */
         int flags = MAP_PRIVATE;
+#ifdef MAP_POPULATE
         if (CGREP_PLAN >= 1 && length <= 128 * 1024 * 1024) flags |= MAP_POPULATE;
+#endif
         unsigned char *base = mmap(NULL, length, PROT_READ, flags, fd, 0);
         if (base == MAP_FAILED) fail(path);
         static char buffer[128 * 1024];

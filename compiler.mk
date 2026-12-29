@@ -3,7 +3,7 @@
 FTLC ?= ftlc
 HOST_CC ?= gcc
 ifneq ($(filter default undefined,$(origin CC)),)
-CC := $(FTLC)
+CC := $(if $(wildcard /usr/bin/sw_vers),clang,$(FTLC))
 endif
 IS_FTLC := $(or $(filter ftlc,$(notdir $(CC))),$(filter $(FTLC),$(CC)))
 export CC FTLC HOST_CC
