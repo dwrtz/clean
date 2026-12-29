@@ -1,0 +1,4 @@
+2026-12-29 UTC, Apple M4 arm64 NEON, Darwin 25.5.0, unpinned
+Apple Clang 21.0.0 (clang-2100.1.1.101), Lean 4.24.0
+SQLite 3.55.0, make -C examples/sqlite -j2 demo sanitize mutations
+The mutation suite ran alongside the demo. Use these measurements for regression tracking.

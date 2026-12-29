@@ -60,21 +60,28 @@ The [demo](results/apple/v16u2/demo.csv) overlapped a cgrep proof
 replay. A [standalone repeat](results/apple/v16u2/standalone.csv)
 used the same executables after the other tests ended, with the
 [host](results/apple/v16u2/host.txt) about 90% idle beforehand.
-Each entry is the median paired speedup over 12 ABBA/BAAB pairs.
+The last column records a [new demo](results/apple/v16u4/demo.csv)
+during the [directory scheduling experiment](../blood/lab/apple/workers/README.md).
+The [tuner](results/apple/v16u4/tuning.csv) selected v16u4. Both
+[library hashes](results/apple/v16u4/artifacts.sha256) still matched.
+The [checks](results/apple/v16u4/check.txt) passed, including SQL parity,
+guard pages, sanitizers and three rejected mutations. The mutation suite
+ran alongside this demo. Each entry is the median speedup over 12
+ABBA/BAAB pairs.
 
-| Workload | Demo | Standalone |
-| --- | ---: | ---: |
-| 8 KiB chunks | 2.070× | 2.148× |
-| Source lines | 1.118× | 1.130× |
-| Multilingual | 3.315× | 3.372× |
-| 0–15 byte strings | 0.986× | 1.013× |
-| Bound MiB | 2.297× | 2.302× |
-| BLOB control | 1.002× | 1.005× |
-| API filter | 2.035× | 2.048× |
+| Workload | v16u2 demo | v16u2 standalone | v16u4 demo |
+| --- | ---: | ---: | ---: |
+| 8 KiB chunks | 2.070× | 2.148× | 2.127× |
+| Source lines | 1.118× | 1.130× | 1.124× |
+| Multilingual | 3.315× | 3.372× | 3.330× |
+| 0–15 byte strings | 0.986× | 1.013× | **0.994×** |
+| Bound MiB | 2.297× | 2.302× | 2.298× |
+| BLOB control | 1.002× | 1.005× | 1.003× |
+| API filter | 2.035× | 2.048× | 2.044× |
 
-The short-string case won 3/12 pairs and then 11/12 with the same
-binaries. The earlier regression remains unresolved. Neither timing
-set changes the optimizer decision. After the demo, repeat the SQL
+The short-string case won 3/12, 11/12 and 2/12 pairs with identical
+libraries. The earlier regression remains unresolved. These runs
+do not change the optimizer decision. After the demo, repeat the SQL
 measurement from this directory with
 
 ```sh
