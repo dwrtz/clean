@@ -15,8 +15,12 @@ attempt() {
         five_neon.h five/first.h five/pair.h five/endpoints.h adaptive/router.h adaptive/test.c \
         ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean \
         ../../toolchain/simd/Probes.lean ../../toolchain/simd/bench.h "$d/"
-    if test "$suite" = compact; then cp Compact*.lean "$d/"; fi
-    if test "$2" = adaptive; then
+    if test "$suite" = compact || test "$suite" = layout; then cp Compact*.lean "$d/"; fi
+    if test "$suite" = layout; then
+        cp layout/Packed*.lean layout/test.c "$d/"
+        cp compact/first_reverse.h "$d/adaptive.h"
+        cp "layout/$2.h" "$d/packed.h"
+    elif test "$2" = adaptive; then
         cp adaptive/adaptive.h "$d/adaptive.h"
     else
         cp "$suite/$2.h" "$d/adaptive.h"

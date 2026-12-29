@@ -17,7 +17,7 @@ build/seed: $(NATIVE) $(wildcard toolchain/*.h) Makefile compiler.mk build/.comp
 	$(CC) -std=c17 -Wall -Wextra -Werror -include toolchain/checked.h -fsyntax-only toolchain/checked.c
 
 # This source-only project imports no installed compiler modules.
-.PHONY: short-check five-check adaptive-check compact-check
+.PHONY: short-check five-check adaptive-check compact-check layout-check
 short-check: build/seed
 	CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" sh toolchain/tests/oblige.sh "$(CURDIR)/build/seed"
 	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh short/check.sh
@@ -27,6 +27,9 @@ five-check: build/seed
 
 compact-check: build/seed
 	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh compact/check.sh
+
+layout-check: build/seed
+	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh layout/check.sh
 
 adaptive-check: build/seed
 	cd examples/blood && CLEAN_VERIFY_DIR="$(CURDIR)/toolchain/verify" CLEAN="$(CURDIR)/build/seed" sh adaptive/check.sh
@@ -85,7 +88,7 @@ check: self-host-test self-test integrity demo verify audio-proof frontend-test 
 # Darwin installs the seed and fresh Lean modules. It has neither the
 # Linux bootstrap artifacts (including Scalar.olean) nor ELF executables.
 .PHONY: check-apple model-test
-check-apple: model-test integrity demo verify audio-proof frontend-test loops-test project-test proc-test native-check mutations short-check five-check adaptive-check compact-check
+check-apple: model-test integrity demo verify audio-proof frontend-test loops-test project-test proc-test native-check mutations short-check five-check adaptive-check compact-check layout-check
 	sh toolchain/tests/driver-bounds.sh
 	sh toolchain/tests/decisions.sh
 	@echo "Apple source and native tests passed. Linux self-host and ELF checks excluded."

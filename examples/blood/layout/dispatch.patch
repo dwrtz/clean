@@ -1,0 +1,14 @@
+--- a/cgrep.c
++++ b/cgrep.c
+@@ -286,4 +286,6 @@
+ #include "router.h"
++#include "packed.h"
+ #else
+ #include "short.h"
++#define count_packed count_short
+ #endif
+@@ -447,3 +449,3 @@
+     if (s->count_only && !s->left.width && s->right.form == LITERAL && width <= 4) {
+-        s->found += count_short(p, length, (const unsigned char *)probe->text, width);
++        s->found += count_packed(p, length, (const unsigned char *)probe->text, width);
+         return;

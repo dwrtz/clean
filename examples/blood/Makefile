@@ -22,6 +22,9 @@ else ifneq ($(DARWIN),)
 ifneq ($(PRIOR_CLI),1)
 # The measured Apple winner. verify.sh captures this header as adaptive.h.
 SIMD += $(FIVE_INPUTS) compact.clean $(FILTERS) compact/first_reverse.h
+ifeq ($(PACKED_TRIAL),1)
+SIMD += layout.clean layout/PackedSource.lean layout/PackedImports.lean layout/PackedProof.lean layout/PackedAgent.lean layout/packed.h
+endif
 endif
 endif
 TOOLS := build/cgrep build/cjq

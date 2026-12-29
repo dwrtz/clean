@@ -40,6 +40,14 @@ for path do
             -e '/^oblige CLean\.Compact\./d' "$path" | cmp - five.clean
         cp five/first.h five/pair.h five/endpoints.h adaptive/router.h "$dir/"
         counter=$path
+    elif test "$path" = layout.clean; then
+        test "$counter" = compact.clean
+        sed -e '/^pin .* PackedSource\.lean$/d' \
+            -e '/^module PackedSource\.lean$/,/^module ShortProof\.lean$/{ /^module ShortProof\.lean$/!d; }' \
+            -e '/^append Packed/d' -e '/^require CLean\.Packed /d' \
+            -e '/^oblige CLean\.Packed\./d' layout.clean | cmp - compact.clean
+        cp layout/Packed*.lean layout/packed.h "$dir/"
+        counter=layout.clean
     elif test "$path" = adaptive/adaptive.h || test "$path" = compact/first_reverse.h; then
         cp "$path" "$dir/adaptive.h"
     fi

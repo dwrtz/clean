@@ -1,0 +1,24 @@
+{
+  "recipe": "../layout.clean",
+  "proofs": ["PackedAgent.lean", "PackedProof.lean"],
+  "inputs": ["../ShortSpec.lean", "../ShortSource.lean", "../ShortProof.lean",
+             "../ShortAgent.lean", "../../../toolchain/simd/Neon.lean", "../Count.lean",
+             "../short.h", "../short_scalar.h", "../short_neon.h", "test.c",
+             "../FiveSpec.lean", "../FiveSource.lean", "../FiveProof.lean",
+             "../FiveAgent.lean", "../FiveImports.lean", "../../../toolchain/simd/Probes.lean",
+             "../five_neon.h", "../five/first.h", "../five/pair.h", "../five/endpoints.h",
+             "../AdaptiveSource.lean", "../AdaptiveProof.lean",
+             "../AdaptiveImports.lean", "../CompactSource.lean", "../CompactProof.lean",
+             "../CompactAgent.lean", "../CompactImports.lean", "../adaptive/router.h",
+             "../compact/first_reverse.h", "PackedSource.lean", "PackedAgent.lean",
+             "PackedProof.lean", "PackedImports.lean", "packed.h"],
+  "aliases": {"adaptive.h": "first_reverse.h"},
+  "targets": {
+    "apple-silicon": {
+      "system": "Darwin", "arch": "arm64", "flags": ["-mcpu=native"],
+      "header": "packed.h", "proposals": ["pairwise.h"]
+    }
+  },
+  "tasks": ["one", "two", "lib", "four", "tail"],
+  "screen": 6, "pairs": 24, "min_speedup": 1.02, "min_wins": 0.70
+}
