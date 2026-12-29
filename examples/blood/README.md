@@ -9,6 +9,9 @@ process workloads, the 12 overlapping bbench tasks, the directory
 experiment and replay commands. The first run reached 2× on one process
 workload and none in bbench. A [second kernel experiment](../../toolchain/Optimization.md#fused-neon-scan)
 promoted the fused NEON scan after it won all 36 fresh comparisons.
+The [follow-up CLI run](lab/apple/fused/README.md) improved `lib_count`
+by 1.18× over the previous binary and reached 2× against Blood on
+1/20 process workloads and 1/12 bbench tasks.
 See [the counter proof](#checked-short-literals).
 
 ## A per-workload 2× target on the archived Linux host

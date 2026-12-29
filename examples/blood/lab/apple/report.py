@@ -1,10 +1,14 @@
 """After threshold.sh, compare the unchanged bbench suite and the four-way control."""
 import csv
 import json
+import sys
 from pathlib import Path
 from statistics import median
 
-root = Path(__file__).resolve().parent
+if sys.argv[1:] not in ([], ["--fused"]):
+    raise SystemExit("usage: report.py [--fused]")
+archive = Path(__file__).resolve().parent
+root = archive / "fused" if sys.argv[1:] else archive
 
 
 def read(name):
@@ -54,3 +58,39 @@ for base, control in zip(original, extra):
     other, candidate, _, old = [median(r["wall_ns"])/1e6 for r in rows]
     print(f'| `{base["id"]}` | {base["output"]} | {new:.3f} | {blood:.3f} | {blood/new:.3f}× |'
           f' {old:.3f} | {candidate:.3f} | {other:.3f} |')
+
+
+def binaries(lines):
+    return {line[66:]: line[:64] for line in lines if line[64:66] == "  "}
+
+
+def reads():
+    with (root / "reads.csv").open() as f:
+        samples = list(csv.DictReader(f))
+    require(len(samples) == 8*(14+4), "incomplete file I/O experiment")
+    print("\n| Walker | Elapsed ms | Enumeration ms | Open/read ms | Scan ms | Format ms | Retired ms |")
+    print("| --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for mode, workers in (("single", 1), ("stock", 6)):
+        for suffix in ("", "-128k", "-path", "-path-128k"):
+            name = mode + suffix
+            times = []
+            for flag, rounds, fields in (
+                ("0", 14, ["wall_ns"]),
+                ("1", 4, ["enum_ns", "io_ns", "scan_ns", "format_ns", "retired_ns"]),
+            ):
+                data = [r for r in samples if r["case"] == name and r["profile"] == flag]
+                require([int(r["round"]) for r in data] == list(range(rounds))
+                        and all(int(r["workers"]) == workers and int(r["wall_ns"]) > 0
+                                and r["early"] == r["late"] == r["wait_ns"] == "0" for r in data),
+                        "bad timing set for " + name)
+                times.extend(median(int(r[k]) for r in data)/1e6 for k in fields)
+            print("| `" + name + "` | " + " | ".join(f"{v:.3f}" for v in times) + " |")
+
+
+if len(sys.argv) == 2:
+    control = binaries((root / "change/host.txt").read_text().splitlines())
+    main = binaries(host)
+    previous = binaries((archive / "plain/host.txt").read_text().splitlines())
+    main["before/cgrep"] = previous["cgrep"]
+    require(main == control, "incumbent control used different executables")
+    reads()

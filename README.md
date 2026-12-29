@@ -111,5 +111,5 @@ python3 toolchain/optimize.py examples/sqlite/length/optimize.json --target appl
 make -C examples/sqlite -j2 demo
 ```
 
-The [uncached Blood comparison](examples/blood/lab/apple/README.md) uses
+The [uncached Blood comparison](examples/blood/lab/apple/fused/README.md) uses
 whole commands. It is separate from the proof and the kernel timings.

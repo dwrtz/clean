@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the stock traversal and a 2x2 queue experiment without changing cgrep."""
+"""Compare queue policies or file I/O choices in a private build of cgrep."""
 import csv
 import hashlib
 import os
@@ -22,6 +22,7 @@ if not (checked / "verified").exists():
 shutil.copytree(checked / "source", out / "src")
 tree = out / "src/tree.h"
 source = tree.read_text()
+io = sys.argv[1:] == ["--reads"]
 
 
 def replace(old, new):
@@ -50,6 +51,18 @@ replace("    while (!w->failed) {", """    slot=1+atomic_fetch_add(&serial,1);
     else while (!w->failed) {""")
 replace("    w->scratch=NULL;", "    finished[slot]=clock_ns();\n    w->scratch=NULL;")
 replace("    int status=1;", "    report_pool(active);\n    int status=1;")
+if io:
+    # Exercise the existing full-path fallback on this immutable corpus.
+    # Read size is independent of how the descriptor was opened. Neither
+    # change treats short reads as EOF or alters the growing-line logic.
+    replace('#include "scheduler.h"', '#include "scheduler.h"\n'
+            'static int full_paths;\nstatic size_t initial_read;')
+    replace("    configure(&p,single,sort);", """    configure(&p,single,sort);
+    full_paths = getenv("FULL_PATHS") != NULL;
+    initial_read = getenv("BIG_READ") ? 4*TREE_CHUNK : TREE_CHUNK;""")
+    replace("if (base==AT_FDCWD && p->ndirs<TREE_DIRS)",
+            "if (!full_paths && base==AT_FDCWD && p->ndirs<TREE_DIRS)")
+    replace("2*used : TREE_CHUNK;", "2*used : initial_read;")
 tree.write_text(source)
 shutil.copy(root / "lab/apple/scheduler.h", out / "src")
 flags = ["-std=c17", "-O3", "-D_DARWIN_C_SOURCE", "-Wall", "-Wextra", "-Werror",
@@ -59,7 +72,8 @@ subprocess.run([os.getenv("HOST_CC", "cc"), *flags, "src/g3.c", "-o", "profile"]
 # Every trial is a new process. Sorting and comparison happen after the timed pipe closes.
 modes = {"single": [], "stock": [], "retire": ["POOL"], "wait": ["POOL","WAIT"],
          "links": ["POOL","LINKS"], "both": ["POOL","LINKS","WAIT"]}
-env = {k: v for k, v in os.environ.items() if k not in {"POOL","LINKS","WAIT","PROFILE"}}
+env = {k: v for k, v in os.environ.items()
+       if k not in {"POOL","LINKS","WAIT","PROFILE","FULL_PATHS","BIG_READ","RIPGREP_CONFIG_PATH"}}
 env["LC_ALL"] = "C"
 if sys.argv[1:] == ["--test"]:
     subprocess.run([os.getenv("HOST_CC", "cc"), *flags, "-DTEST_RETIRE",
@@ -78,8 +92,13 @@ if sys.argv[1:] == ["--test"]:
             raise ValueError(f"retirement test failed for {name}: {proc}")
         print(name, "early", early, "late", late)
     sys.exit(0)
-if sys.argv[1:]:
-    raise SystemExit("usage: profile.py [--test]")
+if io:
+    modes = {mode + suffix: switches for mode in ("single", "stock")
+             for suffix, switches in (("", []), ("-128k", ["BIG_READ"]),
+                                      ("-path", ["FULL_PATHS"]),
+                                      ("-path-128k", ["FULL_PATHS", "BIG_READ"]))}
+elif sys.argv[1:]:
+    raise SystemExit("usage: profile.py [--test | --reads]")
 ref = subprocess.check_output(["rg","-n","pub fn","corpus/compiler"], cwd=build, env=env)
 expected = sorted(ref.split(b"\n"))
 records = []
@@ -93,7 +112,7 @@ for diagnostic, rounds in ((0, 14), (1, 4)):
             if diagnostic:
                 opts["PROFILE"] = "1"
             cmd = [out / "profile", "--strict-fast"]
-            if name == "single":
+            if name.startswith("single"):
                 cmd.append("-j1")
             cmd.extend(["-n", "pub fn", "corpus/compiler"])
             start = time.perf_counter_ns()
@@ -102,8 +121,11 @@ for diagnostic, rounds in ((0, 14), (1, 4)):
             elapsed = time.perf_counter_ns() - start
             if sorted(proc.stdout.split(b"\n")) != expected:
                 raise ValueError("output mismatch for " + name)
+            counters = list(map(int, proc.stderr.split(b",")))
+            if io and counters[0] != (1 if name.startswith("single") else 6):
+                raise ValueError("unexpected worker count for " + name)
             if j >= 0:
-                records.append([diagnostic,j,name,elapsed,*map(int,proc.stderr.split(b","))])
+                records.append([diagnostic,j,name,elapsed,*counters])
 with (out / "samples.csv").open("w") as f:
     writer = csv.writer(f, lineterminator="\n")
     writer.writerow("profile,round,case,wall_ns,workers,early,late,enum_ns,io_ns,scan_ns,format_ns,wait_ns,retired_ns".split(","))

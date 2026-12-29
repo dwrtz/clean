@@ -77,6 +77,10 @@ replay-apple: build/measure
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py
+	cd lab/apple/fused && sha256sum --quiet --strict -c manifest.sha256
+	sh lab/threshold.sh lab/apple/fused/plain
+	build/measure --report <lab/apple/fused/change/samples.csv
+	python3 lab/apple/report.py --fused
 
 compare-indexed: target-tools
 	sh lab/index.sh

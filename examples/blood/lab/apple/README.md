@@ -1,5 +1,8 @@
 # Direct search on Apple Silicon
 
+For the promoted build see the [follow-up comparison](fused/README.md).
+The tables below retain the first run for comparison.
+
 The goal remains at least **2× against source-built Blood on every workload**.
 The M4 run reached it on **1/20** process workloads (geometric mean 1.368×)
 and **0/12** bbench tasks (1.197×). The suites overlap. The comparison
@@ -15,9 +18,6 @@ bytes and bypasses this counter. The `pub fn` directory tasks also use a
 different scanner. The [independent optimizer holdout](../../../../toolchain/Optimization.md)
 kept the lane-reduction kernel. **No scheduler or further kernel rewrite
 was promoted.**
-
-The results here describe the initial run, before the
-[fused NEON promotion](../../../../toolchain/Optimization.md#fused-neon-scan).
 
 ## Starting point and host
 
@@ -184,8 +184,5 @@ BBENCH=build/upstream/bbench sh bench.sh --with-main
 
 Fresh records stay in `build/plain` and `build/results/with-main`.
 Use `make require-target RESULTS=build/plain` to fail on any missed
-threshold. The isolated Linux suite remains blocked on Darwin by the
-audio project's deprecated unnamed semaphore API under `-Werror` and
-the map project's `sizeof(Shard) == 128` ABI assertion. The Linux
-inotify index tests, native x86 execution and ELF instruction checks
-were excluded from these arm64 runs.
+threshold. The Linux inotify index tests, native x86 execution and
+ELF instruction checks were excluded from these arm64 runs.
