@@ -210,14 +210,28 @@ run=$(head -1 "$log")
 python3 toolchain/optimize.py --replay "$run"
 python3 examples/blood/layout/review.py build "$run" >"$log"
 pair=$(head -1 "$log")
-python3 examples/blood/layout/review.py confirm "$run" "$pair"
+python3 examples/blood/layout/review.py confirm "$run" "$pair" >"$log"
+vote=$(head -1 "$log")
+cat "$log"
 ```
 
 The optimizer retains the source, proof and test logs, receipts and
 executables. Pass `--candidate` to the optimizer for a different
-implementation. The first line of the last command gives the vote
-directory containing the two measured CLIs, freeze and raw pairs.
-Keep that directory and the original optimizer run for local review.
+implementation. Keep the optimizer run, CLI pair and vote directory.
+For the checked-in proposal, replay the two local votes without
+retiming by collecting their records in the archive layout.
+
+```sh
+python3 toolchain/optimize.py --replay "$run"
+dir=$(mktemp -d)
+cp "$run/run.json" "$run/run.sha256" "$run/freeze.json" \
+   "$vote/cli.json" "$vote/cli-freeze.json" "$dir/"
+python3 examples/blood/layout/review.py replay "$dir"
+```
+
+The first command checks local executables, receipts and proof
+logs. Archive replay reconstructs the expected inputs from the
+checked-in proposal and proof files and rejects a different candidate.
 The committed records shorten local paths and retain artifact hashes.
 The [five-byte workflow](../compact/README.md#run-another-comparison)
 uses the same protection with the two sets of tasks exchanged.
