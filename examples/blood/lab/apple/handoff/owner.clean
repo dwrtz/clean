@@ -1,0 +1,5 @@
+pin 80f6e6b18c7595c58b9fccaa17552ec659b0e3a1fae7ac1184fb8f9a88e538b8 Ownership.lean
+module Ownership.lean
+append Ownership.lean
+require CLean.Ownership conserved bounded decreases progress once
+audit

@@ -1,0 +1,88 @@
+--- a/tree.h
++++ b/tree.h
+@@ -57,8 +57,11 @@
+ #include "slots.c"
+ #include "claim.c"
++#include "transfer.c"
++
++static int tree_scan_fd(struct tree_worker *w,struct tree_file *file,int fd);
+
+ /* Only the worker claiming the original descriptor descends the tree.
+-   It copies each path and records a leaf offset, never a borrowed pointer.
+-   Duplicate directory descriptors live until after the last join. */
++   A job with leaf == SIZE_MAX transfers ownership of an open file.
++   Other jobs borrow a directory until join and carry a leaf offset. */
+ enum { TREE_QUEUE = 64 };
+ _Static_assert(TREE_BATCH==4 && TREE_QUEUE==64,"Slots contract");
+@@ -75,4 +78,5 @@
+     size_t head,count,active,sleepers;
+     int root_fd;
++    unsigned ticket; /* Only the producer touches this. */
+ };
+
+@@ -144,4 +148,16 @@
+         if (w) {
+             if (p->pool) {
++                /* Never block waiting for a free slot. Only a successful
++                   publication transfers the obligation to close owned. */
++                struct tree_pool *q=p->pool;
++                if (++q->ticket==OPEN_EVERY) {
++                    q->ticket=0;
++                    int owned=openat(fd,name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
++                    if (owned<0) break;
++                    if (tree_share(q,path,start+n,owned,SIZE_MAX)) continue;
++                    struct tree_file file={path,NULL,-1,0,0};
++                    if (tree_scan_fd(w,&file,owned)) break;
++                    continue;
++                }
+                 if (base==AT_FDCWD && p->ndirs<TREE_DIRS) {
+                     int d=fcntl(fd,F_DUPFD_CLOEXEC,0);
+@@ -325,4 +341,9 @@
+     int fd=openat(file->dir,file->name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+     if (fd<0) return -1;
++    return tree_scan_fd(w,file,fd);
++}
++
++/* Consumes one file descriptor even on read, scan or allocation failure. */
++static int tree_scan_fd(struct tree_worker *w,struct tree_file *file,int fd) {
+     size_t used=0,offset=1;
+     int first_chunk=1;
+@@ -370,5 +391,5 @@
+     for (;;) {
+         pthread_mutex_lock(&q->lock);
+-        if (returning) --q->active;
++        q->active=cl_release(q->active,returning);
+         while (!q->count && q->active) {
+             ++q->sleepers;
+@@ -397,5 +418,5 @@
+         }
+         q->head=cl_slot(q->head,n);
+-        q->count-=n;
++        q->count=cl_left(q->count,n);
+         int root_fd=q->root_fd;
+         q->root_fd=-1;
+@@ -408,6 +429,15 @@
+         } else {
+             for (size_t i=0;i<n;++i) {
+-                struct tree_file f={local[i].path,local[i].path+local[i].leaf,local[i].dir,0,0};
+-                if (tree_read(w,&f)) w->failed=1;
++                struct tree_job *j=&local[i];
++                struct tree_file f={j->path,NULL,-1,0,0};
++                /* Finish every remaining job after a failure. The tag must
++                   be checked before doing any pointer arithmetic. */
++                if (j->leaf==SIZE_MAX) {
++                    if (tree_scan_fd(w,&f,j->dir)) w->failed=1;
++                } else {
++                    f.name=j->path+j->leaf;
++                    f.dir=j->dir;
++                    if (tree_read(w,&f)) w->failed=1;
++                }
+             }
+         }
+@@ -462,5 +492,5 @@
+     int active=1;
+     size_t batch=p->split ? 1 : TREE_BATCH;
+-    /* A walker and three peers can open files concurrently on this M4.
++    /* Limit numbered searches to the producer and three peers.
+        Keep the old limit for counts, sorted searches and -j1. */
+     if (p->pool) jobs=(int)cl_lanes(jobs>0 ? (unsigned)jobs : 0);
