@@ -14,7 +14,7 @@ DRIVER = """
 #include "kernel.h"
 int main(void) {
     float a[96], b[96*19], out[19];
-    const size_t s[] = {96,19};
+    const size_t s[6] = {96,19};
     if (fegetround()!=FE_TONEAREST) return 2;
     for (size_t k = 1; k <= 96; ++k) {
         const size_t d[] = {1,19,k};
@@ -59,6 +59,17 @@ def samples():
         if k==8:
             a = [0x3f000000]*k
             b = [1,3,0x80000001,0x80000003]*38
+        if k==9:
+            # -1 + (1+2^-23)*(1-2^-23) is +0 with separate rounding
+            # and -2^-46 with a fused operation. Exercise vector and tail.
+            a = [0xbf800000,0x3f800001]+[0]*(k-2)
+            b = [0x3f800000]*19+[0x3f7ffffe]*19+[0]*(19*(k-2))
+        if k==10:
+            # Reach the largest finite magnitude of each sign, then
+            # cancel it before introducing a single subnormal.
+            a = [0x3f800000]*k
+            row = [0x7f7fffff,0xff7fffff]*9+[0x7f7fffff]
+            b = row+[x^0x80000000 for x in row]+[1]*19+[0]*(19*(k-3))
         data.extend(struct.pack("<"+"I"*(20*k),*a,*b))
         for j in range(19):
             acc = exact = budget = 0
@@ -81,16 +92,27 @@ def main():
     with tempfile.TemporaryDirectory() as t:
         path = Path(t)
         (path/"compare.c").write_text(DRIVER)
-        for header in generate(s,plans):
-            if not outputs:
-                check(parse_scalar(header.decode())==s,"binary32 reader")
+        def run(header):
             (path/"kernel.h").write_bytes(header)
             subprocess.run([os.environ.get("CC","clang"),*FLAGS,"-mcpu=native","-fno-fast-math",
                             "-ffp-contract=off","compare.c","-o","compare"],cwd=t,check=True)
-            out = subprocess.check_output(["./compare"],cwd=t,input=data)
+            return subprocess.check_output(["./compare"],cwd=t,input=data)
+
+        scalar,neon = generate(s,plans)
+        check(parse_scalar(scalar.decode())==s,"binary32 reader")
+        for header in (scalar,neon):
+            out = run(header)
             outputs.append(out)
             check([scaled(b) << 149 for b, in struct.iter_unpack("<I",out)]==values,
                   "native result disagrees with integer rounding")
+        # Verify that the k=9 counterexample distinguishes a native fused
+        # update in the 16 full lanes. The last three outputs stay scalar.
+        fused = run(neon.replace(b"vaddq_f32(acc[g], vmulq_f32(ca[g], cb[g]))",
+                                 b"vfmaq_f32(acc[g], ca[g], cb[g])"))
+        offset = 8*19*4
+        check(struct.unpack_from("<19f",fused,offset)==(-2.0**-46,)*16+(0.0,)*3,
+              "missed fused multiply-add counterexample")
+        check(outputs[0][offset:offset+19*4]==bytes(19*4),"expected positive zero")
     check(outputs[0]==outputs[1],"binary32 bit patterns disagree")
     print(len(values),"binary32 reductions matched the exact rounding model and error bound")
 

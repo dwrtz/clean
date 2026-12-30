@@ -163,6 +163,8 @@ is the sum of half the spacings at each product and each addition. It
 remains valid under cancellation. It gives no small relative error
 guarantee near zero. The native [rounding test](numeric/test_round.py)
 uses separate integer arithmetic and compares scalar and NEON bit patterns.
+It also deliberately fuses the update for `-1 + (1 + 2⁻²³) × (1 − 2⁻²³)`.
+The fused lanes return −2⁻⁴⁶ while the strict kernel returns positive zero.
 No relaxed reassociation or fused multiply-add is authorized.
 
 ## Verification and measurement boundary
