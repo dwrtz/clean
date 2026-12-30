@@ -4,3 +4,4 @@ examples/map/** -text
 examples/audio/** -text
 examples/sqlite/** -text
 examples/blood/** -text
+examples/numeric/** -text

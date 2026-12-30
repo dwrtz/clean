@@ -1,0 +1,11 @@
+{
+  "decision": "PROMOTE",
+  "freeze": "e97d4c40f2dc223823cba71a3d21421b5ea4ca8b3b76e0b7c0b6677925484859",
+  "header": "fcd732920c7056d44b84bdf447668f7ca9f61c53e963b404c08580591fe84d5c",
+  "preflight": "f431ad2be4ebb3ba821dbdb46389849cf508e89c2d190c4973cec8fb060093f6",
+  "quiet": true,
+  "reason": "all thresholds passed",
+  "run": "77cae3e25a124284b181b23c2c0622ef8c4ceb1e88832e36ed7cda6debe2e6c0",
+  "selected": "blocked",
+  "timing_rule": "PROMOTE"
+}

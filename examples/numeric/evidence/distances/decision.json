@@ -1,0 +1,11 @@
+{
+  "decision": "KEEP",
+  "freeze": "b13871775e72819d6a82948bd1a9b045a971e52667792c4358cd6e7ce79c1b8f",
+  "header": "af6ba6ec81944f88c2bcb9fd4690a2975938b3668788eca1a77a7ee5db457067",
+  "preflight": "9b2b0a440d496004330dfc6938300d9fffcbba09daf0bbb1fac65fc7f93622c8",
+  "quiet": true,
+  "reason": "workload regression",
+  "run": "7614ef02b6ae39bafabb16fb89b2f0d4df9da421ea75e0d05d442ee56b07a171",
+  "selected": "incumbent",
+  "timing_rule": "KEEP"
+}
