@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 import query_evidence as review
-from compiler import read, save, check, digest
+from compiler import read, save, digest
 
 
 def reject(root, reason, approved=False):
@@ -27,6 +27,16 @@ def test():
     with tempfile.TemporaryDirectory() as d:
         root = Path(d) / "out"
         shutil.copytree(review.RESULTS, root)
+        load = root / "preflight.txt"
+        readings = load.read_text().splitlines()
+        readings[-1] = "CPU usage: 30.0% user, 10.0% sys, 60.0% idle"
+        load.write_text("\n".join(readings) + "\n")
+        reject(root, "wrong load sequence")
+        shutil.copyfile(review.RESULTS / load.name, load)
+        trace = root / "host.csv"
+        trace.write_text(trace.read_text().replace(",walk,", ",read,", 1))
+        reject(root, "wrong filesystem mode")
+        shutil.copyfile(review.RESULTS / trace.name, trace)
         src = root / "final/src/QueryG.h"
         src.write_text(src.read_text().replace("total++;", "total+=2;"))
         reject(root, "unreviewed archive", True)
@@ -57,7 +67,7 @@ def test():
         r["result"]["cgrep"]["pairs"] = digest(path)
         save(result, r)
         reject(root, "wrong vote")
-    print("Rejected refreshed evidence for modified C, binary, vote and paired timing")
+    print("Rejected changed preflight, filesystem order, C, binary, vote and paired timing")
 
 
 if __name__ == "__main__":

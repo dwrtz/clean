@@ -4,6 +4,7 @@ import gzip
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -81,6 +82,60 @@ def hashes(path):
     return {line[66:]: line[:64] for line in path.read_text().splitlines() if line[64:66] == "  "}
 
 
+def preflight(path):
+    """Ignore the cumulative top reading. Each phase ends at its first quiet sample pair."""
+    lines = iter(path.read_text().splitlines())
+    for label in ("IO-workspace", "IO-host", "Prototype", "SearchRetry", "FinalSearch",
+                  "Confirmation", "Blood main-port", "Blood m4"):
+        for attempt in range(1, 5):
+            check(next(lines, "") == f"{label} preflight {attempt}", "wrong load sequence")
+            idle = []
+            for _ in range(3):
+                match = re.fullmatch(r"CPU usage: [0-9.]+% user, [0-9.]+% sys, ([0-9.]+)% idle",
+                                     next(lines, ""))
+                check(match and 0 <= float(match[1]) <= 100, "bad idle reading")
+                idle.append(float(match[1]))
+            if min(idle[1:]) >= 85:
+                break
+        else:
+            raise ValueError("insufficient idle CPU for " + label)
+    check(next(lines, None) is None, "extra preflight")
+
+
+def diagnostics(out):
+    if (out / "preflight.txt").exists():
+        preflight(out / "preflight.txt")
+    modes = ["walk", "open", "read", "bulk-walk", "bulk-open", "bulk-read",
+             "bulk-sized", "pread", "path", "map-touch", "m4", "blood"]
+    for name in ("workspace", "host"):
+        path = out / (name + ".csv")
+        if not path.exists():
+            continue
+        samples = vote.rows(path)
+        check(len(samples) == 144, "incomplete filesystem samples")
+        sizes = {}
+        for n, row in enumerate(samples):
+            r, pos = divmod(n, 12)
+            slot = (r + ((pos+1)//2 if pos%2 else -(pos//2))) % 12
+            check((int(row["round"]), int(row["position"]), row["mode"]) == (r,pos,modes[slot]),
+                  "wrong filesystem mode or order")
+            size = int(row["stdout_bytes"])
+            check(min(int(row["wall_ns"]), int(row["cpu_us"]), size) > 0 and
+                  size == sizes.setdefault(slot >= 10, size), "invalid filesystem sample")
+    bw = vote.rows(out / "bandwidth.csv")
+    check(len(bw) == 12 and all(int(r["round"]) == i and int(r["source_bytes"]) == 192 << 20 and
+          int(r["elapsed_ns"]) > 0 for i,r in enumerate(bw)), "invalid bandwidth samples")
+    for name in ["control", *SEARCH]:
+        for t in CONTROL:
+            samples = vote.rows(out / name / (t + "-pmu.csv"))
+            workloads = list(vote.score(out / "ends" / (t + ".csv")))
+            check(len(samples) == 20, "missing counter samples")
+            for i, row in enumerate(samples):
+                check((row["workload"], int(row["round"])) == (workloads[i//5], i%5) and
+                      all(int(row[k]) > 0 for k in ("cycles", "instructions", "elapsed_ns")),
+                      "invalid counter sample")
+
+
 def checked_suites(out, snap):
     for prior in ("main-port", "m4"):
         sub = out / prior
@@ -114,6 +169,7 @@ def replay(out, approved=True):
     if approved:
         check(digest(out / "manifest.sha256") == PIN.read_text().strip(), "unreviewed archive")
     check(ledger(out) == (out / "manifest.sha256").read_text(), "incomplete or changed archive")
+    diagnostics(out)
     frozen = read(out / "freeze.json")
     snap = frozen["snapshot"]
     data = read(out / "search.json")
