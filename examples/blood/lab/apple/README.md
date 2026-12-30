@@ -3,8 +3,9 @@
 See the [shipping Apple CLI](compact/README.md), the
 [single-lane trial](layout/README.md), the
 [parallel directory experiment](workers/README.md), the
-[streaming follow-up](stream/README.md) and the
-[promoted M4 walker](overlap/README.md) for later comparisons.
+[streaming follow-up](stream/README.md), the
+[promoted M4 walker](overlap/README.md) and the
+[matched scheduler comparison](handoff/README.md) for later comparisons.
 The tables below retain the first run for comparison.
 
 The goal remains at least **2× against source-built Blood on every workload**.

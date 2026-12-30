@@ -6,6 +6,7 @@ import shutil
 import sys
 import tempfile
 from pathlib import Path
+from statistics import geometric_mean, median
 
 sys.dont_write_bytecode = True
 import contest
@@ -159,6 +160,22 @@ def preflight(path):
     check(not lines, "extra CPU samples")
 
 
+def contrasts(out):
+    # The ranking reader has already checked round, arm and position.
+    # Compare inside each round. A ratio of two reported medians would
+    # lose the pairing, especially for the arms run without M4 as baseline.
+    samples = {(r["workload"], int(r["round"]), ARMS[int(r["arm"])]):
+               (int(r["wall_ns"]), int(r["cpu_us"])) for r in rows(out / "matched.csv")}
+    for before, after in (("batch4", "direct4"), ("burst", "m4"),
+                          ("batch4", "burst"), ("direct4", "m4")):
+        groups = [[(samples[t, r, before], samples[t, r, after]) for r in range(24)]
+                  for t in contest.TASKS]
+        wall, cpu = [geometric_mean(median(a[k] / b[k] for a, b in pairs)
+                                    for pairs in groups) for k in (0, 1)]
+        wins = sum(a[0] > b[0] for pairs in groups for a, b in pairs)
+        print(f"{before} to {after}  {wall:.4f}x wall  {cpu:.4f}x CPU  {wins}/96 wins")
+
+
 def report(out, corpus):
     winner, result = review(out, corpus)
     scores = read(out / "screen.json")["scores"]
@@ -175,6 +192,7 @@ def report(out, corpus):
         print(f"{name:8s} {rec['ns']/1e6:8.4f} {rec['wall']:8.4f} {rec['cpu']:7.4f} {seconds:>9}")
     gap = min(elapsed[n] for n in verified) / min(elapsed.values()) - 1
     print(f"Matched project verification gap {gap:.3%}. Selected {winner}.")
+    contrasts(out)
     print(result)
 
 

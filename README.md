@@ -149,6 +149,13 @@ Run `make -C examples/blood m4` to build the promoted executable at
 Lean checks the C queue arithmetic. Native stress tests exercise the
 pthread implementation.
 
+A [matched M4 comparison](examples/blood/lab/apple/handoff/README.md)
+retested the earlier prototype and two new file-opening strategies.
+The fastest test-passing alternative passed its project proof but
+won only 49/96 fresh pairs. The M4 release stayed in place.
+Run `make -C examples/blood prove-handoff replay-handoff` to check
+the queue transitions, source mutations and decision from a fresh checkout.
+
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
 projects, driver bounds, decision, map, audio and short-literal checks.

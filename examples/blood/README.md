@@ -63,6 +63,12 @@ From this directory use `make m4` to produce `build/m4/cgrep`,
 `make replay-overlap` for the profiles and both Blood comparisons.
 The default `build/cgrep` remains the six-worker control.
 
+The [matched M4 follow-up](lab/apple/handoff/README.md) interleaved
+six schedulers, verified all five alternatives and kept the M4 release.
+The fastest challenger won 49/96 fresh pairs. Run
+`make prove-handoff replay-handoff` here for the retirement and ownership
+proofs, mutation tests, decision and [per-workload Blood results](lab/apple/handoff/BLOOD.md).
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.
