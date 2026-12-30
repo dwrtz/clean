@@ -1,8 +1,9 @@
 # Direct search on Apple Silicon
 
 See the [shipping Apple CLI](compact/README.md), the
-[single-lane trial](layout/README.md) and the
-[parallel directory experiment](workers/README.md) for later comparisons.
+[single-lane trial](layout/README.md), the
+[parallel directory experiment](workers/README.md) and the
+[streaming follow-up](stream/README.md) for later comparisons.
 The tables below retain the first run for comparison.
 
 The goal remains at least **2× against source-built Blood on every workload**.

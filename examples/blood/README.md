@@ -47,6 +47,13 @@ regression kept the original walker in production. Run `make replay-workers`
 for the two screens, held-out vote and direct Blood tables, or
 `make reproduce-workers HOST_CC=clang` to reverify and stress the private build.
 
+The [streaming trial](lab/apple/stream/README.md) kept traversal on a
+single worker and shared files in batches of four. It won 81/96 fresh
+pairs. The CPU veto still applied. The largest increase in enumeration
+time was in opening subdirectories. Run `make replay-stream` to see the
+vote, profiles and both Blood comparisons, or `make reproduce-stream`
+on the recorded M4 toolchain to recheck the private build.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.

@@ -93,6 +93,7 @@ make adaptive-check
 make compact-check
 make layout-check
 make workers-check
+make stream-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -131,6 +132,12 @@ won 86 of 96 fresh comparisons on the M4. It consumed 3.23% more CPU,
 so cgrep retains the existing walker. Lean checks an abstract queue model.
 The native pthread implementation has separate stress and sanitizer tests.
 Use `make -C examples/blood replay-workers` to replay the vote and tables.
+
+The [single-producer follow-up](examples/blood/lab/apple/stream/README.md)
+adds proofs for the C queue arithmetic. Streaming file jobs won 81/96
+fresh pairs and used 4.57% more CPU, so it stayed out of production.
+Use `make -C examples/blood replay-stream` to check the comparison and
+the separate directory and file I/O measurements.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
