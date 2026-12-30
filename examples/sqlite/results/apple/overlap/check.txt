@@ -1,0 +1,16 @@
+v16u1 Passed 219322 bounded length cases including guard pages
+v16u2 Passed 219322 bounded length cases including guard pages
+v16u4 Passed 219322 bounded length cases including guard pages
+v16u8 Passed 219322 bounded length cases including guard pages
+Rejected carry mutation before timing (build/reject.vTmbe6Kn/log)
+Rejected width mutation before timing (build/reject.IzJzVBVm/log)
+Passed 219322 bounded length cases including guard pages
+./build/fast.so matched 113988 rows and 482430 typed cells on SQLite 3.55.0
+source_8k          1196 rows   9796105 bytes   6054166.7 ->  3555839.3 ns/query  paired median 1.754x  range 1.506..1.887x  CPU 1.731x
+source_lines     276609 rows   9796105 bytes  30281750.0 -> 27761500.0 ns/query  paired median 1.079x  range 0.701..1.197x  CPU 1.074x
+multilingual       8192 rows   4841668 bytes   8285875.0 ->  3157890.6 ns/query  paired median 2.492x  range 2.058..3.021x  CPU 2.504x
+Rejected fill mutation before timing (build/reject.CAagJgns/log)
+tiny             131072 rows    983040 bytes   8477968.8 ->  8175535.7 ns/query  paired median 0.989x  range 0.928..1.141x  CPU 0.991x
+bound_1m              1 rows   1048576 bytes    616977.8 ->   299811.4 ns/query  paired median 2.078x  range 1.849..2.275x  CPU 2.022x
+blob_control       1196 rows   9796105 bytes     65112.8 ->    61617.2 ns/query  paired median 1.083x  range 0.953..1.130x  CPU 1.056x
+api_filter          272 rows    569219 bytes    336217.5 ->   176298.6 ns/query  paired median 1.928x  range 1.862..1.996x  CPU 1.932x

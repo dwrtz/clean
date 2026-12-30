@@ -90,6 +90,35 @@ build/bench ./build/upstream.so ./build/fast.so \
   build/sqlite-amalgamation-3550000/sqlite3.h > build/standalone.csv
 ```
 
+### SQLite check alongside the M4 directory release
+
+On 2026-12-30 a clean export of `4661072` [selected v16u2](results/apple/overlap/tuning.csv).
+All nine [artifact hashes](results/apple/v16u2/artifacts.sha256) matched
+the earlier v16u2 build, including the two libraries and release ledger.
+The [checks](results/apple/overlap/check.txt) matched 113,988 rows and
+482,430 typed cells. All four candidates and the sanitized winner
+passed 219,322 bounded cases each. CLean rejected carry, width and
+masked-fill mutations.
+
+The [demo](results/apple/overlap/demo.csv) overlapped repository tests.
+The [standalone run](results/apple/overlap/standalone.csv) used the same
+artifacts after those tests ended, with [86–90% idle](results/apple/overlap/host.txt)
+before timing. These are median paired speedups over 12 pairs per case.
+
+| SQL workload | Demo | Standalone |
+| --- | ---: | ---: |
+| 8 KiB chunks | 1.754× | 2.013× |
+| Source lines | 1.079× | 1.099× |
+| Multilingual | 2.492× | 3.335× |
+| 0–15 byte strings | **0.989×** | **0.963×** |
+| Bound MiB | 2.078× | 2.305× |
+| BLOB control | 1.083× | 0.998× |
+| API filter | 1.928× | 2.044× |
+
+The tiny-string case won 5/12 demo pairs and 1/12 standalone pairs.
+The short-string regression remains open. These checks do not change
+the SQLite KEEP decision or the separate [cgrep vote](../blood/lab/apple/overlap/README.md).
+
 ## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.

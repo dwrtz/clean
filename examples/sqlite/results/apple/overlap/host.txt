@@ -1,0 +1,15 @@
+2026-12-30 UTC, Apple M4, macOS 26.5.2 Darwin 25.5.0 arm64 NEON
+Apple Clang 21.0.0, Lean 4.24.0, SQLite 3.55.0, unpinned
+Git export 4661072. All nine hashes in ../v16u2/artifacts.sha256 matched
+before and after standalone.csv. The release ledger matched ../v16u2/inputs.sha256.
+The demo overlapped repository checks. The standalone run used the same libraries
+and executable after all other test commands finished. First preflight deferred.
+Ignore the first cumulative reading in each set.
+SQLite standalone preflight 1
+CPU usage: 12.96% user, 13.42% sys, 73.61% idle
+CPU usage: 26.37% user, 14.99% sys, 58.62% idle
+CPU usage: 38.34% user, 20.27% sys, 41.37% idle
+SQLite standalone preflight 2
+CPU usage: 9.36% user, 13.34% sys, 77.28% idle
+CPU usage: 9.18% user, 4.63% sys, 86.17% idle
+CPU usage: 6.80% user, 3.58% sys, 89.60% idle
