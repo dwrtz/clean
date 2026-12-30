@@ -1,0 +1,6 @@
+read 0 here
+read 1 here
+mul 0 1
+sum 2
+sub 0 3
+output 2 4

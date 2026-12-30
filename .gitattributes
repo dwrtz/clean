@@ -5,3 +5,4 @@ examples/audio/** -text
 examples/sqlite/** -text
 examples/blood/** -text
 examples/numeric/** -text
+examples/graphs/** -text
