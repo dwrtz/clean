@@ -198,6 +198,24 @@ replay-handoff: build/measure build/tune-replay
 reproduce-handoff: build/cgrep replay-handoff
 	python3 lab/apple/handoff/contest.py reproduce
 
+QUERIES := lab/apple/queries
+.PHONY: prove-queries replay-queries m4-queries check-m4-queries
+prove-queries: | build
+	$(MAKE) -C ../.. build/clean
+	python3 -B $(QUERIES)/mutations.py
+
+replay-queries: build/measure
+	python3 -B $(QUERIES)/review.py replay
+	python3 -B $(QUERIES)/test_review.py
+	python3 -B $(QUERIES)/table.py | cmp - $(QUERIES)/RESULTS.md
+
+m4-queries: all build/measure build/tune-replay
+	@test -L build/m4 || $(MAKE) m4
+	python3 -B $(QUERIES)/install.py
+
+check-m4-queries: build/measure build/tune-replay
+	python3 -B $(QUERIES)/install.py --check
+
 replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap replay-handoff
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
