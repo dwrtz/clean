@@ -159,6 +159,15 @@ schedule-check: build/clean
 schedule-replay: build/clean
 	python3 -B examples/schedules/report.py --check --reprove
 
+.PHONY: numeric-check numeric-replay
+numeric-check: build/clean
+	python3 -B toolchain/numeric/test_round.py
+	python3 -B toolchain/numeric/test_numeric.py
+	python3 -B examples/numeric/test_review.py
+
+numeric-replay: build/clean
+	python3 -B examples/numeric/results.py --check --reprove
+
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
 	$(MAKE) CC="$(FTLC)" frontend-test loops-test project-test proc-test audio-proof

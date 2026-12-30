@@ -205,6 +205,19 @@ python3 -B toolchain/schedule/tune.py examples/schedules/product --kind product 
 make schedule-replay
 ```
 
+[Optimize strided numerical kernels](toolchain/Numeric.md) on Apple
+Silicon. The compiler checks reduction dependencies, cache and register
+tiling, panel packing, NEON instructions and software pipelining. Strict
+binary32 keeps scalar rounding order. The [transfer study](examples/numeric/RESULTS.md)
+uses the same frozen optimizer for convolution, FIR filtering, tensor
+contraction, squared distances and a 3D stencil.
+
+```sh
+make numeric-check
+python3 -B toolchain/numeric/opt.py examples/numeric/matrix --frozen --budget 360
+make numeric-replay
+```
+
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
 The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)
