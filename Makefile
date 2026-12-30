@@ -168,6 +168,17 @@ numeric-check: build/clean
 numeric-replay: build/clean
 	python3 -B examples/numeric/results.py --check --reprove
 
+.PHONY: graph-check graph-replay
+graph-check: build/clean
+	python3 -B toolchain/graph/test_verify.py --cold
+	python3 -B toolchain/graph/test_graph.py
+	python3 -B examples/graphs/owners.py
+	python3 -B examples/graphs/test_review.py
+	python3 -B examples/graphs/objects.py
+
+graph-replay: build/clean
+	python3 -B examples/graphs/report.py --check --reprove
+
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
 	$(MAKE) CC="$(FTLC)" frontend-test loops-test project-test proc-test audio-proof

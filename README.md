@@ -218,6 +218,20 @@ python3 -B toolchain/numeric/opt.py examples/numeric/matrix --frozen --budget 36
 make numeric-replay
 ```
 
+[Optimize computation graphs](toolchain/Graphs.md) with ranked proof
+checking and incremental Lean compilation. The graph checker supports
+fused elementwise operations, ordered reductions, CSR reads, two levels
+of tiling, alternate scratch layouts, disjoint worker partitions and
+shape-dependent dispatch. The [transfer report](examples/graphs/RESULTS.md)
+records ten applications, the squared-distance regression case and
+the cost of checking the earlier 36 numerical sources.
+
+```sh
+make graph-check
+python3 -B toolchain/graph/opt.py examples/graphs/dense --frozen --out build/my-layer
+make graph-replay
+```
+
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
 The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)
