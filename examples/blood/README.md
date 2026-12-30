@@ -69,6 +69,15 @@ The fastest challenger won 49/96 fresh pairs. Run
 `make prove-handoff replay-handoff` here for the retirement and ownership
 proofs, mutation tests, decision and [per-workload Blood results](lab/apple/handoff/BLOOD.md).
 
+The [M4 query experiment](lab/apple/queries/README.md) kept the four-worker
+walker and changed long literal counting and JSON projection. Fresh
+paired wall-time speedups over the previous Apple tools were 1.260× for
+cgrep and 1.573× for cjq. Run `make prove-queries replay-queries` to
+check the proof boundary, mutations and votes, then `make m4-queries`
+to install both in `build/m4-queries/`. The [two direct comparisons](lab/apple/queries/RESULTS.md)
+reached 2× against Blood on 8/20 and 7/20 process workloads and 3/12
+bbench tasks in both runs. The suites overlap.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.

@@ -156,6 +156,15 @@ won only 49/96 fresh pairs. The M4 release stayed in place.
 Run `make -C examples/blood prove-handoff replay-handoff` to check
 the queue transitions, source mutations and decision from a fresh checkout.
 
+The [M4 query builds](examples/blood/lab/apple/queries/README.md) add
+NEON literal searches and batched JSON selection. They won 92/96 and
+96/96 fresh pairs against the previous Apple executables. Across two
+direct comparisons, the pair beat Blood's median on all 20 process
+workloads and 10 of 12 bbench tasks. The [workload tables](examples/blood/lab/apple/queries/RESULTS.md)
+show which reached 2×. Run `make -C examples/blood prove-queries replay-queries`
+to check the proofs and decisions, then `make -C examples/blood m4-queries`
+to build the opt-in pair.
+
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
 projects, driver bounds, decision, map, audio and short-literal checks.
