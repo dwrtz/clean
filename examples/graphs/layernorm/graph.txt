@@ -1,0 +1,15 @@
+read 0 here
+width
+sum 0
+div 2 1
+sub 0 3
+mul 4 4
+sum 5
+div 6 1
+constant 1
+constant 65536
+div 8 9
+add 7 10
+sqrt 11
+div 4 12
+output 13

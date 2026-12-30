@@ -1,0 +1,10 @@
+read 0 here
+read 1 here
+read 2 here
+abs 2
+constant 1
+sub 4 3
+mul 0 3
+mul 1 5
+add 6 7
+output 8

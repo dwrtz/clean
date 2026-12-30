@@ -1,0 +1,18 @@
+read 0 here
+read 1 here
+read 0 west
+read 0 east
+read 0 north
+read 0 south
+constant 2
+constant 4
+add 2 3
+add 4 5
+add 8 9
+mul 7 0
+sub 10 11
+div 12 7
+mul 6 0
+sub 14 1
+add 15 13
+output 16

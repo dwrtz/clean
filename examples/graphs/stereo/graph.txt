@@ -1,0 +1,8 @@
+read 0 here
+read 1 here
+add 0 1
+sub 0 1
+constant 2
+div 2 4
+div 3 4
+output 5 6

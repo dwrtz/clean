@@ -1,0 +1,7 @@
+read 0 here
+maximum 0
+sub 0 1
+exp 2
+sum 3
+div 3 4
+output 5

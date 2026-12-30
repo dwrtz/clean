@@ -1,0 +1,12 @@
+read 0 here
+read 0 north
+read 0 south
+read 0 west
+read 0 east
+constant 5
+mul 0 5
+sub 6 1
+sub 7 2
+sub 8 3
+sub 9 4
+output 10

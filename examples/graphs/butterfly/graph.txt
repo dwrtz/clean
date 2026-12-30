@@ -1,0 +1,17 @@
+read 0 here
+read 1 here
+read 2 here
+read 3 here
+read 4 here
+read 5 here
+mul 4 2
+mul 5 3
+sub 6 7
+mul 4 3
+mul 5 2
+add 9 10
+add 0 8
+add 1 11
+sub 0 8
+sub 1 11
+output 12 13 14 15

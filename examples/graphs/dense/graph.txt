@@ -1,0 +1,6 @@
+dense
+read 0 here
+add 0 1
+constant 0
+max 2 3
+output 4
