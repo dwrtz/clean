@@ -1,0 +1,20 @@
+{
+  "freeze": "543eca521e1221573041791fc2a068d2f2cb37b5a96d85253d2d3e59796a0742",
+  "scores": {
+    "burst": {
+      "cpu": 1.912423079,
+      "decision": "TRAIN",
+      "wall": 1.331857896,
+      "wins": 24,
+      "worst": 1.287604995
+    },
+    "eager": {
+      "cpu": 1.901298328,
+      "decision": "TRAIN",
+      "wall": 1.340386701,
+      "wins": 24,
+      "worst": 1.283566726
+    }
+  },
+  "selected": "eager"
+}

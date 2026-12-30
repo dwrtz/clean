@@ -1,0 +1,139 @@
+{
+  "binaries": {
+    "eager": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+    "stock": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e"
+  },
+  "capacity": {
+    "binary": "2b6291e06c37837141210a45a7ff03de498c41828d2578ce1abf1ef605b738b8",
+    "cases": [
+      [
+        -1,
+        1,
+        1,
+        65,
+        385
+      ],
+      [
+        0,
+        1,
+        1,
+        65,
+        385
+      ],
+      [
+        1,
+        1,
+        1,
+        65,
+        385
+      ],
+      [
+        2,
+        2,
+        2,
+        277,
+        173
+      ],
+      [
+        3,
+        3,
+        3,
+        337,
+        113
+      ],
+      [
+        4,
+        4,
+        4,
+        374,
+        76
+      ],
+      [
+        5,
+        4,
+        4,
+        365,
+        85
+      ],
+      [
+        6,
+        4,
+        4,
+        400,
+        50
+      ],
+      [
+        10,
+        4,
+        4,
+        382,
+        68
+      ],
+      [
+        255,
+        4,
+        4,
+        373,
+        77
+      ]
+    ],
+    "instrumented": "2d4718d5e340cbe7c96f14dae99cf7c7f7c76a749136ad8d788d1c13942cbc75",
+    "script": "3c0c2fe0328f25ed838ff360c8dc96b202bcd18408c7a44ffd4e8c2a96007829",
+    "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+  },
+  "proof": {
+    "log": "541a1c56927294aff491c1c50c85717b17a6d965c4976a7d7ab465a31c97bb16",
+    "name": "eager",
+    "proof_seconds": 55.186165208986495,
+    "snapshot": {
+      "cgrep": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+      "verified/Claim/audit.log": "3603df6ec192d52b84425fa79b70d1c096e21a5faeb19a6af6d75ae8cb6dc988",
+      "verified/Claim/checked.c": "88f2221dfffcce35a3a23705e84f79b812a081f342afbce7f7dd709b0eb0c7bb",
+      "verified/Claim/translation.log": "e90c25f3a8b40d6907e3fe788c5b8c8f8e845f860a606e3b4c77ce8719015d9a",
+      "verified/Search/checked.c": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+      "verified/Slots/audit.log": "0ae971d496842d74977e981b3b3ea9b6c129b4c0382bd41bb1d49fe458f008d3",
+      "verified/Slots/checked.c": "c1b280458626fc06363866f3ec315465b0919b31f3927cc65bceb3f3515f9e03",
+      "verified/Slots/translation.log": "e90c25f3a8b40d6907e3fe788c5b8c8f8e845f860a606e3b4c77ce8719015d9a",
+      "verified/WorkQueue.log": "3954feaac80d670ca7c801c976cd9378f27797a37cea4bc3900cf8e191b7577e",
+      "verified/source/inputs.sha256": "c46e8437f1616592768369c3d9b0de014716b95ff08e9e5a86a384c7082dc066",
+      "verified/verified": "1b0c8bb9acbe6add147d96f64e176d7fd2899429f48775f32d792198aaba156e"
+    }
+  },
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "screen": "f1d5a20ad22790e13ff5a3984476a226f7e0431eedbe38e4a837d2082cab028e",
+  "selected": "eager",
+  "stress": {
+    "binary": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+    "name": "eager",
+    "regular": 24,
+    "remainder": 9,
+    "results": {
+      "retire": {
+        "claimed": 6,
+        "early": 3,
+        "full": 0,
+        "late": 5,
+        "observed": 3
+      },
+      "saturated": {
+        "claimed": 65,
+        "early": 0,
+        "full": 239,
+        "late": 0,
+        "observed": 0
+      },
+      "wait": {
+        "claimed": 6,
+        "early": 0,
+        "full": 0,
+        "late": 0,
+        "observed": 5
+      }
+    },
+    "sanitize": "77be45a11766e01b8f742279bb8cf02b58dc3d04a17a3e8f31466905dbfe20d3",
+    "script": "344c66e663a0c9a346cf745eb40570c3efbab65737141240d37aa06043a6dac7",
+    "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a",
+    "thread_sanitize": "e297320fddc10d58e238c07b1cec37496b90b539c97e729b56a9d0bc8f45266c",
+    "tsan": 5
+  }
+}

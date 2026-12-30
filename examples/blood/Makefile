@@ -159,7 +159,27 @@ reproduce-stream: build/cgrep replay-stream
 	python3 lab/apple/stream/pilot.py
 	python3 lab/apple/stream/trial.py reproduce
 
-replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream
+.PHONY: replay-overlap reproduce-overlap m4 check-m4
+replay-overlap: build/measure build/tune-replay
+	cd lab/apple/overlap/results && sha256sum --quiet --strict -c manifest.sha256
+	python3 lab/apple/overlap/test_evidence.py
+	python3 lab/apple/overlap/evidence.py
+	sh lab/threshold.sh lab/apple/overlap/results/plain
+	python3 lab/apple/report.py --overlap
+	sh lab/threshold.sh lab/apple/overlap/results/main-port/plain
+	python3 lab/apple/report.py --overlap-main
+
+reproduce-overlap: build/cgrep replay-overlap
+	python3 lab/apple/overlap/race.py reproduce
+
+# Keep the target-specific verified CLI alongside the generic Apple control.
+m4: | build
+	python3 lab/apple/overlap/release.py
+
+check-m4: build/cgrep build/tune-replay
+	python3 lab/apple/overlap/release.py --check
+
+replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

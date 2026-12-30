@@ -1,0 +1,41 @@
+2026-12-30 UTC, Apple M4, 10 logical CPUs, no affinity
+macOS 26.5.2 Darwin 25.5.0 arm64 NEON
+Apple Clang 21.0.0 (clang-2100.1.1.101), Lean 4.24.0
+Production 3c811026328030cce106a9e98b9a657686049bda
+Candidates, selection and policy b8137e7
+origin/main ce0be1b93f925031e1a4e17fc283bbe8adc998f5
+Main port is the Apple build of the reviewed c024b2c.
+
+Pre-run top samples, ignore the first cumulative reading per group.
+The initial Holdout readings deferred confirmation. No trees had been drawn.
+The second probe (host/) and exploratory width controls have no idle record.
+All scored commands ran inside the workspace environment.
+
+Probe
+CPU usage: 12.56% user, 11.57% sys, 75.86% idle
+CPU usage: 14.43% user, 3.53% sys, 82.2% idle
+CPU usage: 21.10% user, 7.12% sys, 71.76% idle
+Screen
+CPU usage: 3.47% user, 10.17% sys, 86.35% idle
+CPU usage: 3.28% user, 2.27% sys, 94.43% idle
+CPU usage: 3.72% user, 2.99% sys, 93.27% idle
+Holdout
+CPU usage: 6.72% user, 11.83% sys, 81.43% idle
+CPU usage: 5.41% user, 4.96% sys, 89.62% idle
+CPU usage: 21.36% user, 7.30% sys, 71.32% idle
+Confirmation preflight 1
+CPU usage: 3.78% user, 10.40% sys, 85.81% idle
+CPU usage: 8.39% user, 3.74% sys, 87.86% idle
+CPU usage: 4.24% user, 2.77% sys, 92.98% idle
+Blood with production preflight 1
+CPU usage: 30.23% user, 18.9% sys, 51.66% idle
+CPU usage: 3.6% user, 2.97% sys, 93.96% idle
+CPU usage: 2.96% user, 2.31% sys, 94.71% idle
+Blood with main port preflight 1
+CPU usage: 12.83% user, 17.79% sys, 69.36% idle
+CPU usage: 6.49% user, 4.77% sys, 88.72% idle
+CPU usage: 3.9% user, 2.73% sys, 94.16% idle
+Profiles preflight 1
+CPU usage: 3.11% user, 10.28% sys, 86.60% idle
+CPU usage: 2.98% user, 2.53% sys, 94.47% idle
+CPU usage: 3.55% user, 2.73% sys, 93.71% idle

@@ -1,0 +1,71 @@
+{
+  "hooks": {
+    "calls.h": "dd304ecbc68488d5fb0bc4e6526f47f34afe446eaffa04df7e3f2b1d156cb70d",
+    "calls.py": "f0f3a06cbf1d468b97e28a01516267a66487c79bf6bf85b5f7aeb0c247f381f3",
+    "phases.py": "c30f34a528bd67231b554bc574624a20c5387b4f67bdccd48db5b134ab349892",
+    "profile_io.py": "96134b21fa4664100e608132d0581dd2e80c672390bcbb330269b7e34efbff5b",
+    "scheduler.h": "9679271fe88ce877d592caea2be25841dadb1adc0c4b5681aabd6e8ac922029b"
+  },
+  "list4": {
+    "calls": {
+      "binary": "4223bc43fd0c5151031306365c915557be05816ac37cc4ded7f077751c3e02df",
+      "instrumented": "0af0740fe8f62a93cdf3545e6fbd23467048e2f6ac763da701e9596d8aa8fb32",
+      "source": "1d23a8bac5b5a6024322d61fdec0a47d71bd9e616efa931e1c9f5ef7d13945ab"
+    },
+    "phases": {
+      "binary": "8a847aa353450062bed97a3f526dd47e1398a0c15ca245c59ced19f796c2c4d8",
+      "instrumented": "31ea877797eaca67d6138f521db051855c247897652e3f6867643fb38122ddb6",
+      "source": "1d23a8bac5b5a6024322d61fdec0a47d71bd9e616efa931e1c9f5ef7d13945ab"
+    }
+  },
+  "oracle": "96dd0db079fe2c9d550c6b460c47ca80b32351d2cf82c5602ab560e3032fbb83",
+  "prior4": {
+    "calls": {
+      "binary": "03ae188eb80f327eff93b17dca33d14f98818e0ec4c9ea4d39bb014b48bbfdf9",
+      "instrumented": "31dee3a2eaf96c47608d4cf5824e823f946b63ce8d610f7c1c7a4e6f1ccf2a86",
+      "source": "a88d4c8d0213357ce1bae366a291709665f5046929e3de4f9a8a3f95cd16a103"
+    },
+    "phases": {
+      "binary": "ccc164b5f7011453b3ab84d38bbc3cb16f7b414a945e34a341e20715927d6c62",
+      "instrumented": "56610d2b9e45558b971e6d7edc2d1e8eda7b1fb1f386bb923e820f906f3a73c6",
+      "source": "a88d4c8d0213357ce1bae366a291709665f5046929e3de4f9a8a3f95cd16a103"
+    }
+  },
+  "prior6": {
+    "calls": {
+      "binary": "f2672516b6af66ff267aeae2b93879d52abccaa539065af8139ff6980789cc1d",
+      "instrumented": "f40949bfa2a1e44d48f6826a83448feb94e9d0e2b2f076319d6c4e0c35d849dc",
+      "source": "c8add5ee76042b233a5da958b1c72e676e3e13487bbc4c93624d9bf2437c0275"
+    },
+    "phases": {
+      "binary": "59d773181b5f8378bea1484abfaa89817fc884b142d991746b5e5b94705d85e7",
+      "instrumented": "facad94b6d63490a33c24f50ae79a738a1352248e2074625254148c06c957a16",
+      "source": "c8add5ee76042b233a5da958b1c72e676e3e13487bbc4c93624d9bf2437c0275"
+    }
+  },
+  "selected": "eager",
+  "stock": {
+    "calls": {
+      "binary": "e3e9d48503386bbf3fbb91cf58ae25b961a67ab17906dc4762a82256b48308f4",
+      "instrumented": "1ca6affea0a5c5f877aa645ff1e50f4d54eda0a7c6c394b4b6581e9da6998b56",
+      "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+    },
+    "phases": {
+      "binary": "6611dae438f7d956f26bd5ceeca65bfbd57872392456a28402f34999ef201d9c",
+      "instrumented": "8bed30a26d39af69c7d103ba3c6a5bad4ab35fbe08b5207a64676012dcde7ee2",
+      "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+    }
+  },
+  "trial": {
+    "calls": {
+      "binary": "c51c150286af0f40bb5f049e1fbb2e906829cbee6f7430921b93f2e0aa691c24",
+      "instrumented": "57a269395d6337f262584a02d973fb6e703d453c316dd14de3949168ab1e5660",
+      "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+    },
+    "phases": {
+      "binary": "c49bfe01c7c3e69235fca8d43c72a7e7fa9362607a05c4bd4f0243f73a88ce8a",
+      "instrumented": "e84b1005e2d690e7bbc659cc3f83c3bebbebc9d7b37759ee04eb4d5a2a5fe3e9",
+      "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+    }
+  }
+}

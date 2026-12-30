@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from statistics import median
 
-walkers = ("workers", "stream")
+walkers = ("workers", "stream", "overlap")
 choices = ["fused", "five", "adaptive", "compact", "compact-initial", "layout",
            *walkers, *(w + "-main" for w in walkers)]
 if sys.argv[1:] and sys.argv[1:] not in [["--" + option] for option in choices]:

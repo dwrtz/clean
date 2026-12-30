@@ -1,0 +1,104 @@
+{
+  "binaries": {
+    "burst": {
+      "binary": "58c543fe91398a78c053ee43b721de4d580e8a4c4495260e3694e2c81f13ca03",
+      "ledger": "f4ced4fb62aacf9883841672a3a0ff9c0a1b45ce8f84e7a7c5ee1e0bbe813c72",
+      "project": "c6be2534f806822fd729dacea1bc1b92a583e7400b4b7acbb92d47f1cf462444",
+      "source": "d884fcf1d488e5825fea4b84f6c579bb40e958e77747589da2e37fe2a416db5d"
+    },
+    "eager": {
+      "binary": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+      "ledger": "c46e8437f1616592768369c3d9b0de014716b95ff08e9e5a86a384c7082dc066",
+      "project": "1daf96b6ca383831e003f8fa350a23ed08dbd30246761014b97ffd05e2aff3e1",
+      "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+    },
+    "stock": {
+      "binary": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e",
+      "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+    }
+  },
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-D_DARWIN_C_SOURCE",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-Ibuild/verified",
+    "-pthread"
+  ],
+  "generated": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+  "generator": {
+    "cgrep.c": "04ff5ae4be8ca1152527ec58a700b53366ef076357fcfdca997f0eef6645f5f0",
+    "compact.clean": "637bc62595e638e516f5a6f39a7780d784fb1818f0f4105a66a7abf358315346",
+    "lab/apple/overlap/Claim.lean": "1ac72499417b40b73a2a13775534de6ca130da51a44065f98e3545928fa41c92",
+    "lab/apple/overlap/capacity.py": "3c0c2fe0328f25ed838ff360c8dc96b202bcd18408c7a44ffd4e8c2a96007829",
+    "lab/apple/overlap/check.sh": "07081659f50f150a921f0ec250ee67e16603c6f78dbef6828a492b482dc83dce",
+    "lab/apple/overlap/claim.c": "f48f2df4da14fa15b719f11711b6befab07b2c6034d31488e4dca7684f1dfd88",
+    "lab/apple/overlap/claim.clean": "2662778774fae085f6b69789e6d09b117e0d70f33fc67a1ba233df76de73fc0b",
+    "lab/apple/overlap/claim.patch": "ca131c3e81afec3cc4eb018b774bfc5aa2c7ad4a93b19cf12c616ee9606458d2",
+    "lab/apple/overlap/race.py": "684646babb43e81aabd82bd8a7c8375cbebf48db293137529f7d99798789656b",
+    "lab/apple/overlap/widths.py": "e495499ce1587560527554af53f8a67c0285b702d19666d47e273f9a71cab114",
+    "lab/apple/stream/Slots.lean": "48cb351829669f1b7ef9956ddd36156b5d5f68cb79b1476403be49c9a6ce1f5f",
+    "lab/apple/stream/batch.patch": "fce696638e52d031987bb136fb9584f9f7126058555ceccfda49dece19b0a2d3",
+    "lab/apple/stream/direct.patch": "c2f57b5acf4d0a59e0093c5fd0c13c3e970136e7791bfc8e6c79da18c19cadb3",
+    "lab/apple/stream/native.py": "344c66e663a0c9a346cf745eb40570c3efbab65737141240d37aa06043a6dac7",
+    "lab/apple/stream/slots.c": "44fda7a5346ffaa43b0341a83328b2cb21dba708879815c97f7945f35ee1089c",
+    "lab/apple/stream/slots.clean": "c0e25a98e97c250be57c7af3f4c8cd87d9892749ee496fddde97b69ee21d0712",
+    "lab/apple/stream/trial.py": "4e9a774f0624803d3847064914193b7a81b917296ffd7b00e31cd76aa192eaae",
+    "lab/apple/workers/WorkQueue.lean": "18accd6dad4dca54f25a87f9d6167ccb7b95009a2bf85d3e2987495838ca5e87",
+    "lab/apple/workers/confirm.py": "9da0351f96412a0f8b40097bece17b906b9b6766989235b85220ab889dd37ac6",
+    "lab/apple/workers/model.clean": "e6e9b8bfb9c756b1198b15e8513c21545da8b0f0b69be80e46bc5204994ccad3",
+    "lab/apple/workers/phases.py": "c30f34a528bd67231b554bc574624a20c5387b4f67bdccd48db5b134ab349892",
+    "lab/apple/workers/queue.patch": "98e378e5ac63dcbc6b2e5011a94ef377140f843e2d76607b7c535f29f3826612",
+    "lab/apple/workers/screen.py": "a09462dd15eb8a4bbe53e10856390ca42915cc8e5ff3fce177641a12f57a5ee9",
+    "lab/apple/workers/stage.py": "581aa93802f6d2e7f84a2658d85def2fb96c23b19275e5f95c3612f190204110",
+    "lab/apple/workers/stress.py": "6de26223ff0a81e2cef9a45da6b0dde8cd89bf9db8813eed577f50bd89fe0c2b",
+    "lab/apple/workers/trees.py": "308d10325914d087357536fb694a5d86ac868160aeac70694d0125f7ac876f9f",
+    "lab/command.h": "ce2bc91f5376c8c3cf291960d859f53157bf2f62d4c6c5fcb7f97f17886a9146",
+    "policy.c": "a406b6d92d6c8940356b21a4460db6b283b344e50ef3b9dae5cba5b65ae8742c",
+    "project.clean": "345db9383696400fdd0476891894673ce2eb3f2c0d42cb2e3a0fbf1ed3e832c0",
+    "test-grep.sh": "b99dc43dec31365c4f6a0e74138c1ab83854a699f964e8facb7170ef138d7b54",
+    "test-tree.sh": "33b09088a68d02a03b40cc248848eee3572728729ec0144b80294d76b3716a3e",
+    "tree.h": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658",
+    "tune/build.sh": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+    "tune/defaults": "20d37fb181195d0427968646365a050f39e2e3da67ab10752a091f54bee03489",
+    "tune/loop.c": "dd6a2a4f163cddfdd4f0024f0cbc764ea2905715938ff01286bf0ee55f1d0572",
+    "tune/workloads.h": "77f54744cf9dd598c49e6810483bfddf733915e975431bee4fa1b2cacc4b9a8b"
+  },
+  "ledger": "7ccd4d9a31cd02e3e0d2dbc9eec3386496fafc37ac8e6f97b7d2594c6060d3bc",
+  "oracles": {
+    "flat.stdout": "1746bca65b8d14ad4def77b64ab9b403ad22d6c41869a4ea7ed5d7835d610e4f",
+    "public.stdout": "e73e3c6161b475f20403377dbbd8a2b31059fab8fc94fe1f7b5021750ebfe25d",
+    "rare.stdout": "fda59c575e5042eff3ba8a528de54f64c5459d6f9201dc1218b6d49d07551ccb",
+    "skew.stdout": "d7c91ea552db4eb0b807575ff70209110b4b40617b777f8d110fc9bfd8cda2d6"
+  },
+  "order": [
+    "eager",
+    "burst"
+  ],
+  "receipt": "d26d51c70dc7439fee4642324df1354aa9633629c47bb101292bdd70ba1a9b85",
+  "recipe": "3-o3",
+  "reference": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "target": "macOS-26.5.2-arm64-arm-64bit",
+  "trees": {
+    "compiler": {
+      "bytes": 103357273,
+      "files": 2388,
+      "sha256": "ead2e78046e0592aa877bc5fe30ada1810fa48dc6ba05aae8009e2393d829223"
+    },
+    "flat": {
+      "bytes": 49192552,
+      "files": 1536,
+      "sha256": "7fa961e1ef2ef78536ef20a85e2890a5d17d84254a73d924b12b53e5cc43642e"
+    },
+    "skew": {
+      "bytes": 49192552,
+      "files": 1536,
+      "sha256": "5909c1b3138c8508d8302f192d8c0a5b7fa830c36d77df7c661a29297a1a702c"
+    }
+  },
+  "verifier": "8643d55ade0794bb9f54ab2fb71185caf55c5a7b6a553fcef275419e8b573f4d"
+}

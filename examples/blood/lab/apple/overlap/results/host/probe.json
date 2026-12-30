@@ -1,0 +1,23 @@
+{
+  "binary": "8b3861d6de8262f9ef8fdb660ab12b49a6a841a82953480d97602cec4dc7cf05",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "data": "a2eac6ea5a15fe1619544b040afb92b7b4ec21f6ca77a550e59b432f6ee30456",
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-D_DARWIN_C_SOURCE",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-pthread"
+  ],
+  "source": {
+    "probe.c": "a7662b826728afe6d8e071e9f149ab9c57dc55e0c4d51743200cacfc3d63e56f",
+    "probe.py": "41fdfef0130a5d98c70d4c5cf4ae68b2471b0ef929b0b38b02d5472ed3404f61"
+  },
+  "tree": {
+    "bytes": 103357273,
+    "files": 2388,
+    "sha256": "ead2e78046e0592aa877bc5fe30ada1810fa48dc6ba05aae8009e2393d829223"
+  }
+}
