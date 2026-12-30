@@ -52,7 +52,7 @@ def fixture(m,s,edits):
     return obj,plans[1:]
 
 
-def tests(tmp):
+def tests(tmp, verify=verify):
     m = Numeric(prove.ROOT/"examples/numeric/matrix",[])
     for bad in ["rows=1","tile=32x0","tile=64x128","reg=0","reg=3+neon",
                 "reg=8+neon+reg=5","inline","pack","reduce=0"]:

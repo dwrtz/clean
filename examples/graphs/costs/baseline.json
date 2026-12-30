@@ -1,0 +1,218 @@
+{
+  "convolution/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 8.4465
+  },
+  "convolution/combined": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 12.8725
+  },
+  "convolution/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 3.638
+  },
+  "convolution/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 6.1585
+  },
+  "convolution/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 9.6381
+  },
+  "convolution/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 5.4532
+  },
+  "distances/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 9.1744
+  },
+  "distances/combined": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 14.8014
+  },
+  "distances/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 3.7078
+  },
+  "distances/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 5.4654
+  },
+  "distances/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 7.9653
+  },
+  "distances/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 5.4484
+  },
+  "fir/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 6.3123
+  },
+  "fir/combined": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 9.1539
+  },
+  "fir/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 3.3921
+  },
+  "fir/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 4.8872
+  },
+  "fir/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 7.0131
+  },
+  "fir/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 4.7765
+  },
+  "matrix/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 8.2359
+  },
+  "matrix/combined": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 13.3217
+  },
+  "matrix/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 3.4983
+  },
+  "matrix/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 5.4861
+  },
+  "matrix/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 9.7234
+  },
+  "matrix/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 4.8185
+  },
+  "stencil/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 9.6466
+  },
+  "stencil/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 4.749
+  },
+  "stencil/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 7.8474
+  },
+  "stencil/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 11.1284
+  },
+  "stencil/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 7.5534
+  },
+  "stencil/reordered": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 14.3497
+  },
+  "tensor/blocked": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 11.3411
+  },
+  "tensor/incumbent": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 4.1334
+  },
+  "tensor/lanes": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 7.7831
+  },
+  "tensor/pipeline": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 12.7198
+  },
+  "tensor/registers": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 6.7962
+  },
+  "tensor/reordered": {
+    "counter": null,
+    "log": "033523596d40985bd3e2ed2a1efde920dc9e0a6fbfd0d31af1c7902dcef41f08",
+    "ok": true,
+    "seconds": 21.2255
+  }
+}
