@@ -49,3 +49,14 @@ with higher probabilities of zeros and saturation for confirmation.
 Time `1 + floor(8388608 / (rows × cols × inner))` calls per batch.
 The measured work includes zeroing each product and excludes generation,
 allocation and validation. The matrix result stands alone.
+
+## Busy-host fallback
+
+The word-count run cleared the preflight. After it finished, repeated
+luma preflights failed with no other build in progress. Before collecting
+any samples for the other three projects, add a diagnostic fallback.
+After waiting for a quiet window, retain the three CPU samples for each
+run. If either interval misses 85%, measure once for diagnostics only.
+The same schedules, input generators, pairing and budget still apply.
+Even if the timing rule in `run.json` passes, the deployment decision
+in `decision.json` must be KEEP. Never replace these runs with retries.
