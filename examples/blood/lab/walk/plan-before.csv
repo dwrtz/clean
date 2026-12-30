@@ -1,0 +1,4 @@
+root,files,directories,path_bytes,retained_fds
+corpus/compiler,4,34,870,1
+corpus/tree,0,100,1600,1
+corpus,12391,0,400953,256

@@ -10,8 +10,14 @@ export CC FTLC HOST_CC CLEAN BBENCH
 
 CFLAGS := -std=c17 -O3 $(if $(DARWIN),-D_DARWIN_C_SOURCE,-march=x86-64-v3) -Wall -Wextra -Werror
 D := build/verified
-NATIVE := cgrep.c short.h short_neon.h bytevec.h short_scalar.h tree.h index.h cjq.c query.c search.c policy.c
+PLATFORM := $(if $(DARWIN),,linux/)
+LOOP := $(if $(DARWIN),tune,linux)/loop.c
+VERIFY := $(PLATFORM)verify.sh
+NATIVE := $(PLATFORM)cgrep.c short.h short_neon.h bytevec.h short_scalar.h $(PLATFORM)tree.h $(PLATFORM)index.h cjq.c query.c search.c policy.c
 SIMD := short.clean ../../toolchain/simd/Simd.lean ../../toolchain/simd/Neon.lean
+ifeq ($(DARWIN),)
+SIMD += linux/CountExtra.lean linux/TreeExtra.lean linux/extra.clean
+endif
 FIVE_INPUTS := five.clean ../../toolchain/simd/Probes.lean five_neon.h
 FILTERS := five/first.h five/pair.h five/endpoints.h adaptive/router.h
 ifeq ($(ADAPTIVE_TRIAL),1)
@@ -30,7 +36,8 @@ endif
 TOOLS := build/cgrep build/cjq
 
 .PHONY: all verify corpus check rivals bench suite upstream challenge confirm report sanitize clean baseline independent compare replay \
-        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target
+        train tune replay-tune test-tune compare-tuned check-tree replay-tree target-tools compare-plain compare-indexed replay-target require-target diagnose-plain replay-direct \
+        equivalence trace-predicates prove-access replay-native compare-groups replay-groups compare-walk replay-walk compare-steal replay-steal compare-stream replay-stream
 all: $(TOOLS)
 verify: $(D)/verified
 
@@ -39,8 +46,8 @@ build:
 
 # Check content even for restored sources with old timestamps.
 .PHONY: force-snapshot
-$(D)/verified: force-snapshot $(CLEAN) project.clean $(SIMD) verify.sh $(NATIVE) $(wildcard *.lean) | build
-	sh verify.sh --if-current $(filter-out force-snapshot,$^)
+$(D)/verified: force-snapshot $(CLEAN) project.clean $(SIMD) $(VERIFY) $(NATIVE) $(wildcard *.lean) | build
+	sh $(VERIFY) --if-current $(filter-out force-snapshot,$^)
 
 ifneq ($(DARWIN),)
 # Build the same plan numbers, with native Apple Clang and no GCC profile data.
@@ -57,10 +64,10 @@ endif
 $(TOOLS): $(D)/verified tune/defaults tune/build.sh
 	sh tune/build.sh $(@F) $(call recipe,$(@F)) $@
 
-build/tune-loop: tune/loop.c tune/workloads.h lab/command.h $(D)/verified | build
+build/tune-loop: $(LOOP) tune/workloads.h lab/command.h $(D)/verified | build
 	$(HOST_CC) $(CFLAGS) -I$(D) $< -lm -o $@
 
-build/tune-replay: tune/loop.c tune/workloads.h lab/command.h policy.c | build
+build/tune-replay: $(LOOP) tune/workloads.h lab/command.h policy.c | build
 	$(HOST_CC) $(CFLAGS) -DREPLAY $< -lm -o $@
 
 build/tune-data: tune/generate.c | build
@@ -145,8 +152,8 @@ replay-workers: build/measure build/tune-replay
 reproduce-workers: build/cgrep replay-workers
 	python3 lab/apple/workers/reproduce.py
 
-.PHONY: replay-stream reproduce-stream
-replay-stream: build/measure build/tune-replay
+.PHONY: replay-apple-stream reproduce-stream
+replay-apple-stream: build/measure build/tune-replay
 	cd lab/apple/stream/results && sha256sum --quiet --strict -c manifest.sha256
 	python3 lab/apple/stream/test_review.py
 	python3 lab/apple/stream/review.py
@@ -155,7 +162,7 @@ replay-stream: build/measure build/tune-replay
 	sh lab/threshold.sh lab/apple/stream/results/main-port/plain
 	python3 lab/apple/report.py --stream-main
 
-reproduce-stream: build/cgrep replay-stream
+reproduce-stream: build/cgrep replay-apple-stream
 	python3 lab/apple/stream/pilot.py
 	python3 lab/apple/stream/trial.py reproduce
 
@@ -217,7 +224,7 @@ m4-queries: all build/measure build/tune-replay
 check-m4-queries: build/measure build/tune-replay
 	python3 -B $(QUERIES)/install.py --check
 
-replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap replay-handoff
+replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-apple-stream replay-overlap replay-handoff
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py
@@ -231,6 +238,72 @@ replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-
 	cd lab/apple/five && sha256sum --quiet --strict -c manifest.sha256
 	sh lab/threshold.sh lab/apple/five/plain
 	python3 lab/apple/report.py --five
+
+build/counts build/read build/controls build/groups: build/%: lab/%.c lab/command.h | build
+	$(HOST_CC) $(CFLAGS) $< -o $@
+
+compare-walk: compare-plain
+	sh lab/walk.sh
+
+replay-walk: build/measure build/tune-replay
+	awk '{n[$$2]++} END {split("cpu.csv pairs.csv binaries.sha256 mixed.csv plan-before.csv plan-after.csv",f); \
+	     for (i in f) if (n[f[i]]!=1) exit 1}' lab/walk/manifest.sha256
+	sh lab/threshold.sh lab/walk
+	sh lab/replay-tree.sh lab/walk
+	build/measure --report-mixed <lab/walk/mixed.csv
+
+compare-steal: target-tools
+	@test -n "$(COMPARE_BEFORE)" || { echo "Set COMPARE_BEFORE to the previous build directory"; exit 2; }
+	sh lab/plain.sh
+	sh lab/walk.sh --skew
+	sh tune/check-tree.sh
+	sh tune/check-tree.sh cgrep
+	sh lab/handoffs.sh
+
+replay-steal: build/measure build/tune-replay
+	sh lab/replay-steal.sh
+
+compare-stream: target-tools build/tune-loop build/counts build/read build/controls
+	sh lab/stream.sh
+
+.PHONY: replay-linux-stream
+replay-stream: $(if $(DARWIN),replay-apple-stream,replay-linux-stream)
+
+build/linux-replay: linux/loop.c tune/workloads.h lab/command.h policy.c | build
+	$(HOST_CC) $(CFLAGS) -DREPLAY $< -lm -o $@
+
+replay-linux-stream: build/measure build/linux-replay
+	STREAM_REPLAY=build/linux-replay sh lab/replay-stream.sh lab/stream
+
+compare-groups: target-tools build/groups
+	sh lab/groups.sh
+
+replay-groups: build/measure build/tune-replay
+	sh lab/replay-groups.sh
+
+diagnose-plain: target-tools build/counts build/read build/controls
+	sh lab/diagnose.sh
+
+equivalence: all build/tune-loop train
+	sh lab/equivalence.sh
+
+trace-predicates: all independent corpus build/measure
+	sh compiler.sh
+	sh lab/trace.sh
+
+prove-access: $(CLEAN) independent corpus
+	sh lab/access.sh
+
+replay-native: build/measure build/tune-replay
+	sh lab/replay-tree.sh lab/native
+	sh lab/replay-native.sh lab/direct lab/native/previous
+	sh lab/replay-native.sh lab/native lab/native
+	LC_ALL=C awk -f lab/diagnose.awk lab/native/read.csv lab/native/counts.csv lab/native/controls.csv
+
+replay-direct: build/measure build/tune-replay
+	sh lab/threshold.sh lab/direct
+	build/tune-replay report tree holdout <lab/direct/pairs.csv
+	LC_ALL=C awk -f lab/diagnose.awk lab/direct/read.csv lab/direct/counts.csv lab/direct/controls.csv
 
 compare-indexed: target-tools
 	sh lab/index.sh
@@ -265,10 +338,16 @@ build/generate: corpus.c | build
 corpus: build/generate
 	sh corpus.sh
 
-check: all corpus
-	sh test-grep.sh ./build/cgrep
+build/test-walk: linux/test-walk.c linux/tree.h | build
+	$(HOST_CC) $(CFLAGS) $< -pthread -o $@
+
+check: all corpus $(if $(DARWIN),,build/test-walk)
+ifeq ($(DARWIN),)
+	./build/test-walk
+endif
+	sh $(PLATFORM)test-grep.sh ./build/cgrep
 	sh test-jq.sh ./build/cjq
-	sh test-tree.sh ./build/cgrep
+	sh $(PLATFORM)test-tree.sh ./build/cgrep
 ifeq ($(DARWIN),)
 	sh test-index.sh ./build/cgrep
 else
@@ -334,9 +413,9 @@ replay: build/measure
 sanitize: verify corpus
 	sh tune/build.sh cgrep $(firstword $(subst -, ,$(call recipe,cgrep)))-san build/cgrep-san
 	sh tune/build.sh cjq $(firstword $(subst -, ,$(call recipe,cjq)))-san build/cjq-san
-	sh test-grep.sh ./build/cgrep-san
+	sh $(PLATFORM)test-grep.sh ./build/cgrep-san
 	sh test-jq.sh ./build/cjq-san
-	sh test-tree.sh ./build/cgrep-san
+	sh $(PLATFORM)test-tree.sh ./build/cgrep-san
 ifeq ($(DARWIN),)
 	sh test-index.sh ./build/cgrep-san
 else
