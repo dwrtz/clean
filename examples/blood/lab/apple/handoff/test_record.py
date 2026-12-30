@@ -1,5 +1,6 @@
 """Negative evidence checks. No proof builds, corpus or new measurements."""
 import sys
+import subprocess
 import tempfile
 import shutil
 import unittest
@@ -39,6 +40,22 @@ class RecordTests(unittest.TestCase):
                             tree.replace("TREE_BATCH=4", "TREE_BATCH=5")):
                 with self.assertRaisesRegex(ValueError, "unsupported claim loop"):
                     legacy(changed)
+
+    def test_existing_export_survives(self):
+        before = digest(self.d / "screen.json")
+        result = subprocess.run([sys.executable, record.__file__, "--export", self.root / "unknown",
+                                 "--dest", self.d], text=True, capture_output=True, timeout=15)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("unused --dest", result.stderr)
+        self.assertEqual(before, digest(self.d / "screen.json"))
+
+    def test_idle_guard(self):
+        path = self.d / "load.txt"
+        lines = path.read_text().splitlines()
+        lines[2] = "CPU usage: 18.0% user, 2.0% sys, 80.0% idle"
+        path.write_text("\n".join(lines) + "\n")
+        with self.assertRaisesRegex(ValueError, "missing CPU samples"):
+            record.preflight(path)
 
     def test_wrong_position_after_rehash(self):
         path = self.d / "matched.csv"

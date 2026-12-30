@@ -27,13 +27,13 @@ def logs(name):
 
 def export(job, dest):
     # Keep the raw records, not a regenerated decision.
-    dest.mkdir(parents=True, exist_ok=True)
     hold = job / "holdout"
     f = read(hold / "freeze.json")
     name = f["selected"]
     check(contest.freeze(job) == f and read(hold / "result.json") ==
           race.decision(hold / "runner", hold / (name + ".csv")), "incomplete job")
     race.verify_pair(hold, f)
+    dest.mkdir(parents=True)
     for path in ("screen-freeze.json", "screen.json", "matched.csv"):
         shutil.copyfile(job / path, dest / path)
     (dest / "holdout").mkdir()
@@ -42,7 +42,7 @@ def export(job, dest):
     for n in ARMS[1:]:
         root = job / "proofs" / n
         dst = dest / "proofs" / n
-        dst.mkdir(parents=True, exist_ok=True)
+        dst.mkdir(parents=True)
         for path, filename in logs(n).items():
             (dst / filename).parent.mkdir(exist_ok=True)
             shutil.copyfile(root / "build" / path, dst / filename)
@@ -182,10 +182,16 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--corpus", action="store_true")
     p.add_argument("--export", type=Path)
-    p.add_argument("--dest", type=Path, default=RESULTS)
+    p.add_argument("--dest", type=Path, help="new directory for an export, or the archive to replay")
     args = p.parse_args()
     if args.export:
+        if not args.dest or args.dest.exists():
+            p.error("--export requires an unused --dest directory")
         export(args.export.resolve(), args.dest)
     else:
-        preflight(args.dest / "load.txt")
+        args.dest = args.dest or RESULTS
+        if args.dest.resolve() == RESULTS or (args.dest / "load.txt").exists():
+            preflight(args.dest / "load.txt")
+        else:
+            print("Custom export has no CPU preflight record.")
     report(args.dest, args.corpus)
