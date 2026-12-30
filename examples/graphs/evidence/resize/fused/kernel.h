@@ -1,0 +1,39 @@
+#include <stddef.h>
+#include <stdint.h>
+#include <math.h>
+#ifdef __FAST_MATH__
+#error strict floating point required
+#endif
+typedef struct {
+    size_t rows, cols, depth;
+    const float *image, *lhs, *rhs, *values;
+    const size_t *offset, *index;
+} CleanView;
+static inline void compute(const CleanView *v, float *restrict out) {
+    #pragma clang fp contract(off) reassociate(off)
+    const size_t R = v->rows, N = v->cols, K = v->depth;
+    (void)R; (void)K;
+    if (!R || !N) return;
+    for (size_t r = 0; r < R; ++r) {
+        float buf[8][512];
+        for (size_t base = 0; base < N; base += 128) {
+            size_t limit = N - base < 128 ? N : base + 128;
+            for (size_t inner = base; inner < limit; inner += 8) {
+                size_t end = limit - inner < 8 ? limit : inner + 8;
+                for (size_t x = inner; x < end; ++x) {
+                    buf[0][x] = v->image[(0 * R + r) * N + (x / 2)];
+                    buf[1][x] = v->image[(0 * R + r) * N + (x / 2 < (N - 1) / 2 ? x / 2 + 1 : x / 2)];
+                    buf[2][x] = (float)(x % 2);
+                    buf[3][x] = 2.0f;
+                    buf[4][x] = buf[1][x] - buf[0][x];
+                    buf[5][x] = buf[4][x] * buf[2][x];
+                    buf[6][x] = buf[5][x] / buf[3][x];
+                    buf[7][x] = buf[0][x] + buf[6][x];
+                }
+            }
+        }
+        for (size_t x = 0; x < N; ++x) {
+            out[(0 * R + r) * N + x] = buf[7][x];
+        }
+    }
+}
