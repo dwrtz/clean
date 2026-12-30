@@ -1,0 +1,21 @@
+pin 2a34cffcc6e8dd6213049d0a6c0a32be8a529ec5089a768c84f21c308ae4c04f QuerySpec.lean
+pin 16c7f7f1f45f8cdaf2aded34d86aa87b7c9808267a28be75af70284026779431 QuerySource.lean
+
+module QuerySpec.lean
+append QuerySpec.lean
+require CLean.Queries nonempty
+audit
+
+module QuerySource.lean
+append QuerySource.lean
+source queryG QueryG.h
+source queryJ QueryJ.h
+require CLean.Queries sound
+audit
+
+module QueryProof.lean
+append QueryProof.lean
+append QueryAgent.lean
+require CLean.Queries hit_exact count_exact comparison projection certify
+oblige CLean.Queries.verified CLean.Queries.Contract queryG queryJ
+audit
