@@ -1,0 +1,5 @@
+Checked 20 declarations in proof/ScanLibrary.lean
+proof/Proposal.lean:14:29: error: candidate C round trip
+case outText
+⊢ outputC = emit requested.reach afterScan
+clean: lean failed

@@ -1,0 +1,1094 @@
+{
+  "attempts": {
+    "control0": {
+      "artifact": "fb3f32e64366037732df616d077ffe6835077f39e236fc51b824af34e07ec413",
+      "counter": null,
+      "edits": 0,
+      "failure": "proof rejected",
+      "inputs": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "e1aa21a93a7f8cb1b838e81ea58d9e7588c9a34cd6fa79c7daf27ec7bb144316",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "383d5134e2fc67d26cb4154006ae812f62a63e27aacaea213c3dcd940beef092",
+        "kernel.h": "e41d6ce28017502ff357c3412dc6050942352751e5bde5d96e5e43a522e60771",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "run.clean": "8b89835ed7c9e86a3a0594d13d075a06166be98775367ee2d1f2a95b26802259",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "passes": null,
+      "proof_log": "05ba37c0e0d3e269cba622054a202006cc4e3b01d1474127f7075381a6547c35",
+      "proof_seconds": 2.4062,
+      "test_log": "e0b8dd29c2d10c28f279ba2b34143d3422df3313a060727934eef1146e1674b8",
+      "tested": true,
+      "verified": false
+    },
+    "incumbent": {
+      "artifact": "5cf1708c485827f6006e3fb8325281e41357f951de8ac0b36a131ae13fc62842",
+      "counter": null,
+      "edits": 0,
+      "inputs": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "e1aa21a93a7f8cb1b838e81ea58d9e7588c9a34cd6fa79c7daf27ec7bb144316",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "98b1fbd9341ee6e4d56bda2c038071328415a2520a3c0546de8e38ed083c0272",
+        "kernel.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "run.clean": "5bfbd269f771dc577e1fd0f0050f06334a5db145beb4e2eadfdcdf82488e2f39",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "passes": 3,
+      "proof_log": "e4bc6d53ffb8daa19f8ace216c1450d5a2039b387d732a63845452e403064af7",
+      "proof_seconds": 3.3256,
+      "receipt": "c4f67004dcaeaa6a7fbcc8eaf77da5148e146897b5aa91449d9b9f266364b423",
+      "snapshot": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "e1aa21a93a7f8cb1b838e81ea58d9e7588c9a34cd6fa79c7daf27ec7bb144316",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "98b1fbd9341ee6e4d56bda2c038071328415a2520a3c0546de8e38ed083c0272",
+        "kernel.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "test_log": "e0b8dd29c2d10c28f279ba2b34143d3422df3313a060727934eef1146e1674b8",
+      "tested": true,
+      "verified": true
+    },
+    "independent": {
+      "artifact": "08697c5700211c4f7e247c92595f7360788d596f4901dde7b875511cb992cc01",
+      "counter": null,
+      "edits": 0,
+      "inputs": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "d2f6bd620d81b01b38f5cbd81acd1bdc0cb1b7504db4152d6d97a46ab1c9ca15",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "717c22f37c7020886fb8ab5ac751e7d4afcc22333ae9ed170b3df703fb2da8f0",
+        "kernel.h": "23dba3adaf9962bcff2a8d53c8575fa2bbf9e45d42c8b746dc44fccab12c6345",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "run.clean": "5c7220380f33936edb13c8f4c451168cb27b12035cb2ed94476a3fdce821fbd4",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "passes": 6,
+      "proof_log": "e4bc6d53ffb8daa19f8ace216c1450d5a2039b387d732a63845452e403064af7",
+      "proof_seconds": 4.1669,
+      "receipt": "c4f67004dcaeaa6a7fbcc8eaf77da5148e146897b5aa91449d9b9f266364b423",
+      "snapshot": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "d2f6bd620d81b01b38f5cbd81acd1bdc0cb1b7504db4152d6d97a46ab1c9ca15",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "717c22f37c7020886fb8ab5ac751e7d4afcc22333ae9ed170b3df703fb2da8f0",
+        "kernel.h": "23dba3adaf9962bcff2a8d53c8575fa2bbf9e45d42c8b746dc44fccab12c6345",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "test_log": "e0b8dd29c2d10c28f279ba2b34143d3422df3313a060727934eef1146e1674b8",
+      "tested": true,
+      "verified": true
+    },
+    "synthesized": {
+      "artifact": "4516f537d2fc6492a90ffc31a17d21af8fa53d33cda706ba57e41d52439f1012",
+      "counter": null,
+      "edits": 0,
+      "inputs": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "e48c217a52b58fa2ac220880278ce267735a1336010e4d6272f3f5457dd50506",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "778909485dbe0c1a37e9ea06372fe408a8f240a286ac1cf27f6283cacd6adabb",
+        "kernel.h": "2f22b884c40236c6a75d76fe6efaf0416abde79a6292e72452762e3400ee3deb",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "run.clean": "70f8441a3db7ae2a296cec088133512cc3b442830cbbd9c941ba1d5a4a9d55d7",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "passes": 1,
+      "proof_log": "e4bc6d53ffb8daa19f8ace216c1450d5a2039b387d732a63845452e403064af7",
+      "proof_seconds": 4.0087,
+      "receipt": "c4f67004dcaeaa6a7fbcc8eaf77da5148e146897b5aa91449d9b9f266364b423",
+      "snapshot": {
+        "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+        "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+        "Proposal.lean": "e48c217a52b58fa2ac220880278ce267735a1336010e4d6272f3f5457dd50506",
+        "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+        "inputs.sha256": "778909485dbe0c1a37e9ea06372fe408a8f240a286ac1cf27f6283cacd6adabb",
+        "kernel.h": "2f22b884c40236c6a75d76fe6efaf0416abde79a6292e72452762e3400ee3deb",
+        "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+        "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+        "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+        "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+      },
+      "test_log": "e0b8dd29c2d10c28f279ba2b34143d3422df3313a060727934eef1146e1674b8",
+      "tested": true,
+      "verified": true
+    }
+  },
+  "budget_s": 240,
+  "cc": "/usr/bin/clang",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "confirmation": [
+    {
+      "checksum": "00000000000031b600000000000000ff0000000000003b9b00000000000000ff00000000000037a400000000000000ff",
+      "data": "62b1a0cbe08af3e4feaaf7ce8ff3cf9980eeba58e993d47df5f67cf475270778",
+      "ns": {
+        "incumbent": 2192583,
+        "synthesized": 239917
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 9445941059963579087,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000fbd300000000000000f200000000000b416100000000000000f800000000000a5edc00000000000000f8",
+      "data": "199e3f4ea4d6044cff18b0c4f45fd82454259333d1bce5e5477ac6a8e7759484",
+      "ns": {
+        "incumbent": 4224166,
+        "synthesized": 489291
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 4690419093086230051,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002461f4400000000000000d100000000032f926a00000000000000da0000000002f216a700000000000000ed",
+      "data": "be252b4a53c526e25eef7b871685eb5c723d80b57140d0ba9f25fb16a077d9db",
+      "ns": {
+        "incumbent": 4294250,
+        "synthesized": 490542
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 5890198845847109007,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000038b300000000000000ff00000000000036ac00000000000000ff00000000000033b300000000000000ff",
+      "data": "303b369648f2f60ce4b03d6d0ebf65a6a92b19b412fd813352f506f9a1ae584e",
+      "ns": {
+        "incumbent": 2230291,
+        "synthesized": 229958
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 10083086756610249151,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000df6300000000000000f900000000000aa35c00000000000000f9000000000009cb9000000000000000f9",
+      "data": "fedb7500d42f4c61e38880968ebccb192724ed613ba15fb67e4f5f2e3e76af23",
+      "ns": {
+        "incumbent": 4239792,
+        "synthesized": 501166
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 6346618681883937104,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002e596af00000000000000df0000000002e0380900000000000000d90000000002e5961000000000000000df",
+      "data": "3fdee77219f188d76eaab11ac30c07600af50e4e9114849a2b6e60f0eec8ad14",
+      "ns": {
+        "incumbent": 4418583,
+        "synthesized": 490500
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 16439828161679231202,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000031be00000000000000ff0000000000002ccd00000000000000ff00000000000037af00000000000000ff",
+      "data": "5f8022262ac6650117777889eca53f5b0cef0bd035af5f38db3c2731ffe87e2d",
+      "ns": {
+        "incumbent": 2174125,
+        "synthesized": 236416
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 4555300946264397850,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000f69500000000000000f100000000000b41cb00000000000000ff00000000000a597500000000000000ff",
+      "data": "3e8ef7ce2956657023db84695f43e0f2e59f5a390934152c38f9e98591d43f01",
+      "ns": {
+        "incumbent": 4274583,
+        "synthesized": 493459
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 12692157781975208114,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002d167a000000000000000ed000000000252d98e00000000000000fa0000000002c29d9b00000000000000ea",
+      "data": "30f923b2b26aa89e6f563edc1a1b1ef3439fa46a787617a2eaa321cab90425b1",
+      "ns": {
+        "incumbent": 4288833,
+        "synthesized": 490167
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 4868593254964408750,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000032b800000000000000ff00000000000037b100000000000000ff000000000000428c00000000000000ff",
+      "data": "de06d2756aa6d2094048dc45c33725d252c747a7a3b5f16948b5aa29fb2eb583",
+      "ns": {
+        "incumbent": 2173250,
+        "synthesized": 231792
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 17061669117175546443,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000105b100000000000000f200000000000a9b7700000000000000fd000000000009f54f00000000000000fd",
+      "data": "06b0495fac899c4dc1385b0ed21772ad28fdbb1a3a77d45c3e7d4d09612be6a9",
+      "ns": {
+        "incumbent": 4179625,
+        "synthesized": 496209
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 15043579921264553031,
+      "task": "chunk"
+    },
+    {
+      "checksum": "00000000028bef2600000000000000e50000000002ca593100000000000000f100000000030044f200000000000000ec",
+      "data": "d524e6c9d87346ab64a6e6ee98d926c3a334e7f7ab8c165ba9d483b6f61dc65a",
+      "ns": {
+        "incumbent": 4325792,
+        "synthesized": 492667
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 8176568139341739496,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000034be00000000000000ff0000000000003ba900000000000000ff00000000000039ac00000000000000ff",
+      "data": "8acd2995dffa73ef4e0d25f15e93a2b1e669203dc442a70874db564f8448819f",
+      "ns": {
+        "incumbent": 2246000,
+        "synthesized": 239916
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 3768990808587611830,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000edb100000000000000e600000000000b017b00000000000000ec00000000000a531b00000000000000ec",
+      "data": "b9af5e447344c96b5f76f2d24e424ffe0e68c9757e2e17c44522bba4cf29da53",
+      "ns": {
+        "incumbent": 4285792,
+        "synthesized": 488541
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 7145275463987280880,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002d1c55400000000000000c4000000000273a0de00000000000000ca000000000289edae00000000000000f3",
+      "data": "c068cdde622c90f125d5cc4a1a43bf147590239c4c4315cc0f6ff9eb9b205b52",
+      "ns": {
+        "incumbent": 4326500,
+        "synthesized": 504958
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 10905243169042028969,
+      "task": "trace"
+    },
+    {
+      "checksum": "0000000000002fba00000000000000ff00000000000038b300000000000000ff0000000000003f9900000000000000ff",
+      "data": "1458a1950e69802be08014583db5ab5337830e53d40a2284f24b16b5bf5efe91",
+      "ns": {
+        "incumbent": 2251583,
+        "synthesized": 245750
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 3035485211386333722,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000e1f900000000000000f800000000000a366400000000000000f80000000000094a0500000000000000f8",
+      "data": "d8578cf3da2bdf02548242e7f6d1aa7fa7ea23c8683e63e2adbf2ae9f3ca6cc1",
+      "ns": {
+        "incumbent": 4299208,
+        "synthesized": 488417
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 16153068543806429559,
+      "task": "chunk"
+    },
+    {
+      "checksum": "00000000032da66300000000000000d900000000029c2ede00000000000000f30000000002aeeb0300000000000000ed",
+      "data": "600e87c1e6f7fe1d983b1c4a6f04e7a4f3c2a25a9b0c2ec41e3aaf4f30ca467e",
+      "ns": {
+        "incumbent": 4360625,
+        "synthesized": 508417
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 9869850817540493498,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000037ac00000000000000ff00000000000036ad00000000000000ff00000000000038a300000000000000ff",
+      "data": "3ca419e5610a360ce1e346285b47af6e7349d4389c42acdb4ce2be50e88d3615",
+      "ns": {
+        "incumbent": 2165583,
+        "synthesized": 241709
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 4734261067176873926,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000106c500000000000000f200000000000a1a9e00000000000000f0000000000009797100000000000000f2",
+      "data": "581314a5401fd1e58db8601d7623ca6cbb5aea61d4b43aa0c3fe1ca668aeac0b",
+      "ns": {
+        "incumbent": 4380583,
+        "synthesized": 542750
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 9641239663031320337,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000001e730a300000000000000a9000000000275b4dc00000000000000bc000000000211a90c00000000000000c6",
+      "data": "44078bd23bf1eeb85b0df3339826aa6eeea4113c909bdafd407e09eddaa8d429",
+      "ns": {
+        "incumbent": 4614083,
+        "synthesized": 534916
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 12971412151228371922,
+      "task": "trace"
+    },
+    {
+      "checksum": "000000000000418800000000000000ff0000000000003b9e00000000000000ff0000000000003d8c00000000000000ff",
+      "data": "a3e6a3fc4dcbe476cbb97e47459af952e652fbd780f4516ce564a44c24f11503",
+      "ns": {
+        "incumbent": 2280500,
+        "synthesized": 244459
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 12280023358542880769,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000e1c300000000000000f900000000000a0c3000000000000000e4000000000009564400000000000000e3",
+      "data": "27d2a44defee78a3931091a5ca9e8c7d5a928c187f0ee48b5936e09d0066b044",
+      "ns": {
+        "incumbent": 4327750,
+        "synthesized": 503917
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 12959225553994278153,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002d4ee4a00000000000000db0000000002f1fab300000000000000e90000000002dd8e7800000000000000eb",
+      "data": "6bd73764685346d16ee17bdf3dca2a65473f8ff54166ce3e86f80a87be414907",
+      "ns": {
+        "incumbent": 4393333,
+        "synthesized": 504250
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 12111147944197476466,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000036a400000000000000ff00000000000030ba00000000000000ff0000000000002ac900000000000000ff",
+      "data": "462f24e41a55e6c27bc6d2889e5ababd1f441d2051cb8962337cb3a335bed6ac",
+      "ns": {
+        "incumbent": 2221459,
+        "synthesized": 240166
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 16037572082801670389,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000001024b00000000000000f800000000000a9a9900000000000000f4000000000009f28000000000000000f4",
+      "data": "10ec6ee9797162d2022bbf1beaeb9ce5881e72fa53571c8d507a56956f32030c",
+      "ns": {
+        "incumbent": 4222167,
+        "synthesized": 486000
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 7961945722646004463,
+      "task": "chunk"
+    },
+    {
+      "checksum": "000000000249887300000000000000da00000000024985a000000000000000da00000000021d866200000000000000b4",
+      "data": "8617478a90b3e0b3b5441583302afa599578b11db892529bda93b99566a5eafc",
+      "ns": {
+        "incumbent": 4344166,
+        "synthesized": 491250
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 4727017335419858526,
+      "task": "trace"
+    },
+    {
+      "checksum": "0000000000003d9300000000000000ff00000000000031c100000000000000ff00000000000036b200000000000000ff",
+      "data": "3dfdf036b5829748acd2f345f9028367a49dea2daabba5acb8e7434494875ae0",
+      "ns": {
+        "incumbent": 2185042,
+        "synthesized": 240625
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 13177540838315307723,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000de7500000000000000f400000000000a2d9d00000000000000f4000000000009748400000000000000f4",
+      "data": "7ae2dd3570a603ae0f2196b513b49d29530a1a231f47553ae6ccfc732a0d4881",
+      "ns": {
+        "incumbent": 4293958,
+        "synthesized": 496583
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 16100080318189104677,
+      "task": "chunk"
+    },
+    {
+      "checksum": "00000000030f6b7100000000000000fe0000000003141d2b00000000000000f000000000031b3dfe00000000000000f6",
+      "data": "65d9b8a791976bea322e7b94c23001da65efeee5f859c27e176e9717cec67e0a",
+      "ns": {
+        "incumbent": 4447792,
+        "synthesized": 499417
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 1966028290149240644,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000033ac00000000000000ff0000000000003ba000000000000000ff00000000000038a700000000000000ff",
+      "data": "4e8d46cb10f0fce532579918e6aec1b16eccdf4e567e8397c7c3f38ccf24698a",
+      "ns": {
+        "incumbent": 2291333,
+        "synthesized": 239291
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 12020802775385650361,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000ebad00000000000000f700000000000a4aed00000000000000f7000000000009b09800000000000000f7",
+      "data": "621c5c90d0a3c514b8f2bfd1e8a1dc9b84f59ff626e5956646f4606f9cb09483",
+      "ns": {
+        "incumbent": 4304916,
+        "synthesized": 486000
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 16501620920139092956,
+      "task": "chunk"
+    },
+    {
+      "checksum": "000000000259c98a00000000000000ff0000000002b192eb00000000000000ef000000000247f91900000000000000b5",
+      "data": "23b656203f29b6c043fffa0a74705d48a91eb9bbe82373bd0b91df0ae8cf5c74",
+      "ns": {
+        "incumbent": 4450083,
+        "synthesized": 551125
+      },
+      "order": [
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 16386048006951495780,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000031bf00000000000000ff000000000000419400000000000000ff0000000000003bab00000000000000ff",
+      "data": "aea48aebd1355f4fb2434c9d0257ecb4ba15fef07e984a5a202279f1bbd09d69",
+      "ns": {
+        "incumbent": 2250542,
+        "synthesized": 235792
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 6543951117104603284,
+      "task": "packet"
+    },
+    {
+      "checksum": "000000000000e75100000000000000ef00000000000a41e100000000000000ef000000000009995500000000000000ef",
+      "data": "7fdcd0b2c08d27db89c4fb511ddb78db31d04f0e2b153b00bea13616a10be80f",
+      "ns": {
+        "incumbent": 4287708,
+        "synthesized": 498291
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 1896724206118302369,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002d3b70e00000000000000ee000000000307aace00000000000000ee0000000002d3b73900000000000000ee",
+      "data": "05aa258326b0680a32e0a12f9f96035c13637dbbcba7a4a39e23779bbf0ddf2f",
+      "ns": {
+        "incumbent": 4528583,
+        "synthesized": 507291
+      },
+      "order": [
+        "incumbent",
+        "synthesized"
+      ],
+      "seed": 11917803586793666903,
+      "task": "trace"
+    }
+  ],
+  "cpu": "apple-m4",
+  "elapsed_s": 20.9364,
+  "feedback": [],
+  "flags": [
+    "-std=c17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-fno-lto",
+    "-Wno-unused-parameter",
+    "-mcpu=native",
+    "-DOUTPUTS=6"
+  ],
+  "frozen": {
+    "incumbent": "5cf1708c485827f6006e3fb8325281e41357f951de8ac0b36a131ae13fc62842",
+    "synthesized": "4516f537d2fc6492a90ffc31a17d21af8fa53d33cda706ba57e41d52439f1012"
+  },
+  "host": "macOS-26.5.2-arm64-arm-64bit",
+  "lean": "Lean (version 4.24.0, arm64-apple-darwin23.6.0, commit 797c613eb9b6d4ec95db23e3e00af9ac6657f24b, Release)",
+  "machine": {
+    "../optimize.py": "5513c6427a01e2f1c934b3aeb4f80f9fe7d816a1735cc2c029c794ecb9750b54",
+    "Rewrite.lean": "1d8ff211dfe362c27b25c191ca11cfcc1b07746f15ba7b80b89c528f25f38672",
+    "ScanC.lean": "5ff2ab43aec2be41f33ae66e173fefd2e5b485f0311eefbbcd44485bbe0650d6",
+    "ScanIR.lean": "18120b32d049a30d67361964ad607e4fcf415c869e8e61f5e4fdd996505e2bee",
+    "Schedule.lean": "d38da176da908e75a9e46d38303dd633a56d8216857a172d92d784b9686c31ad",
+    "agent.py": "7758ce04135783dd02fdf10aa9a6e09db7f1536931c3b8413037a19656d66e7a",
+    "ir.py": "cbc64bf4a572de4ea954e06ea67fe589a5692b871e771c7c4750ad33bdb920b1",
+    "prove.py": "f3b6ef827c4c30e4dc005eaa88b2a327ec2333ee10263a6a0c84022ea8310806",
+    "synth.py": "61473bc7780ad07e185a3def39ea6158099ba2d87dfb9bef23cb4e47632c34ef",
+    "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044",
+    "test_scan.py": "47a4fd21a77adf39d71fb853972d8a68d5cdb55d552a26e6868802121599dba7"
+  },
+  "order": [
+    "incumbent",
+    "synthesized",
+    "independent",
+    "control0"
+  ],
+  "owner": {
+    "Goal.lean": "d54f419f1a9fccd3302b21648534ead8e1d3eca206cf3e9a53ffb10e3c7439f3",
+    "Library.lean": "c3399fedb997bcd486a7de6754019746e061387e02b296a36e4d27a944679621",
+    "data.py": "8a76d418fe8d590757f12275d834ce1b76ced4731a92da5aff60c965ba39ce81",
+    "oracle.h": "f8b53c15944450cd0e31a2481cd216053ea4efa6c9d071cf16976e1a7a509d20",
+    "scalar.h": "4a1ba25d9ea4c15febd08e1c851823289307e4dcdfa27f93fb3ecbabf55e6793",
+    "suite.json": "b00c905c0499fa1db6c25290443631ef9e4bc79bfa189e9475351ed5c44c7bab",
+    "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044"
+  },
+  "policy": {
+    "min_speedup": 1.02,
+    "min_wins": 0.7,
+    "pairs": 12,
+    "screen": 6,
+    "sizes": {
+      "chunk": 8192,
+      "packet": 173,
+      "trace": 524311
+    },
+    "tasks": [
+      "packet",
+      "chunk",
+      "trace"
+    ]
+  },
+  "python": "3.12.9",
+  "result": {
+    "challenger": "synthesized",
+    "confirmation_ns": {
+      "incumbent": {
+        "chunk": 4286750.0,
+        "packet": 2225875.0,
+        "trace": 4376979.0
+      },
+      "synthesized": {
+        "chunk": 494834.0,
+        "packet": 239916.5,
+        "trace": 501833.5
+      }
+    },
+    "decision": "PROMOTE",
+    "gap": 0.0,
+    "paired_wins": 36,
+    "ratios": {
+      "chunk": 8.663006179850212,
+      "packet": 9.277707035572792,
+      "trace": 8.721974519437223
+    },
+    "reason": "all thresholds passed",
+    "screen_ns": {
+      "control0": {
+        "chunk": 4044333.5,
+        "packet": 2013145.5,
+        "trace": 4134708.0
+      },
+      "incumbent": {
+        "chunk": 4125166.5,
+        "packet": 2089125.5,
+        "trace": 4165562.0
+      },
+      "independent": {
+        "chunk": 1222125.5,
+        "packet": 470229.5,
+        "trace": 1300708.5
+      },
+      "synthesized": {
+        "chunk": 471874.5,
+        "packet": 232250.0,
+        "trace": 496687.5
+      }
+    },
+    "speedup": 8.80619836582068
+  },
+  "sanitizer": [
+    "-fsanitize=address,undefined",
+    "-fno-sanitize-recover=all"
+  ],
+  "screen": [
+    {
+      "checksum": "000000000000270800000000000000eb000000000000263500000000000000f100000000000025ee00000000000000e7",
+      "data": "3cd0b324c383d8923205996741ca4ebacc55416283ac6f08b2acd8405e64eb63",
+      "ns": {
+        "control0": 1959583,
+        "incumbent": 2034375,
+        "independent": 473042,
+        "synthesized": 216666
+      },
+      "order": [
+        "synthesized",
+        "control0",
+        "incumbent",
+        "independent"
+      ],
+      "seed": 9322699983115877035,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000aa0ee00000000000000fe00000000000a84ce00000000000000fe00000000000a97e000000000000000fb",
+      "data": "87509ea048765380787b7f0aa75a0c9dc7862e12038cf9490e48f0bdd947a1f6",
+      "ns": {
+        "control0": 3898875,
+        "incumbent": 4036625,
+        "independent": 1246666,
+        "synthesized": 448084
+      },
+      "order": [
+        "synthesized",
+        "control0",
+        "incumbent",
+        "independent"
+      ],
+      "seed": 7987471975854957814,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002aab15c00000000000000ff0000000002aa9d0700000000000000ff0000000002aa782f00000000000000ff",
+      "data": "b96cca47c1c41608d4248560f99c59711056b4fc0a0bff10ce050b2a941af00f",
+      "ns": {
+        "control0": 3931333,
+        "incumbent": 4148709,
+        "independent": 1243750,
+        "synthesized": 468917
+      },
+      "order": [
+        "synthesized",
+        "control0",
+        "incumbent",
+        "independent"
+      ],
+      "seed": 3105151922892537388,
+      "task": "trace"
+    },
+    {
+      "checksum": "000000000000243800000000000000e200000000000025c100000000000000e6000000000000270200000000000000e3",
+      "data": "a0275cddc3b7de814c17a5513e3300ac86d7dc8ef940fb491522bad5fb78e2ae",
+      "ns": {
+        "control0": 2028083,
+        "incumbent": 2186709,
+        "independent": 457875,
+        "synthesized": 216459
+      },
+      "order": [
+        "control0",
+        "incumbent",
+        "independent",
+        "synthesized"
+      ],
+      "seed": 17160392035519532998,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000aab7d00000000000000fe00000000000a9c9000000000000000fd00000000000ab97e00000000000000fe",
+      "data": "e428a4b81e87906959cd1c4bd5dc2aa4ea29c30368907712b1c6d1746cbb56b0",
+      "ns": {
+        "control0": 4035917,
+        "incumbent": 4122041,
+        "independent": 1223917,
+        "synthesized": 476083
+      },
+      "order": [
+        "control0",
+        "incumbent",
+        "independent",
+        "synthesized"
+      ],
+      "seed": 4509951664361161414,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002aaed9c00000000000000ff0000000002aa953400000000000000ff0000000002ab21fe00000000000000ff",
+      "data": "dbb8b99d6cd804e65a74f382fb1f907b1a53f00f4e946b7ebc76944d959e4888",
+      "ns": {
+        "control0": 4082166,
+        "incumbent": 4064458,
+        "independent": 1317083,
+        "synthesized": 496334
+      },
+      "order": [
+        "control0",
+        "incumbent",
+        "independent",
+        "synthesized"
+      ],
+      "seed": 16507287738776629084,
+      "task": "trace"
+    },
+    {
+      "checksum": "000000000000248900000000000000f600000000000024ba00000000000000f100000000000022fe00000000000000f4",
+      "data": "02d732e514a87bf363469c2104f20e6b312750da8a0a52d88db037f743dbfadd",
+      "ns": {
+        "control0": 1973958,
+        "incumbent": 2058625,
+        "independent": 524875,
+        "synthesized": 232666
+      },
+      "order": [
+        "incumbent",
+        "independent",
+        "synthesized",
+        "control0"
+      ],
+      "seed": 17081579416936580353,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000a979400000000000000fe00000000000ab49500000000000000ff00000000000aa12f00000000000000fe",
+      "data": "5fb0733a161eb181fc33b05a80eed1db15217e79d151628138460407c082657a",
+      "ns": {
+        "control0": 4167792,
+        "incumbent": 4128292,
+        "independent": 1221917,
+        "synthesized": 467666
+      },
+      "order": [
+        "incumbent",
+        "independent",
+        "synthesized",
+        "control0"
+      ],
+      "seed": 562400033820771799,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002ab0cae00000000000000ff0000000002aab6f100000000000000ff0000000002ab55b800000000000000ff",
+      "data": "8c208fef2d1d1d5c2ec0f39859d6e5e699cab6b785e12382913fab81b892ab0d",
+      "ns": {
+        "control0": 4088583,
+        "incumbent": 4162416,
+        "independent": 1388542,
+        "synthesized": 497041
+      },
+      "order": [
+        "incumbent",
+        "independent",
+        "synthesized",
+        "control0"
+      ],
+      "seed": 1376169682558599004,
+      "task": "trace"
+    },
+    {
+      "checksum": "000000000000255400000000000000f40000000000001e6700000000000000d3000000000000206b00000000000000f4",
+      "data": "8a2883caa60622692c4001eff7fbc91343907300e0897c973603eb26efe60f12",
+      "ns": {
+        "control0": 2011708,
+        "incumbent": 2127292,
+        "independent": 479542,
+        "synthesized": 231834
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "control0",
+        "incumbent"
+      ],
+      "seed": 14340978377373647872,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000a82ee00000000000000fe00000000000a86ac00000000000000fd00000000000a772900000000000000fe",
+      "data": "b2aff538786c36898648c939e201f4360344cf1d0f067bc4a007af5d29d2b2c0",
+      "ns": {
+        "control0": 4052750,
+        "incumbent": 4128916,
+        "independent": 1180834,
+        "synthesized": 458459
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "control0",
+        "incumbent"
+      ],
+      "seed": 687469116641783950,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002aa784d00000000000000ff0000000002ab303c00000000000000ff0000000002aaa07000000000000000ff",
+      "data": "287b52014edb7a8908f7c839577d209f9a40db93e95a236fea2628a4b6f26d1d",
+      "ns": {
+        "control0": 4180833,
+        "incumbent": 4168708,
+        "independent": 1240583,
+        "synthesized": 490042
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "control0",
+        "incumbent"
+      ],
+      "seed": 11705050360210921182,
+      "task": "trace"
+    },
+    {
+      "checksum": "000000000000274200000000000000e8000000000000264e00000000000000e8000000000000219700000000000000e3",
+      "data": "40c7ef1e9a5330f183ff5a169205dd52ade33e5690c319bba5158d7d931122aa",
+      "ns": {
+        "control0": 2057916,
+        "incumbent": 2075709,
+        "independent": 430333,
+        "synthesized": 249917
+      },
+      "order": [
+        "control0",
+        "independent",
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 7682817525780666191,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000ac6c600000000000000ff00000000000ad5e600000000000000ff00000000000aa6d500000000000000fd",
+      "data": "424549040386b53897f73a329182f129c925ee8abe14f45dfd98f2e8bd67c6c2",
+      "ns": {
+        "control0": 4003250,
+        "incumbent": 4054958,
+        "independent": 1182708,
+        "synthesized": 495125
+      },
+      "order": [
+        "control0",
+        "independent",
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 18095972244645464813,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002aa008b00000000000000ff0000000002aa9e6d00000000000000ff0000000002ab0e7400000000000000ff",
+      "data": "55ffa149f31f6ad03f9d41ab42cfb89fd5d164d5c827031da9492a1d8a2255a0",
+      "ns": {
+        "control0": 4183333,
+        "incumbent": 4330334,
+        "independent": 1305917,
+        "synthesized": 500333
+      },
+      "order": [
+        "control0",
+        "independent",
+        "synthesized",
+        "incumbent"
+      ],
+      "seed": 9854218125500837885,
+      "task": "trace"
+    },
+    {
+      "checksum": "00000000000029a100000000000000e6000000000000230e00000000000000fa000000000000259600000000000000ec",
+      "data": "664161783816fdee3a7d2f91c780617ac80e04f279df8c6f5a0a6326800d1f84",
+      "ns": {
+        "control0": 2014583,
+        "incumbent": 2102542,
+        "independent": 467417,
+        "synthesized": 236291
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "incumbent",
+        "control0"
+      ],
+      "seed": 10551388327188322392,
+      "task": "packet"
+    },
+    {
+      "checksum": "00000000000a6f2900000000000000ff00000000000a7b2600000000000000fc00000000000a7ef300000000000000fe",
+      "data": "20ddcef765e481d8e47ba152ad632c79781134da5cae115fbb6b4c67bfabbc7d",
+      "ns": {
+        "control0": 4126166,
+        "incumbent": 4168458,
+        "independent": 1222334,
+        "synthesized": 478708
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "incumbent",
+        "control0"
+      ],
+      "seed": 7844363605646911571,
+      "task": "chunk"
+    },
+    {
+      "checksum": "0000000002aad2ee00000000000000ff0000000002aae93000000000000000ff0000000002aab66800000000000000ff",
+      "data": "362f09b3904821511a6bc93f4db5d9f58a46a40971f6c2559377cd5e324db561",
+      "ns": {
+        "control0": 4291375,
+        "incumbent": 4242041,
+        "independent": 1295500,
+        "synthesized": 502959
+      },
+      "order": [
+        "independent",
+        "synthesized",
+        "incumbent",
+        "control0"
+      ],
+      "seed": 5829970667928750678,
+      "task": "trace"
+    }
+  ],
+  "started_utc": "2026-12-30T14:04:18Z",
+  "target": "apple-silicon",
+  "verifier": "cb249d60fefe20d22cf6195d88ecd821b3ea5dd5fc29977d3f622c4da247b910"
+}

@@ -1,0 +1,12 @@
+transfer words preflight 1
+CPU usage: 3.48% user, 9.65% sys, 86.86% idle
+CPU usage: 3.87% user, 3.15% sys, 92.97% idle
+CPU usage: 6.27% user, 3.27% sys, 90.44% idle
+transfer luma preflight 1
+CPU usage: 4.32% user, 10.17% sys, 85.49% idle
+CPU usage: 3.40% user, 2.68% sys, 93.91% idle
+CPU usage: 3.98% user, 2.81% sys, 93.20% idle
+transfer lags preflight 1
+CPU usage: 4.59% user, 9.94% sys, 85.45% idle
+CPU usage: 3.7% user, 2.53% sys, 94.38% idle
+CPU usage: 4.39% user, 3.1% sys, 92.58% idle

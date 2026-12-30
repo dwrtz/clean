@@ -1,0 +1,6 @@
+Checked 20 declarations in proof/ScanLibrary.lean
+refuted edit 0 at byte 9
+proof/Proposal.lean:18:29: error: unjustified expression rewrite
+case laws
+⊢ steps.all Edit.valid = true
+clean: lean failed

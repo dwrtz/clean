@@ -138,10 +138,17 @@ check-isolated:
 	+sh toolchain/tests/isolated.sh
 
 # Optional Apple Silicon synthesis suite. The isolated build excludes Python.
-.PHONY: scan-check
+.PHONY: scan-check scan-replay scan-external
 scan-check: build/clean
 	python3 -B toolchain/tests/test_optimize.py
 	python3 -B toolchain/scan/test_scan.py
+
+scan-replay: build/clean
+	python3 -B examples/transfer/draw.py --check
+	python3 -B examples/transfer/report.py --check --reprove
+
+scan-external:
+	python3 -B examples/transfer/check_external.py --words examples/transfer/evidence/words/shared/kernel.h --luma examples/transfer/evidence/luma/shared/kernel.h
 
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
