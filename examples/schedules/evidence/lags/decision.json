@@ -1,0 +1,8 @@
+{
+  "decision": "KEEP",
+  "preflight": "0810007596af7fe426a10777c99984f84687718e8d4a4d585a3b2f26884b77cf",
+  "quiet": false,
+  "reason": "busy host, diagnostic only",
+  "run": "dfdd8123059dceef8a899a9c3760f2efb041b058374cf2a756978a3fbed46956",
+  "timing_rule": "PROMOTE"
+}

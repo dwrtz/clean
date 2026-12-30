@@ -1,0 +1,8 @@
+{
+  "decision": "KEEP",
+  "preflight": "399e7ef0e05497c6d6200aa09168b7f885e5d4b727bd79c1095aafe8d9dcce92",
+  "quiet": true,
+  "reason": "workload regression",
+  "run": "1ac9f06f8513ba68a90cfa7492f35d7a04dc2d9754708cf658a6b3e35b912eaa",
+  "timing_rule": "KEEP"
+}
