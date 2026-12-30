@@ -19,7 +19,9 @@ make schedule-replay
 ```
 
 The first target exercises valid schedules and regenerates every manifest
-for 20 rejected proposals. The second reconstructs the archived proposals,
+for 20 rejected proposals. It also checks the load threshold and rejects
+seven edits to archived evidence after refreshing the record digest.
+The second target reconstructs the archived proposals,
 rechecks proofs, rebuilds and tests native code, regenerates timed data,
 checks output checksums and rescores the recorded timings. It never uses
 replay timings to change the vote. To check archives without compilation,
