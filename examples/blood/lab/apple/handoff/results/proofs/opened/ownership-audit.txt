@@ -1,0 +1,5 @@
+'CLean.Ownership.conserved' depends on axioms: [propext, Quot.sound]
+'CLean.Ownership.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.Ownership.decreases' depends on axioms: [propext, Quot.sound]
+'CLean.Ownership.progress' depends on axioms: [propext]
+'CLean.Ownership.once' depends on axioms: [propext, Quot.sound]

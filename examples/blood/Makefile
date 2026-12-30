@@ -180,7 +180,21 @@ check-m4: build/cgrep build/tune-replay
 	python3 lab/apple/overlap/release.py --check
 	python3 lab/apple/overlap/test_install.py
 
-replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap
+.PHONY: replay-handoff reproduce-handoff
+replay-handoff: build/measure build/tune-replay
+	cd lab/apple/handoff/results && sha256sum --quiet --strict -c manifest.sha256
+	python3 lab/apple/handoff/test_record.py
+	python3 lab/apple/handoff/record.py
+	python3 lab/apple/handoff/profile.py
+	sh lab/threshold.sh lab/apple/handoff/results/plain
+	python3 lab/apple/report.py --handoff
+	sh lab/threshold.sh lab/apple/handoff/results/main-port/plain
+	python3 lab/apple/report.py --handoff-main
+
+reproduce-handoff: build/cgrep replay-handoff
+	python3 lab/apple/handoff/contest.py reproduce
+
+replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap replay-handoff
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

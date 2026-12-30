@@ -1,0 +1,11 @@
+Recorded 2026-12-30 UTC on an Apple M4, 10 logical CPUs, arm64 NEON
+macOS 26.5.2, Darwin 25.5.0, no CPU affinity
+Apple Clang 21.0.0 (clang-2100.1.1.101), Lean 4.24.0, Python 3.12.9
+Starting point 6a5b9ad3a7678af1d810db7b2237b0b986a19041
+Frozen experiment 0cf669d985005a58e63b0e57621a3b84731e360c
+origin/main ce0be1b93f925031e1a4e17fc283bbe8adc998f5
+Reviewed main port c024b2c1791406b258f1dffff4f79542be2b871e
+Blood be7b171416f1bac87becd98a04b8500d7f0d89c7, bgrep 0.1.9, bjq 0.1.2, bbench 0.1.0
+Load samples in load.txt are from top -l 3 -s 1 -n 0 before each run.
+M4 and Port identify the consecutive process, bbench and four-way control suites.
+The workstation was unpinned. No Lean builds ran during the measurements.

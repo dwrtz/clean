@@ -1,0 +1,2 @@
+'Slots.cl_room_spec' depends on axioms: [propext, Quot.sound]
+'Slots.cl_slot_spec' depends on axioms: [propext, Quot.sound]

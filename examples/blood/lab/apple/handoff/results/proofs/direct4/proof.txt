@@ -1,0 +1,33 @@
+Checked 6 declarations in build/verified/Count.lean
+Checked 7 declarations in build/verified/Simd.lean
+Checked 3 declarations in build/verified/Neon.lean
+Checked 1 declarations in build/verified/ShortSpec.lean
+Checked 2 declarations in build/verified/ShortSource.lean
+Checked 3 declarations in build/verified/Probes.lean
+Checked 1 declarations in build/verified/FiveSpec.lean
+Checked 1 declarations in build/verified/FiveSource.lean
+Checked 2 declarations in build/verified/AdaptiveSource.lean
+Checked 6 declarations in build/verified/AdaptiveProof.lean
+Checked 2 declarations in build/verified/CompactSource.lean
+Checked 22 declarations in build/verified/ShortProof.lean
+Checked 18 declarations in build/verified/Search/Translation.lean
+Checked 2 declarations in build/verified/Search/Search.lean
+Matched original and generated C objects for search.c
+Checked 18 declarations in build/verified/Query/Translation.lean
+Checked 2 declarations in build/verified/Query/Query.lean
+Matched original and generated C objects for query.c
+Checked 17 declarations in build/verified/Policy/Translation.lean
+Checked 1 declarations in build/verified/Policy/Policy.lean
+Matched original and generated C objects for policy.c
+Checked 9 declarations in build/verified/Prefilter.lean
+Checked 11 declarations in build/verified/Projection.lean
+Checked 6 declarations in build/verified/Tree.lean
+Checked 9 declarations in build/verified/Index.lean
+Checked 3 declarations in build/verified/Tuning.lean
+Checked 9 declarations in build/verified/WorkQueue.lean
+Checked 18 declarations in build/verified/Slots/Translation.lean
+Checked 2 declarations in build/verified/Slots/Slots.lean
+Matched original and generated C objects for slots.c
+Checked 17 declarations in build/verified/Legacy/Translation.lean
+Checked 1 declarations in build/verified/Legacy/Legacy.lean
+Matched original and generated C objects for legacy.c

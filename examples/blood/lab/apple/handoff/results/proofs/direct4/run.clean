@@ -1,0 +1,144 @@
+manifest a878eab889cf457e05b66abd8f204d0b5a052c37a815ad329cbb2a6b637625e9 inputs.sha256
+pin 25b74da908eabae5311b697768ed447229e7e26204f0c63a553f3e49820974fc Legacy.lean
+pin 48cb351829669f1b7ef9956ddd36156b5d5f68cb79b1476403be49c9a6ce1f5f Slots.lean
+pin e63bd05a55c4547ddd34c4b7d07ed87d5886b5b0b48771a00a1695d5a946d790 CompactSource.lean
+pin 64e9d2657bd8367271ae82404c9959f684bb854c43eed7ce12ea6ea4369049d2 AdaptiveSource.lean
+pin 743bfc72705b080f094137359407773c0fea22fe59bfa0a4ff8164d53514521f FiveSpec.lean
+pin 5b2d7ed3b2a6ae19715d335090ef9e2ff02cb0251d2a3bdef473958ddb2b40bb Probes.lean
+pin 35ddf490c4aa66fe6cb3eace8e3f0aef6376717d8dbb527ef338cfaf611ce6a2 FiveSource.lean
+pin 11771587c0d961afc9c1ca04b237739e9cda24ca297e8798833fdf91abdf762b ShortSpec.lean
+pin 6adac882e45cb8a755e8f0050296ec1cde04ea508253c9a0527b821a7961c0a1 ShortSource.lean
+pin 692715caaac1a5fae08dc5c34b8f1166f6724bc71a5471ee3af0c28cd17a5e88 Neon.lean
+pin 29ffca32bdff6cd556244e06b5eab45d2030bca5ca3fba46056a3cfe47f759b5 Simd.lean
+
+module Count.lean
+append Count.lean
+require CLean.Count block word append pair eligible aligned
+audit
+
+module Simd.lean
+append Simd.lean
+require CLean.Simd bit bound packAnd halves noSaturation neonExact armExact
+audit
+
+module Neon.lean
+append Neon.lean
+require CLean.Simd packedByteExact pairExact MaskExpr.allZero
+audit
+
+module ShortSpec.lean
+append ShortSpec.lean
+require CLean.Short inhabited
+audit
+
+module ShortSource.lean
+append ShortSource.lean
+source shortScalar short_scalar.h
+source shortVector short.h
+source shortNeon short_neon.h
+require CLean.Short tail_unique unique
+audit
+
+module Probes.lean
+append Probes.lean
+require CLean.Simd.Probe bounds evalExact prefixFalse
+audit
+
+module FiveSpec.lean
+append FiveSpec.lean
+require CLean.Five inhabited
+audit
+
+module FiveSource.lean
+append FiveSource.lean
+source fiveCode five_neon.h
+require CLean.Five unique
+audit
+
+module AdaptiveSource.lean
+append AdaptiveSource.lean
+source firstCode first.h
+source pairCode pair.h
+source endsCode endpoints.h
+source routerCode router.h
+require CLean.Adaptive sampleUnique unique
+audit
+
+module AdaptiveProof.lean
+append AdaptiveProof.lean
+require CLean.Adaptive gainBound constants sampleExact selectTotal anyChoice certify
+audit
+
+module CompactSource.lean
+append CompactSource.lean
+source compactCode adaptive.h
+require CLean.Compact tailUnique unique
+audit
+
+module ShortProof.lean
+append CompactImports.lean
+append AdaptiveImports.lean
+append FiveImports.lean
+append ShortProof.lean
+append ShortAgent.lean
+append FiveProof.lean
+append FiveAgent.lean
+append CompactProof.lean
+append CompactAgent.lean
+require CLean.Short pop skipExact blockExact tailExact scanExact certify
+oblige CLean.Short.neon CLean.Short.Contract shortScalar shortNeon
+oblige CLean.Short.verified CLean.Short.Contract shortScalar shortVector
+require CLean.Five matchesAll skip stepExact suffix scanExact certify
+oblige CLean.Five.verified CLean.Five.Contract shortScalar shortNeon fiveCode
+require CLean.Compact maskExact stepExact finish suffix scanExact certify
+oblige CLean.Compact.verified CLean.Compact.Contract shortScalar shortNeon fiveCode firstCode pairCode endsCode routerCode compactCode
+audit
+
+unit Search search.c Search.lean
+unit Query query.c Query.lean
+unit Policy policy.c Policy.lean
+
+module Prefilter.lean
+append Prefilter.lean
+require CLean.Prefilter folded service suffix equivalent ordered loads tail earliest sample
+audit
+
+module Projection.lean
+append Projection.lean
+require CLean.Projection decimal_exact threshold ordered put digitLane stringLane probes batch hint recover shortCopy
+audit
+
+module Tree.lean
+append Tree.lean
+require CLean.Tree zeroLane zeroBlock block lines refill resume
+audit
+
+module Index.lean
+append Index.lean
+require CLean.Index cover bounds keyRange unique literal retain cursor advance pair
+audit
+
+module Tuning.lean
+source g0 g0.c
+source g1 g1.c
+source g2 g2.c
+source g3 g3.c
+source j0 j0.c
+source j1 j1.c
+source j2 j2.c
+source j3 j3.c
+source j4 j4.c
+source j5 j5.c
+source j6 j6.c
+source j7 j7.c
+append Tuning.lean
+require CLean.Tuning family allowed refined
+audit
+
+module WorkQueue.lean
+append WorkQueue.lean
+require CLean.WorkQueue distinct shift bounded account decreases canPublish quiescent progress complete
+audit
+
+unit Slots slots.c Slots.lean
+unit Legacy legacy.c Legacy.lean

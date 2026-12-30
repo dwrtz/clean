@@ -1,0 +1,9 @@
+'CLean.WorkQueue.distinct' depends on axioms: [propext, Quot.sound]
+'CLean.WorkQueue.shift' depends on axioms: [propext, Quot.sound]
+'CLean.WorkQueue.bounded' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.WorkQueue.account' depends on axioms: [propext, Quot.sound]
+'CLean.WorkQueue.decreases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.WorkQueue.canPublish' does not depend on any axioms
+'CLean.WorkQueue.quiescent' depends on axioms: [propext]
+'CLean.WorkQueue.progress' depends on axioms: [propext]
+'CLean.WorkQueue.complete' depends on axioms: [propext, Quot.sound]

@@ -1,0 +1,34 @@
+{
+  "binary": "3df57ae50f962725c4713cb2d6f89743df6646d0346067162ccef2362f03c69e",
+  "name": "batch4",
+  "regular": 24,
+  "remainder": 9,
+  "results": {
+    "retire": {
+      "claimed": 6,
+      "early": 3,
+      "full": 0,
+      "late": 2,
+      "observed": 3
+    },
+    "saturated": {
+      "claimed": 65,
+      "early": 0,
+      "full": 60,
+      "late": 0,
+      "observed": 0
+    },
+    "wait": {
+      "claimed": 6,
+      "early": 0,
+      "full": 0,
+      "late": 0,
+      "observed": 6
+    }
+  },
+  "sanitize": "61ba7911b4bab860816693d4909e0ef83484dc40fc6959b57bcb69ad7a948a27",
+  "script": "344c66e663a0c9a346cf745eb40570c3efbab65737141240d37aa06043a6dac7",
+  "source": "45082d5c44585b29d17a9609004eabacc025ee885a0608452db2bd829109d8cf",
+  "thread_sanitize": "7d94085671f37fe8a3f54dda6ad872303db6e95748302c75485848a649c2fd4a",
+  "tsan": 5
+}

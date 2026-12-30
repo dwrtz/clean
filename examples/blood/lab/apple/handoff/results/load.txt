@@ -1,0 +1,20 @@
+Matched preflight 1
+CPU usage: 9.34% user, 11.81% sys, 78.84% idle
+CPU usage: 9.24% user, 4.35% sys, 86.40% idle
+CPU usage: 9.96% user, 4.42% sys, 85.60% idle
+Confirmation preflight 1
+CPU usage: 5.57% user, 10.61% sys, 83.81% idle
+CPU usage: 3.48% user, 2.47% sys, 94.3% idle
+CPU usage: 4.46% user, 4.73% sys, 90.79% idle
+M4 preflight 1
+CPU usage: 7.8% user, 11.28% sys, 81.62% idle
+CPU usage: 3.73% user, 2.54% sys, 93.72% idle
+CPU usage: 4.73% user, 2.78% sys, 92.47% idle
+Profile preflight 1
+CPU usage: 4.35% user, 10.8% sys, 85.55% idle
+CPU usage: 4.94% user, 3.2% sys, 92.3% idle
+CPU usage: 6.38% user, 3.51% sys, 90.9% idle
+Port preflight 1
+CPU usage: 2.78% user, 10.30% sys, 86.90% idle
+CPU usage: 4.41% user, 2.97% sys, 92.61% idle
+CPU usage: 5.2% user, 2.79% sys, 92.17% idle

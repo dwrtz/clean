@@ -1,0 +1,45 @@
+{
+  "decision": "KEEP",
+  "policy": {
+    "cpu": 1.008261824,
+    "decision": "KEEP",
+    "wall": 1.005886444,
+    "wins": 49,
+    "worst": 0.991747051
+  },
+  "reasons": [
+    "checked policy veto",
+    "regression on flat",
+    "regression on skew"
+  ],
+  "tasks": {
+    "flat": {
+      "after": 10882728.5,
+      "before": 10839604.5,
+      "cpu": 0.9858548999289065,
+      "wall": 0.9966783707649594,
+      "wins": 11
+    },
+    "nested": {
+      "after": 14678666.5,
+      "before": 14955875.0,
+      "cpu": 1.0256384999802535,
+      "wall": 1.0092694751049116,
+      "wins": 14
+    },
+    "skew": {
+      "after": 11133542.0,
+      "before": 11083479.5,
+      "cpu": 1.0131147242173455,
+      "wall": 0.9917470508775641,
+      "wins": 11
+    },
+    "wide": {
+      "after": 11391104.0,
+      "before": 11536104.0,
+      "cpu": 1.008851754708688,
+      "wall": 1.0262017033092636,
+      "wins": 13
+    }
+  }
+}

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 from statistics import median
 
-walkers = ("workers", "stream", "overlap")
+walkers = ("workers", "stream", "overlap", "handoff")
 choices = ["fused", "five", "adaptive", "compact", "compact-initial", "layout",
            *walkers, *(w + "-main" for w in walkers)]
 if sys.argv[1:] and sys.argv[1:] not in [["--" + option] for option in choices]:
@@ -25,6 +25,9 @@ if project in walkers:
 adaptive = project in ("adaptive", "layout", "compact", *walkers)
 prior = "Previous" if compact else "Production" if adaptive and not main_control else "Main port"
 label = "Winner" if compact else "Trial" if adaptive or name == "five" else "Verified"
+if project == "handoff":
+    prior = "Main port" if main_control else "M4"
+    label = "Challenger"
 
 
 def read(name):

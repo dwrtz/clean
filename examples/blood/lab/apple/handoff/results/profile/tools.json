@@ -1,0 +1,82 @@
+{
+  "batch4": {
+    "calls": {
+      "binary": "68c8aa4e41cca755f448fd7b0f4bbfc12d631b72196e6fd054c2520c6460c510",
+      "instrumented": "a64c14f614bf85cf226c298d8114dfe040bf9558da8f820f9a947ad988f51147",
+      "source": "45082d5c44585b29d17a9609004eabacc025ee885a0608452db2bd829109d8cf"
+    },
+    "phases": {
+      "binary": "c60ed7af2989d4961b0e648ea45527147c81d89067166e022eff754db84bddc5",
+      "instrumented": "4f0e23dc2f013fc6c68111649c82c133c1e68fe9e2b46a0664eb9c940ca9d1fb",
+      "source": "45082d5c44585b29d17a9609004eabacc025ee885a0608452db2bd829109d8cf"
+    }
+  },
+  "burst": {
+    "calls": {
+      "binary": "d53851cd4675c69d8c9b5f8b094570e39e2031a3158306262405c63c1bb4efd7",
+      "instrumented": "ac75e27165091e5527c2f482e3ff84767f78ac1bba8c6721aa4372d21dde9216",
+      "source": "d884fcf1d488e5825fea4b84f6c579bb40e958e77747589da2e37fe2a416db5d"
+    },
+    "phases": {
+      "binary": "e87835e181b8378921da6ea5588a251230e8a8662ac0bc4731ce9cbeb5f1498e",
+      "instrumented": "67456a5462e323e50e9263d9cdaeee143073d86439b43bcfb1d4663fc9be6d45",
+      "source": "d884fcf1d488e5825fea4b84f6c579bb40e958e77747589da2e37fe2a416db5d"
+    }
+  },
+  "direct4": {
+    "calls": {
+      "binary": "9a6d9e399106c1d7a81e8428b0a5cd4e5992e5f4665a6f4db5267d43adeb361f",
+      "instrumented": "3f1711c4faf777e87a81ca67c2ab07f31db56cb13c8472b3e2ac71314a711f01",
+      "source": "a88d4c8d0213357ce1bae366a291709665f5046929e3de4f9a8a3f95cd16a103"
+    },
+    "phases": {
+      "binary": "ccc164b5f7011453b3ab84d38bbc3cb16f7b414a945e34a341e20715927d6c62",
+      "instrumented": "56610d2b9e45558b971e6d7edc2d1e8eda7b1fb1f386bb923e820f906f3a73c6",
+      "source": "a88d4c8d0213357ce1bae366a291709665f5046929e3de4f9a8a3f95cd16a103"
+    }
+  },
+  "hooks": {
+    "calls.h": "dd304ecbc68488d5fb0bc4e6526f47f34afe446eaffa04df7e3f2b1d156cb70d",
+    "calls.py": "f0f3a06cbf1d468b97e28a01516267a66487c79bf6bf85b5f7aeb0c247f381f3",
+    "phases.py": "c30f34a528bd67231b554bc574624a20c5387b4f67bdccd48db5b134ab349892",
+    "profile.py": "379b4048f8848b20d621932a56e3a9389aa719d73fbf1b7eb305f5c0579f829c",
+    "scheduler.h": "9679271fe88ce877d592caea2be25841dadb1adc0c4b5681aabd6e8ac922029b"
+  },
+  "m4": {
+    "calls": {
+      "binary": "7dd5fa918a371d8f14e5e7bcd8a8c1881dd77f0a4a68484b3ad24acb483abb68",
+      "instrumented": "4b448cc76d724231b43dc8c6610c975c26dec572a79f7fc8576ab1411e501d46",
+      "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+    },
+    "phases": {
+      "binary": "c49bfe01c7c3e69235fca8d43c72a7e7fa9362607a05c4bd4f0243f73a88ce8a",
+      "instrumented": "e84b1005e2d690e7bbc659cc3f83c3bebbebc9d7b37759ee04eb4d5a2a5fe3e9",
+      "source": "23ded4dbd9a1b9cd63795d2f720fe0245a40405bf7627f5916fa99284604753a"
+    }
+  },
+  "mix": {
+    "calls": {
+      "binary": "e7d516a348654969daa8ce0ba67c4ac91365ba1ad4ba8ab1a239dd2935cdf23f",
+      "instrumented": "09750493223641eba845649b6d476b975cbc6f7f6e811fa32e447ca4299b0fd9",
+      "source": "83b63e78f5109286022bac23c2f4563970c0d45784e2a6f26e0d27da4f2e8aaf"
+    },
+    "phases": {
+      "binary": "947676c8cac7c4ba91bce263ec2714513412febb370e5e7e3edfaa6b631f718d",
+      "instrumented": "a0e1128bebbbbade5e0a9dd2c8679c261ed572f0ab60e18ca82db33451df8def",
+      "source": "83b63e78f5109286022bac23c2f4563970c0d45784e2a6f26e0d27da4f2e8aaf"
+    }
+  },
+  "opened": {
+    "calls": {
+      "binary": "8ae974eb689b371db637aca3c68dc012ccecf276424bdafd97e25f54485c2119",
+      "instrumented": "c66a4c03ab8d19d5af6dd75a56e87fcc223a23023d705473dd7c3a22e48560fc",
+      "source": "689d0a261d30060efbd57b1df9982f2a40ba7d711f4ff05fb21674951d9991ed"
+    },
+    "phases": {
+      "binary": "954ca863d72db418e2fb0aa3936970e6fb36bbe43a853fd2a825e1ca91ebc82d",
+      "instrumented": "4a73ebb2996f847efc0af0a12ea02b7da9eac7a8b6193d6a245da947c6014225",
+      "source": "689d0a261d30060efbd57b1df9982f2a40ba7d711f4ff05fb21674951d9991ed"
+    }
+  },
+  "oracle": "96dd0db079fe2c9d550c6b460c47ca80b32351d2cf82c5602ab560e3032fbb83"
+}

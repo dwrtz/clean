@@ -1,0 +1,17 @@
+'CLean.Scanned.coverage' depends on axioms: [propext, Quot.sound]
+'CLean.Marked.byteCoverage' depends on axioms: [propext, Quot.sound]
+'CLean.parseExpr_sound' depends on axioms: [propext]
+'CLean.parseProgram_sound' depends on axioms: [propext]
+'CLean.ParsedProgram.unitOK' depends on axioms: [propext, Quot.sound]
+'CLean.emitC_correct' depends on axioms: [propext, Quot.sound]
+'CLean.emitLean_correct' depends on axioms: [propext, Quot.sound]
+'CLean.validate_sound' depends on axioms: [propext, Quot.sound]
+'CLean.Visitor.complete' depends on axioms: [propext, Quot.sound]
+'CLean.Visitor.truncation' depends on axioms: [propext, Quot.sound]
+'Translation.validated' depends on axioms: [propext, Quot.sound]
+'Translation.verified' depends on axioms: [propext, Quot.sound]
+'Translation.term_checked' does not depend on any axioms
+'Translation.all_checked' depends on axioms: [propext, Quot.sound]
+'Translation.c17' depends on axioms: [propext, Quot.sound]
+'Translation.obligations' does not depend on any axioms
+'Translation.body0' depends on axioms: [propext, Quot.sound]

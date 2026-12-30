@@ -1,0 +1,36 @@
+{
+  "binaries": {
+    "direct4": "9873f2af0a0fcda5bc27ee09c912f071c5ae040edbc7250f5b8e363da8e3fd53",
+    "stock": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d"
+  },
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "screen": "c3dfae0004d309ed15c10903e738870f3d2aa5aaa8d4d3cc24cee9c6ba658121",
+  "selected": "direct4",
+  "tests": {
+    "batch4": {
+      "proof": "1cf1585eab9aafc00cc1de7bf78ef07b36f51425d67f7bb6ecc3edef5e40e535",
+      "stress": "4f2684859d526d5b5999444d11cab66deb772980c542ddd19ef82a1fab0e30c4"
+    },
+    "burst": {
+      "capacity": "a9d6e8c00f047d48a0ba00a17844bb2974c2e242a44cac613e6507a7235b0bf5",
+      "proof": "5df613ca7669972b12c502b8e42aa3802a8a47cd1ccaf6a489e7acd3f0514b8b",
+      "stress": "38f344333993f05440dbf73db1c6464d840025d6ba6707f0dd142c7e4cfa9194"
+    },
+    "direct4": {
+      "proof": "be3cf96a6be9b5d2c69baf7ffb374606b2723f8a86e7acc28fac316d089bc91f",
+      "stress": "67f552e6a8d9608dfc3af1f489d502705a03c88181980bb2ff3456e3db647cdd"
+    },
+    "mix": {
+      "capacity": "b701586d12e5153bc826d356046a4b8e6b6b030e3ab8711522261f17f29dffe4",
+      "handles": "6b8c5ae038a7e253d5eb97d5e3b8e08330ceb49a941b404a65e78dcbf3d8ce9c",
+      "proof": "7c80429ccfefcad2332f73836cda604dcd884dd0591b847148b8bf7af5452e44",
+      "stress": "6848280cff9c27640f84138f7ad4ad765f20cae373604a1094d6f9a1a320244f"
+    },
+    "opened": {
+      "capacity": "d8cf2ecc711ce969e969afc3fb6595a496964a92a14dcbe1e8842da75e7b1618",
+      "handles": "ac1f17e286bb3b71b2ed3222739ae7ffefae98ecb83ea621e05c334d4e43e095",
+      "proof": "344ff7d2bd533c891c70863e946c5cf193a87fcddd6bba2ddb3579b6e2006521",
+      "stress": "a4c65491a2d72b072d500227b58a1d514b39ec499228a626d0f8c443be92f1ec"
+    }
+  }
+}
