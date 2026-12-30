@@ -1,0 +1,49 @@
+--- a/tree.h
++++ b/tree.h
+@@ -56,4 +56,5 @@
+
+ #include "slots.c"
++#include "claim.c"
+
+ /* Only the worker claiming the original descriptor descends the tree.
+@@ -405,15 +406,21 @@
+             return;
+         }
+-        size_t n=0;
+-        do {
+-            const struct tree_job *j=&q->jobs[q->head];
+-            memcpy(local[n].path,j->path,j->length+1);
+-            local[n].length=j->length;
+-            local[n].dir=j->dir;
+-            local[n].leaf=j->leaf;
+-            ++n;
+-            q->head=cl_slot(q->head,1);
+-            --q->count;
+-        } while (q->count>=TREE_THREADS && n<TREE_BATCH);
++        /* Reserve work for the other idle consumers. The head may wrap
++           during the copy, so index each source from the original head. */
++        size_t n=cl_claim(q->count,q->active);
++        if (!n) {
++            w->failed=1;
++            pthread_mutex_unlock(&q->lock);
++            return;
++        }
++        for (size_t i=0;i<n;++i) {
++            const struct tree_job *j=&q->jobs[cl_slot(q->head,i)];
++            memcpy(local[i].path,j->path,j->length+1);
++            local[i].length=j->length;
++            local[i].dir=j->dir;
++            local[i].leaf=j->leaf;
++        }
++        q->head=cl_slot(q->head,n);
++        q->count-=n;
+         int root_fd=q->root_fd;
+         q->root_fd=-1;
+@@ -481,4 +488,7 @@
+     int active=1;
+     size_t batch=p->split ? 1 : TREE_BATCH;
++    /* A walker and three peers can open files concurrently on this M4.
++       Keep the old limit for counts, sorted searches and -j1. */
++    if (p->pool) jobs=(int)cl_lanes(jobs>0 ? (unsigned)jobs : 0);
+     while (active<jobs && active<TREE_THREADS && (p->pool || (size_t)active*batch<p->count)) {
+         worker[active].plan=p;
