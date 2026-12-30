@@ -1,0 +1,9 @@
+SQLite 3.55.0, CPU -1, 12 ABBA/BAAB pairs per case, target 100 ms per arm
+upstream ./build/upstream.so, candidate ./build/fast.so
+source_8k          1196 rows   9796105 bytes   2857044.1 ->  1337548.6 ns/query  paired median 2.128x  range 2.089..2.227x  CPU 2.131x
+source_lines     276609 rows   9796105 bytes  12490937.5 -> 11210000.0 ns/query  paired median 1.117x  range 1.109..1.126x  CPU 1.117x
+multilingual       8192 rows   4841668 bytes   3286906.2 ->   978583.3 ns/query  paired median 3.360x  range 3.282..3.553x  CPU 3.357x
+tiny             131072 rows    983040 bytes   3462850.0 ->  3556125.0 ns/query  paired median 0.972x  range 0.771..1.189x  CPU 0.971x
+bound_1m              1 rows   1048576 bytes    283034.0 ->   124842.2 ns/query  paired median 2.293x  range 2.229..2.359x  CPU 2.294x
+blob_control       1196 rows   9796105 bytes     27882.8 ->    27854.3 ns/query  paired median 0.992x  range 0.957..1.063x  CPU 0.993x
+api_filter          272 rows    569219 bytes    189593.9 ->    92157.3 ns/query  paired median 2.047x  range 2.010..2.089x  CPU 2.046x

@@ -119,6 +119,32 @@ The tiny-string case won 5/12 demo pairs and 1/12 standalone pairs.
 The short-string regression remains open. These checks do not change
 the SQLite KEEP decision or the separate [cgrep vote](../blood/lab/apple/overlap/README.md).
 
+### Standalone repeat after the matched scheduler comparison
+
+A clean export of `70d648d` again [selected v16u2](results/apple/handoff/tuning.csv).
+The [demo and sanitizer checks](results/apple/handoff/check.txt) matched
+113,988 SQLite rows and 482,430 typed cells. All four versions and the
+sanitized winner passed 219,322 bounded cases each. The carry, width
+and fill mutations all failed verification. The nine [artifact hashes](results/apple/v16u2/artifacts.sha256)
+matched before and after standalone timing.
+
+The [demo](results/apple/handoff/demo.csv) overlapped repository tests.
+After they finished, the [standalone run](results/apple/handoff/standalone.csv)
+used the same two libraries with [87–90% idle](results/apple/handoff/host.txt)
+before timing. Tiny strings won 8/12 pairs under concurrent load and
+only **1/12** standalone. The regression persists and the SQLite
+decision remains **KEEP**.
+
+| SQL workload | Demo | Standalone |
+| --- | ---: | ---: |
+| 8 KiB chunks | 1.562× | 2.128× |
+| Source lines | 1.077× | 1.117× |
+| Multilingual | 2.728× | 3.360× |
+| 0–15 byte strings | 1.039× | **0.972×** |
+| Bound MiB | 2.039× | 2.293× |
+| BLOB control | 0.954× | 0.992× |
+| API filter | 1.861× | 2.047× |
+
 ## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.

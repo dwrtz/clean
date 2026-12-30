@@ -1,0 +1,11 @@
+2026-12-30 UTC, Apple M4, macOS 26.5.2 Darwin 25.5.0 arm64 NEON
+Apple Clang 21.0.0, Lean 4.24.0, SQLite 3.55.0, unpinned
+Git export 70d648d. The demo overlapped repository checks.
+The standalone run used the same libraries and bench after all
+other tests ended. The release ledger and nine artifact hashes
+in ../v16u2/artifacts.sha256 matched before and after the run.
+The first reading is cumulative. The two one-second readings follow.
+SQLite standalone preflight 1
+CPU usage: 8.42% user, 12.7% sys, 79.49% idle
+CPU usage: 8.87% user, 3.92% sys, 87.19% idle
+CPU usage: 6.14% user, 4.12% sys, 89.72% idle
