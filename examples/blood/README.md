@@ -54,6 +54,15 @@ time was in opening subdirectories. Run `make replay-stream` to see the
 vote, profiles and both Blood comparisons, or `make reproduce-stream`
 on the recorded M4 toolchain to recheck the private build.
 
+The [M4 release](lab/apple/overlap/README.md) won 95/96 fresh pairs
+with four workers and immediate file publication. On the compiler tree,
+the median `pub fn` command fell from 27.482 ms to 20.143 ms. The new
+build reached 1.466× against source-built Blood for that workload.
+From this directory use `make m4` to produce `build/m4/cgrep`,
+`make check-m4` to verify its recorded inputs and executable, and
+`make replay-overlap` for the profiles and both Blood comparisons.
+The default `build/cgrep` remains the six-worker control.
+
 ## A per-workload 2× target on the archived Linux host
 
 For repeated searches with setup excluded, CLean took at most half of Blood’s median time on **20/20 process-harness workloads** and **12/12 bbench tasks**. The suites overlap. The five cgrep indexes took 18.22 seconds to build and used 1.19 GB. The one-off runs cleared the same threshold on **13/20** and **5/12**. All JSON commands used the previous cjq executable.

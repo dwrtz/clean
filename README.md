@@ -94,6 +94,7 @@ make compact-check
 make layout-check
 make workers-check
 make stream-check
+make claim-check
 make -C examples/blood check
 make -C examples/blood sanitize
 examples/blood/build/cgrep --strict-fast -c the README.md
@@ -138,6 +139,15 @@ adds proofs for the C queue arithmetic. Streaming file jobs won 81/96
 fresh pairs and used 4.57% more CPU, so it stayed out of production.
 Use `make -C examples/blood replay-stream` to check the comparison and
 the separate directory and file I/O measurements.
+
+The [M4 build](examples/blood/lab/apple/overlap/README.md) limits
+unsorted parallel numbered searches to four workers. It won 95/96
+fresh pairs, with 1.282× elapsed speedup and 45% less CPU time.
+Run `make -C examples/blood m4` to build the promoted executable at
+`examples/blood/build/m4/cgrep` beside the generic Apple CLI.
+`make -C examples/blood replay-overlap` checks the vote without retiming.
+Lean checks the C queue arithmetic. Native stress tests exercise the
+pthread implementation.
 
 On Darwin, `make -j4 check-isolated` selects `check-apple`. It rebuilds
 the source verifier and runs the parser, frontend, loops, procedures,
