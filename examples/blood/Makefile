@@ -203,9 +203,10 @@ QUERIES := lab/apple/queries
 prove-queries: | build
 	$(MAKE) -C ../.. build/clean
 	python3 -B $(QUERIES)/mutations.py
+	python3 -B $(QUERIES)/admission.py
 
 replay-queries: build/measure
-	python3 -B $(QUERIES)/review.py replay
+	python3 -B $(QUERIES)/query_evidence.py replay
 	python3 -B $(QUERIES)/test_review.py
 	python3 -B $(QUERIES)/table.py | cmp - $(QUERIES)/RESULTS.md
 

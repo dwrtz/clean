@@ -1,0 +1,12 @@
+pin 36e97119aa1d436ae489fa0dee232d0f4495e631cd0b5ce0c2c20eb032bc8158 StreamSpec.lean
+
+module StreamSpec.lean
+append StreamSpec.lean
+require CLean.Queries.Stream regular
+audit
+
+module StreamProof.lean
+append StreamProof.lean
+require CLean.Queries.Stream seek_first negative all_lines narrow packed
+oblige CLean.Queries.Stream.verified CLean.Queries.Stream.Contract queryG queryJ
+audit

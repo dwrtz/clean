@@ -8,7 +8,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 import compiler as cc
-import review
+import admission
+import query_evidence as review
 import vote
 from compiler import CONTROL, BUILD, check, digest, read, save
 
@@ -37,7 +38,8 @@ def inspect(folder, out, result):
         check(digest(folder / "build" / t) == sha, "wrong binary")
     check(read(folder / "approval.json") ==
           dict(review=digest(out / "manifest.sha256"), tests=digest(folder / "tests.txt"),
-               proof=digest(folder / "proof.txt"), binaries=expected(out, result)), "stale approval")
+               proof=digest(folder / "proof.txt"), binaries=expected(out, result),
+               stream=admission.inspect(folder / "stream", v / "source")), "stale approval")
 
 
 def managed():
@@ -70,13 +72,14 @@ def install(check_only):
     check(all(frozen[k] == v for k,v in meta.items()), "reconstructed different source")
     proof = cc.verify(folder, True)
     check(cc.build(folder) == frozen["snapshot"]["binaries"], "different code generation")
+    stream = admission.prove(folder / "stream", folder / "build/verified/source")
     vote.native(folder)
     for t in CONTROL:
         if result["result"][t]["decision"] != "PROMOTE":
             shutil.copyfile(CONTROL[t], folder / "build" / t)
     save(folder / "approval.json",
          dict(review=digest(out / "manifest.sha256"), tests=digest(folder / "tests.txt"),
-              proof=proof["log"], binaries=expected(out, result)))
+              proof=proof["log"], binaries=expected(out, result), stream=stream))
     check(review.replay(out) == result, "review changed")
     inspect(folder, out, result)
     # The target is relative to the link's final location.

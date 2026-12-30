@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-import review
+import query_evidence as review
 from compiler import read, save, check, digest
 
 

@@ -9,7 +9,7 @@ case "$2" in
 esac
 test -s "$job/result.json"
 lab=lab/apple/queries
-python3 -B "$lab/review.py" audit "$job"
+python3 -B "$lab/query_evidence.py" audit "$job"
 dest="$job/$2"
 mkdir "$dest"
 mkdir "$dest/lab" "$dest/build" "$dest/build/before"
@@ -26,4 +26,4 @@ for name in bin upstream; do ln -s "$PWD/build/$name" "$dest/build/$name"; done
     sh lab/plain.sh
     sh bench.sh --with-main
 )
-python3 -B "$lab/review.py" audit "$job"
+python3 -B "$lab/query_evidence.py" audit "$job"
