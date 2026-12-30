@@ -184,6 +184,15 @@ make scan-check
 python3 -B toolchain/scan/agent.py examples/scan --target apple-silicon --budget 240 --frozen
 ```
 
+The [frozen optimizer](examples/transfer/README.md) transferred to two
+new scalar ports and one randomly drawn signal query. The M4 kernels
+won 108/108 fresh pairs against their scalar versions. For both ports,
+Clang compiled the corrected expression and the shared NEON alternative
+to the same binary. [Per-workload results](examples/transfer/RESULTS.md)
+separate screening and confirmation. Run `make scan-replay` to regenerate
+the proposals, repeat the proofs and check the original votes. The
+optional `make scan-external` checks the ports against macOS wc and FFmpeg.
+
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
 The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)
