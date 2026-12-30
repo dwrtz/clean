@@ -123,6 +123,9 @@ for mode in legacy all ranked cold; do
 done
 ```
 
+The report reconstructs the archived runner fingerprint with the extra
+final newline present at measurement time. Only that trailing blank line
+changed before the first commit. The Lean sources are byte-identical.
 The historical inputs and earlier raw rows remain fixed. No transfer
 holdout is used for this cost experiment. The archived original pass
 timed the 36 projects in source order. The comparison command visits

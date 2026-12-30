@@ -5,7 +5,7 @@ from pathlib import Path
 import statistics
 
 from owners import HERE, TRANSFER, PROJECTS, project, opt
-from verify import check
+from verify import HERE as ENGINE, NUMERIC, agent, check, identity, library
 from cost import PROJECTS as ORIGINAL
 
 
@@ -13,11 +13,30 @@ def read(path):
     return json.loads(path.read_text())
 
 
+def check_session(run):
+    # The cost study predates the first commit's formatting pass. Recover
+    # its exact runner bytes without changing the frozen graph engine.
+    runner = (ENGINE/"verify.py").read_bytes()+b"\n"
+    key = identity([run["tools"],agent.sha(library(False)),NUMERIC,agent.sha(runner)])
+    shared,*owners = run["events"]
+    check(shared["key"]==run["key"]==key and len(owners)==len(ORIGINAL),
+          "changed cost-study dependencies")
+    for name,owner in zip(ORIGINAL,owners):
+        check(owner["module"]=="GraphOwner" and owner["seconds"]>0,"missing owner audit")
+        for row in run["cases"][name].values():
+            check(row["owner"]==owner["key"] and
+                  row["receipt"]==agent.sha(b"1 checked units and modules\n") and
+                  row["log"]==agent.sha(b"Checked 1 declarations in proof/Proposal.lean\n"),
+                  "changed cost-study proof evidence")
+
+
 def costs():
     folder=HERE/"costs"
     base=read(folder/"baseline.json")
     all_runs=read(folder/"all-v1.json")
     ranked=read(folder/"ranked-v1.json")
+    check_session(all_runs)
+    check_session(ranked)
     check(all_runs["tools"]==ranked["tools"] and all_runs["key"]==ranked["key"],
           "mismatched proof tools")
     totals=[]
@@ -46,6 +65,8 @@ def costs():
     full=sum(row[1] for row in totals)
     all_t=all_runs["total"]
     rank_t=ranked["total"]
+    warm=[a["seconds"] for rows in all_runs["cases"].values()
+          for k,a in rows.items() if k!="incumbent"]
     lines=["## Verification costs","",
            "The three passes use the same C headers from the earlier six numerical",
            "projects. Only proof checking is timed here. Generic module compilation",
@@ -60,6 +81,9 @@ def costs():
     lines.extend([f"| **Total** | **{full:.3f}** | **{all_t:.3f}** | **{rank_t:.3f}** |",
             f"| Proofs checked | {len(base)} | {len(base)} | {sum(len(v) for v in ranked['cases'].values())} |",
             f"| Speedup | 1.00× | {full/all_t:.2f}× | {full/rank_t:.2f}× |","",
+            f"With the owner cached, {sum(t<1 for t in warm)} of {len(warm)} challengers took",
+            f"under one second. Median time was {statistics.median(warm):.3f} s and",
+            f"the slowest took {max(warm):.3f} s.","",
             "See the [original](costs/baseline.json), [all-candidate](costs/all-v1.json)",
             "and [ranked](costs/ranked-v1.json) samples. Each pass was timed once on",
             "this development host. No quiet-host filter was applied to proof costs.",
@@ -117,6 +141,10 @@ def render(runs):
          "the owner's scalar C compiled with the same flags as the challenger.",
          f"The runner screened {timed} sources, tried {proofs} proofs and recorded",
          f"{pairs} fresh pairs. Each decision follows the [plan](PLAN.md).","",
+         f"Verification consumed {sum(r['verification_s'] for r in runs.values()):.2f} s of",
+         f"{sum(r['elapsed'] for r in runs.values()):.2f} s across these experiments.",
+         "Every project started a fresh proof session.",
+         f"{sum(opt.preflight(r['load']) for r in runs.values())} of {len(runs)} CPU preflights passed.","",
          "## Fresh decisions","",
          "Each ratio divides summed scalar batch medians by summed challenger",
          "batch medians. The gap uses the fastest verified and fastest test-passing",

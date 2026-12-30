@@ -9,6 +9,11 @@ the owner's scalar C compiled with the same flags as the challenger.
 The runner screened 72 sources, tried 24 proofs and recorded
 432 fresh pairs. Each decision follows the [plan](PLAN.md).
 
+Verification consumed 61.87 s of
+185.71 s across these experiments.
+Every project started a fresh proof session.
+12 of 12 CPU preflights passed.
+
 ## Fresh decisions
 
 Each ratio divides summed scalar batch medians by summed challenger
@@ -97,6 +102,10 @@ the same finalists. It draws no new timing samples.
 | **Total** | **292.662** | **29.052** | **13.628** |
 | Proofs checked | 36 | 36 | 12 |
 | Speedup | 1.00× | 10.07× | 21.48× |
+
+With the owner cached, 29 of 30 challengers took
+under one second. Median time was 0.643 s and
+the slowest took 1.021 s.
 
 See the [original](costs/baseline.json), [all-candidate](costs/all-v1.json)
 and [ranked](costs/ranked-v1.json) samples. Each pass was timed once on
