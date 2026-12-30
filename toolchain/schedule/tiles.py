@@ -197,3 +197,15 @@ def prepare(root, inputs, reach, a, b, plan):
     (src/"Proposal.lean").write_text(witness(a,b,plan))
     recipe(src)
     return src
+
+
+class Scan:
+    def __init__(self, project, plans):
+        self.owner = capture(project)
+        self.reach,self.a,self.b = parse(self.owner)
+        self.pool = candidates(self.b,plans)
+        self.header = render(self.reach,self.b,BASE).encode()
+        self.flags = agent.flags(self.a)
+
+    def prepare(self, root, q):
+        return prepare(root,self.owner,self.reach,self.a,self.b,q)

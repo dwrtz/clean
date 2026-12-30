@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare verified schedules against an existing one-vector NEON pass."""
+"""Compare verified schedules against an existing C kernel on Apple Silicon."""
 import argparse
 import json
 import os
@@ -14,14 +14,19 @@ import tempfile
 import time
 
 import tiles
+import product
 from tiles import HERE, agent, check, prove
 from prove import ROOT, digest, save
 import optimize
 from optimize import BASE, files, validate
 
 
+PROJECTS = {"scan":tiles.Scan, "product":product.Product}
+
+
 def machine():
-    return {f:digest(HERE/f) for f in ("Tiles.lean","Kernel.lean","tiles.py","tune.py")}
+    return {f:digest(HERE/f) for f in ("Tiles.lean","Kernel.lean","tiles.py","tune.py",
+                                      "product.py","Grid.lean","Product.lean")}
 
 
 def unique(run):
@@ -59,7 +64,7 @@ def verifier_files(tool):
     return result
 
 
-def experiment(project, job, budget, reference=None, plans=()):
+def experiment(project, job, budget, reference=None, plans=(), kind="scan"):
     agent.frozen()
     start = time.monotonic()
     deadline = start+budget
@@ -68,10 +73,8 @@ def experiment(project, job, budget, reference=None, plans=()):
     lean = os.getenv("LEAN","lean")
     verifier = Path(os.getenv("CLEAN",ROOT/"build/clean")).resolve()
     check(cc and verifier.is_file(),"build CLean and install Clang first")
-    owner = tiles.capture(project)
-    reach,a,b = tiles.parse(owner)
-    pool = tiles.candidates(b, plans)
-    header = tiles.render(reach,b,tiles.BASE).encode()
+    model = PROJECTS[kind](project,plans)
+    owner,pool,header = model.owner,model.pool,model.header
     if reference:
         check(header==reference.read_bytes(),"incumbent differs from supplied header")
     info = subprocess.check_output([cc,"-###","-mcpu=native","-c","-x","c","/dev/null"],
@@ -83,8 +86,8 @@ def experiment(project, job, budget, reference=None, plans=()):
                compiler=subprocess.check_output([cc,"--version"],text=True).splitlines()[0],
                lean=subprocess.check_output([lean,"--version"],text=True).strip(),
                verifier=verifier_files(verifier),scan=agent.machine(),scheduler=machine(),
-               plans=list(plans),python=platform.python_version(),
-               flags=agent.flags(a),sanitizer=agent.SAN,policy=agent.policy(owner),
+               plans=list(plans),kind=kind,python=platform.python_version(),
+               flags=model.flags,sanitizer=agent.SAN,policy=agent.policy(owner),
                owner={k:agent.sha(v) for k,v in owner.items()},
                order=list(pool),attempts={},screen=[],confirmation=[])
     print(job,flush=True)
@@ -139,7 +142,7 @@ def experiment(project, job, budget, reference=None, plans=()):
     try:
         for name,q in pool.items():
             d = job/name
-            src = tiles.prepare(d,owner,reach,a,b,q)
+            src = model.prepare(d,q)
             entry = dict(inputs=files(src),tested=False,verified=False,plan=q.lean())
             run["attempts"][name] = entry
             record()
@@ -195,15 +198,15 @@ def replay(project,job,reprove=False,reference=None):
     check(digest(job/"run.json")== (job/"run.sha256").read_text().strip(),"changed run")
     run = json.loads((job/"run.json").read_text())
     check(not run["result"].get("incomplete"),"incomplete run")
-    owner = tiles.capture(project)
-    reach,a,b = tiles.parse(owner)
-    pool = tiles.candidates(b, run["plans"])
+    check(run["kind"] in PROJECTS, "unknown project kind")
+    model = PROJECTS[run["kind"]](project,run["plans"])
+    owner,pool = model.owner,model.pool
     check(run["scheduler"]==machine() and run["scan"]==agent.machine(),"changed machinery")
     check(run["owner"]=={k:agent.sha(v) for k,v in owner.items()} and
-          run["flags"]==agent.flags(a) and run["sanitizer"]==agent.SAN and
+          run["flags"]==model.flags and run["sanitizer"]==agent.SAN and
           run["policy"]==agent.policy(owner),"changed project or evaluation")
     check(run["order"]==list(pool) and set(pool)==set(run["attempts"]),"changed search")
-    check(run["incumbent"]==agent.sha(tiles.render(reach,b,tiles.BASE).encode()) and
+    check(run["incumbent"]==agent.sha(model.header) and
           (reference is None or digest(reference)==run["incumbent"]),"different incumbent")
     check(run["result"]==optimize.decide(scored(run)),"changed decision")
     check(run["elapsed_s"]<=run["budget_s"],"over budget")
@@ -216,7 +219,7 @@ def replay(project,job,reprove=False,reference=None):
         for name,q in pool.items():
             d = job/name
             entry = run["attempts"][name]
-            src = tiles.prepare(work/name,owner,reach,a,b,q)
+            src = model.prepare(work/name,q)
             check(files(src)==entry["inputs"] and q.lean()==entry["plan"],"changed proposal")
             check("test_log" in entry and entry["tested"]==("artifact" in entry)
                   and entry["tested"]==("proof_log" in entry and "proof_seconds" in entry),
@@ -260,9 +263,10 @@ def replay(project,job,reprove=False,reference=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("project",type=Path)
+    parser.add_argument("--kind",choices=list(PROJECTS),help="default scan, inferred on replay")
     parser.add_argument("--incumbent",type=Path,help="require this exact baseline header")
     parser.add_argument("--plan",action="append",default=[],
-                        help="replace default challengers, e.g. 0,2,1,3+interleave+pipeline (repeatable)")
+                        help="replace default challengers, e.g. 0,2,1,3+interleave+pipeline or ikj (repeatable)")
     parser.add_argument("--budget",type=int,default=240,help="seconds, including proofs")
     parser.add_argument("--out",type=Path,help="new job directory")
     parser.add_argument("--replay",type=Path,help="reconstruct a live or packed run")
@@ -270,7 +274,7 @@ def main():
     parser.add_argument("--pack",type=Path,help="new archive directory")
     args = parser.parse_args()
     if args.replay:
-        check(not args.out and not args.plan,"replay cannot change outputs or plans")
+        check(not args.out and not args.plan and not args.kind,"replay cannot change outputs or plans")
         job = args.replay.resolve()
         run = replay(args.project,job,args.reprove,args.incumbent)
     else:
@@ -280,7 +284,7 @@ def main():
             job.mkdir(parents=True)
         else:
             job = Path(tempfile.mkdtemp(prefix="schedule-",dir=ROOT/"build"))
-        run = experiment(args.project,job,args.budget,args.incumbent,args.plan)
+        run = experiment(args.project,job,args.budget,args.incumbent,args.plan,args.kind or "scan")
     if args.pack:
         check((job/BASE/"input").is_dir(),"packing requires live evidence")
         agent.pack(job,args.pack,run)

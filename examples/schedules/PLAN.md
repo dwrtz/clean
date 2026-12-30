@@ -1,8 +1,10 @@
 # Evaluation plan for the loop scheduler
 
-Freeze the search in commit `5d810bd`
-before confirmation. Use the three existing [transfer projects](../transfer)
-as known workloads. Only generated data is fresh. These experiments measure
+Use the scan search from commit `5d810bd`. The matrix extension below
+shares the runner and leaves the scan schedules unchanged. Freeze both
+before running the four comparisons. Use the three existing
+[transfer projects](../transfer) as known workloads. Only generated data
+is fresh. The scan experiments measure
 changes to a previously selected NEON loop. They exclude scalar controls,
 CLI startup, I/O, the development fixture and the Blood score.
 
@@ -36,3 +38,14 @@ CLI startup, I/O, the development fixture and the Blood score.
 
 A promotion chooses a header for that example on this target. It leaves
 the archived inputs and the production applications unchanged.
+
+## Separate matrix comparison
+
+After the scans, apply the same rules, preflight and budget to the
+[matrix product](product/Goal.lean). Use all six loop orders against the
+canonical `ijk` reference. Keep the three shapes fixed for both phases.
+Use independent uniform input bytes for screening. Generate new inputs
+with higher probabilities of zeros and saturation for confirmation.
+Time `1 + floor(8388608 / (rows × cols × inner))` calls per batch.
+The measured work includes zeroing each product and excludes generation,
+allocation and validation. The matrix result stands alone.
