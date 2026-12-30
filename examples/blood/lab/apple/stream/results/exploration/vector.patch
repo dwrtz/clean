@@ -1,0 +1,52 @@
+--- a/tree.h
++++ b/tree.h
+@@ -76,8 +76,8 @@
+ };
+
+-static void tree_share(struct tree_worker *w) {
++static int tree_share(struct tree_worker *w) {
+     struct tree_pool *q=w->plan->pool;
+     size_t n=q->pending;
+-    if (!n) return;
++    if (!n) return 0;
+     pthread_mutex_lock(&q->lock);
+     int room=n<=TREE_QUEUE-q->count;
+@@ -103,4 +103,5 @@
+     }
+     q->pending=0;
++    return w->failed ? -1 : 0;
+ }
+
+@@ -205,4 +206,9 @@
+ /* Count gaps before matching lines or a chunk boundary. Issue four
+    independent comparisons at a time for long gaps. */
++static inline uint32_t short_pack(uint8x16_t a,uint8x16_t b);
++static inline uint32_t tree_count32(bytes32 x) {
++    uint8x16_t total=vsubq_u8(vsubq_u8(vdupq_n_u8(0),x.val[0]),x.val[1]);
++    return vaddvq_u8(total);
++}
+ static size_t tree_newlines(const unsigned char *s,size_t n) {
+     size_t count=0;
+@@ -212,5 +218,5 @@
+         for (size_t i=0;i<128;i+=32) {
+             bytes32 v=load32((s+i));
+-            count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
++            count+=tree_count32(eq32(v,nl));
+         }
+         n-=128;
+@@ -219,5 +225,5 @@
+     while (n>=32) {
+         bytes32 v=load32(s);
+-        count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
++        count+=tree_count32(eq32(v,nl));
+         n-=32;
+         s+=32;
+@@ -303,5 +309,7 @@
+             bytes32 a=tree_hit_mask(s,width-1,first,last,&minima);
+             bytes32 b=tree_hit_mask(s+32,width-1,first,last,&minima);
+-            mask=(unsigned)mask32(a) | (uint64_t)(unsigned)mask32(b)<<32;
++            uint8x16_t any=vorrq_u8(vorrq_u8(a.val[0],a.val[1]),vorrq_u8(b.val[0],b.val[1]));
++            mask=vmaxvq_u8(any) ? short_pack(a.val[0],a.val[1]) |
++                (uint64_t)short_pack(b.val[0],b.val[1])<<32 : 0;
+             i+=64;
+             starts-=64;

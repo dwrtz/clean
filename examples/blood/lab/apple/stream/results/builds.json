@@ -1,0 +1,26 @@
+{
+  "oracle": "96dd0db079fe2c9d550c6b460c47ca80b32351d2cf82c5602ab560e3032fbb83",
+  "script": "2f58cb63dd974a8956cd7c71cb0ec5a210cadc076d8109a15bc7c83f54e368db",
+  "shared": {
+    "binary": "6f80aec1a2baa7e5b8606b60a93a5ec201c63d8b45d319e10a34fb2d8d065bbc",
+    "cpu_binary": "54afbd6880e12e184892bce979c1e5f3fb74618154bd2fa54b8e8b999f041348",
+    "cpu_source": "a5710ec6d91072f0904a2231adc76893b0d4cb535797f5c76a46b0f04e14d7b5",
+    "instrumented": "bda6576e5473fc761abc6057c327022529eebdcfa2814f145e7b48f28139d818",
+    "source": "8c4117eea125ca497ba0fd621553e1bfcf866f57eaf3f66ddded8ea1c3ebf152"
+  },
+  "stock": {
+    "binary": "6611dae438f7d956f26bd5ceeca65bfbd57872392456a28402f34999ef201d9c",
+    "cpu_binary": "b3ad49b6c7d97e4bf79decf95811dbed7cdf29da523c227ff081492b61578cd6",
+    "cpu_source": "0b74788c8137a62557c7c85d5eeaa4a5ad8864e7c57d75a16c4c688d2688d460",
+    "instrumented": "8bed30a26d39af69c7d103ba3c6a5bad4ab35fbe08b5207a64676012dcde7ee2",
+    "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+  },
+  "timer": "9679271fe88ce877d592caea2be25841dadb1adc0c4b5681aabd6e8ac922029b",
+  "trial": {
+    "binary": "2dbcef14f6eff1ed39094711a1025ea3945b0a1420eadfed9c5138beac547a2a",
+    "cpu_binary": "444b2161278aaeb7f03189ea3b67e5d806cf411c0d7a4f867bbb7cc8bc2ac5fc",
+    "cpu_source": "cba2d8a223439a9c05271236c88c1e0b058a6eca7a253a4f3da59e20ec16ebb2",
+    "instrumented": "a465a3a64eba062afe0be9cdc05b4d4951bc85d098311383c0111310e6c33f9f",
+    "source": "00c02fe6c8884bd539e1287a108a6178f8e90fa7bf340d4b6cf8b8798278657c"
+  }
+}

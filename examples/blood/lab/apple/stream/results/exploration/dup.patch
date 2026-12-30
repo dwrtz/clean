@@ -1,0 +1,95 @@
+--- a/tree.h
++++ b/tree.h
+@@ -62,5 +62,6 @@
+     char path[PATH_MAX];
+     size_t length;
+-    int directory;
++    size_t leaf;
++    int dir;
+ };
+
+@@ -73,14 +74,13 @@
+ };
+
+-static int tree_share(struct tree_pool *q,const char *path,size_t len,int directory) {
++static int tree_share(struct tree_pool *q,const char *path,size_t len,int dir,size_t leaf) {
+     pthread_mutex_lock(&q->lock);
+-    /* Reserve room for directories. Keep files local when there is
+-       already a batch of work available for each worker. */
+-    int room=q->count<(directory ? TREE_QUEUE : TREE_THREADS*TREE_BATCH);
++    int room=q->count<TREE_QUEUE;
+     if (room) {
+         struct tree_job *j=&q->jobs[(q->head+q->count)%TREE_QUEUE];
+         memcpy(j->path,path,len+1);
+         j->length=len;
+-        j->directory=directory;
++        j->leaf=leaf;
++        j->dir=dir;
+         ++q->count;
+         if (q->sleepers) pthread_cond_signal(&q->ready);
+@@ -132,5 +132,4 @@
+         if (start>len) path[len]='/';
+         memcpy(path+start,name,n+1);
+-        if (w && p->pool && tree_share(p->pool,path,start+n,type==DT_DIR)) continue;
+         if (type==DT_DIR && !p->shallow && (!p->split || w)) {
+             int sub=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+@@ -141,4 +140,11 @@
+         }
+         if (w) {
++            if (p->pool) {
++                if (base==AT_FDCWD && p->ndirs<TREE_DIRS) {
++                    int d=fcntl(fd,F_DUPFD_CLOEXEC,0);
++                    if (d>=0) p->dirs[p->ndirs++]=base=d;
++                }
++                if (tree_share(p->pool,path,start+n,base,base==AT_FDCWD ? 0 : start)) continue;
++            }
+             struct tree_file f={path,path+start,fd,0,0};
+             if (tree_read(w,&f)) break;
+@@ -352,6 +358,4 @@
+ }
+
+-/* Claim a single directory or a small group of adjacent regular files.
+-   The submitting thread never borrows storage from a directory stream. */
+ static void tree_drain(struct tree_worker *w) {
+     struct tree_plan *p=w->plan;
+@@ -375,12 +379,12 @@
+         do {
+             const struct tree_job *j=&q->jobs[q->head];
+-            if (n && j->directory) break;
+             memcpy(local[n].path,j->path,j->length+1);
+             local[n].length=j->length;
+-            local[n].directory=j->directory;
++            local[n].dir=j->dir;
++            local[n].leaf=j->leaf;
+             ++n;
+             q->head=(q->head+1)%TREE_QUEUE;
+             --q->count;
+-        } while (!local[0].directory && q->count>=TREE_THREADS && n<TREE_BATCH);
++        } while (q->count>=TREE_THREADS && n<TREE_BATCH);
+         int root_fd=q->root_fd;
+         q->root_fd=-1;
+@@ -388,11 +392,10 @@
+         pthread_mutex_unlock(&q->lock);
+
+-        if (local[0].directory) {
++        if (root_fd>=0) {
+             int fd=root_fd;
+-            if (fd<0) fd=open(local[0].path,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+             if (fd<0 || tree_collect(p,w,local[0].path,local[0].length,fd)) w->failed=1;
+         } else {
+             for (size_t i=0;i<n;++i) {
+-                struct tree_file f={local[i].path,local[i].path,AT_FDCWD,0,0};
++                struct tree_file f={local[i].path,local[i].path+local[i].leaf,local[i].dir,0,0};
+                 if (tree_read(w,&f)) w->failed=1;
+             }
+@@ -522,8 +525,9 @@
+         if (q.jobs) {
+             p.pool=&q;
+-            tree_share(&q,root,len,1);
++            tree_share(&q,root,len,AT_FDCWD,0);
+             int result=tree_process(&p,0,0);
+             pthread_cond_destroy(&q.ready);
+             pthread_mutex_destroy(&q.lock);
++            for (int j=0;j<p.ndirs;++j) close(p.dirs[j]);
+             free(q.jobs);
+             return result;

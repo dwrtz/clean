@@ -1,0 +1,44 @@
+--- a/tree.h
++++ b/tree.h
+@@ -279,5 +279,5 @@
+     int fd=openat(file->dir,file->name,O_RDONLY|O_NOFOLLOW|O_NONBLOCK|O_CLOEXEC);
+     if (fd<0) return -1;
+-    size_t used=0,offset=1;
++    size_t used=0,offset=1,remaining=file->limit;
+     int first_chunk=1;
+     for (;;) {
+@@ -298,4 +298,9 @@
+         }
+         used+=(size_t)got;
++        if (remaining) {
++            if ((size_t)got>remaining) { close(fd); return -1; }
++            remaining-=(size_t)got;
++            if (!remaining) break;
++        }
+         if (used==w->capacity) {
+             const unsigned char *last=memrchr(w->data,'\n',used);
+@@ -308,5 +313,5 @@
+         }
+     }
+-    if (close(fd)) return -1;
++    if (close(fd) || remaining) return -1;
+     if (used && tree_scan(w,file,used,&offset,first_chunk,1)) return -1;
+     if (w->plan->split && !w->plan->numbers && file->hits)
+@@ -416,5 +421,5 @@
+     struct attrlist request={.bitmapcount=ATTR_BIT_MAP_COUNT,
+         .commonattr=ATTR_BULK_REQUIRED|ATTR_CMN_OBJTYPE|ATTR_CMN_ERROR,
+-        .fileattr=0};
++        .fileattr=ATTR_FILE_DATALENGTH};
+     unsigned char *buf=malloc(WINDOW);
+     int base=AT_FDCWD,ok=0;
+@@ -468,4 +473,10 @@
+             const char *leaf=base==AT_FDCWD ? path : path+start;
+             size_t limit=0;
++            if (r.attrs.fileattr&ATTR_FILE_DATALENGTH) {
++                off_t span;
++                if (pos<sizeof r+sizeof span) { free(path); goto done; }
++                memcpy(&span,buf+cursor-r.extent+sizeof r,sizeof span);
++                if (span>0) limit=(size_t)span;
++            }
+             p->files[p->count++]=(struct tree_file){path,leaf,base,0,0,limit};
+         }

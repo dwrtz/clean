@@ -1,0 +1,9 @@
+--- a/tree.h
++++ b/tree.h
+@@ -350,5 +350,5 @@
+         if (used==w->capacity) {
+             if (used>PTRDIFF_MAX/2) { close(fd); return -1; }
+-            size_t cap=used ? 2*used : TREE_CHUNK;
++            size_t cap=used ? 2*used : w->plan->pool ? 4*TREE_CHUNK : TREE_CHUNK;
+             unsigned char *next=w->data ? realloc(w->data,cap) : aligned_alloc(64,cap);
+             if (!next) { close(fd); return -1; }

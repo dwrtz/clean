@@ -1,0 +1,65 @@
+2026-12-30 UTC, macOS 26.5.2, Darwin 25.5.0 arm64 NEON
+Apple M4, ten logical CPUs, no affinity
+Apple Clang 21.0.0 (clang-2100.1.1.101), Lean 4.24.0
+Production b4baefc208551e0b2e2403a217d769068b200e10
+Candidates and decision rule fde1e28
+Only pre-run aggregate CPU readings are available. Ignore the first cumulative value per group.
+
+Screen
+Apple M4
+CPU usage: 11.56% user, 11.56% sys, 76.86% idle
+CPU usage: 8.96% user, 4.88% sys, 86.14% idle
+CPU usage: 8.58% user, 4.29% sys, 87.12% idle
+
+Deferred before confirmation
+Apple M4
+CPU usage: 17.46% user, 14.8% sys, 68.45% idle
+CPU usage: 20.49% user, 7.6% sys, 72.43% idle
+CPU usage: 19.30% user, 4.21% sys, 76.47% idle
+
+Deferred again
+Apple M4
+CPU usage: 10.29% user, 12.30% sys, 77.40% idle
+CPU usage: 11.51% user, 5.30% sys, 83.18% idle
+CPU usage: 14.28% user, 5.40% sys, 80.31% idle
+
+Intervening samples
+CPU usage: 36.68% user, 15.97% sys, 47.33% idle
+CPU usage: 17.27% user, 6.44% sys, 76.27% idle
+CPU usage: 19.54% user, 4.58% sys, 75.87% idle
+CPU usage: 26.81% user, 5.95% sys, 67.22% idle
+CPU usage: 17.15% user, 5.68% sys, 77.15% idle
+CPU usage: 17.61% user, 6.82% sys, 75.55% idle
+CPU usage: 15.88% user, 4.59% sys, 79.52% idle
+CPU usage: 22.53% user, 4.28% sys, 73.18% idle
+CPU usage: 16.5% user, 5.20% sys, 78.74% idle
+CPU usage: 10.91% user, 4.82% sys, 84.25% idle
+CPU usage: 8.60% user, 4.30% sys, 87.9% idle
+CPU usage: 13.48% user, 4.96% sys, 81.54% idle
+CPU usage: 22.40% user, 6.1% sys, 71.57% idle
+CPU usage: 22.85% user, 5.71% sys, 71.42% idle
+CPU usage: 14.1% user, 5.95% sys, 80.3% idle
+CPU usage: 14.71% user, 5.42% sys, 79.85% idle
+CPU usage: 10.67% user, 5.20% sys, 84.12% idle
+CPU usage: 11.63% user, 5.67% sys, 82.69% idle
+CPU usage: 10.89% user, 5.21% sys, 83.88% idle
+CPU usage: 11.76% user, 5.60% sys, 82.62% idle
+CPU usage: 19.17% user, 6.33% sys, 74.49% idle
+
+Confirmation
+Apple M4
+CPU usage: 12.58% user, 12.80% sys, 74.61% idle
+CPU usage: 12.10% user, 5.73% sys, 82.15% idle
+CPU usage: 12.10% user, 5.73% sys, 82.16% idle
+
+Blood with production
+Apple M4
+CPU usage: 10.66% user, 11.84% sys, 77.48% idle
+CPU usage: 9.85% user, 5.19% sys, 84.94% idle
+CPU usage: 9.45% user, 4.68% sys, 85.85% idle
+
+Blood with reviewed main port
+Apple M4
+CPU usage: 8.35% user, 11.69% sys, 79.95% idle
+CPU usage: 7.25% user, 4.48% sys, 88.26% idle
+CPU usage: 7.52% user, 4.40% sys, 88.7% idle

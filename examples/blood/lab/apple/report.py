@@ -5,22 +5,24 @@ import sys
 from pathlib import Path
 from statistics import median
 
-choices = ["fused", "five", "adaptive", "compact", "compact-initial", "layout", "workers", "workers-main"]
+walkers = ("workers", "stream")
+choices = ["fused", "five", "adaptive", "compact", "compact-initial", "layout",
+           *walkers, *(w + "-main" for w in walkers)]
 if sys.argv[1:] and sys.argv[1:] not in [["--" + option] for option in choices]:
     raise SystemExit("usage: report.py [" + " | ".join("--" + option for option in choices) + "]")
 archive = Path(__file__).resolve().parent
 name = sys.argv[1][2:] if sys.argv[1:] else ""
 compact = name in ("compact", "compact-initial")
-main_control = name == "workers-main"
-project = "compact" if compact else "workers" if main_control else name
+main_control = name.endswith("-main")
+project = "compact" if compact else name.split("-")[0]
 root = archive / project
 if name == "compact-initial":
     root = root / "initial"
-if project == "workers":
+if project in walkers:
     root = root / "results"
     if main_control:
         root = root / "main-port"
-adaptive = project in ("adaptive", "layout", "workers", "compact")
+adaptive = project in ("adaptive", "layout", "compact", *walkers)
 prior = "Previous" if compact else "Production" if adaptive and not main_control else "Main port"
 label = "Winner" if compact else "Trial" if adaptive or name == "five" else "Verified"
 
@@ -104,8 +106,8 @@ def reads():
 
 
 if adaptive:
-    if project == "workers":
-        freeze = json.loads((archive / "workers/results/holdout/freeze.json").read_text())
+    if project in walkers:
+        freeze = json.loads((archive / project / "results/holdout/freeze.json").read_text())
         trial = dict(before=freeze["binaries"]["stock"], after=freeze["binaries"][freeze["selected"]])
         if main_control:
             original = binaries((archive / "plain/host.txt").read_text().splitlines())

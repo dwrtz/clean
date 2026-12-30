@@ -1,0 +1,37 @@
+{
+  "freeze": "d63a3311450fbb935411f94ef3dcdf1a52171dab572de96207033e40abc0d38a",
+  "oracles": {
+    "flat.stdout": "84e8bc57fb2946d52b016627aa7f9dd2d5ceb9fd76712c6931282de8de8032bc",
+    "nested.stdout": "0467c256513323492af746333567f51ccd2d120d5b30758f2ecdaedf53c41b1b",
+    "skew.stdout": "a85bf9574fec6ce7c09cc9d2176f6d9ffe13889097f62e47fd7fe0eb17c63a84",
+    "wide.stdout": "8777324d57bed5c30cca947a2d6807859574e8f2843c51a09d91a6cc963282e6"
+  },
+  "seeds": {
+    "flat": 6988956945905358566,
+    "nested": 8718836219915070979,
+    "skew": 5848155826575027635,
+    "wide": 7131195281878837066
+  },
+  "trees": {
+    "flat": {
+      "bytes": 49354347,
+      "files": 1536,
+      "sha256": "e4b3ba71ecc55a2e5f4c5112589e514a533340b73a01939ca665eab8ac3718e5"
+    },
+    "nested": {
+      "bytes": 47583090,
+      "files": 1536,
+      "sha256": "90dc3e67b7a7c6e4e76f4b14edf1b39168a42587a373a9cad81e6e710b8231c8"
+    },
+    "skew": {
+      "bytes": 47101441,
+      "files": 1536,
+      "sha256": "69771d616fd82a2dfb36d1981dadb5e30523fe82aa9296e9af12af1173838bb7"
+    },
+    "wide": {
+      "bytes": 47365647,
+      "files": 1536,
+      "sha256": "60fb8fdc1838a1a96d3abecb7fd1334db3933bcb1a38609db1847421a6ac3e20"
+    }
+  }
+}

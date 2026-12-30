@@ -1,0 +1,24 @@
+{
+  "hooks": "dd304ecbc68488d5fb0bc4e6526f47f34afe446eaffa04df7e3f2b1d156cb70d",
+  "script": "f0f3a06cbf1d468b97e28a01516267a66487c79bf6bf85b5f7aeb0c247f381f3",
+  "serial": {
+    "binary": "07684c58ea9c1d77fedbe7f3b08354d75bd1bcf51db89a08a82fcec2cba0981f",
+    "instrumented": "c97b935b0619ca215de65e1e14d4f8ad4c92bd0180224619bc40123c3ace6947",
+    "source": "00c02fe6c8884bd539e1287a108a6178f8e90fa7bf340d4b6cf8b8798278657c"
+  },
+  "shared": {
+    "binary": "d5428cb32e88d6bf4fdc2e961a96986e502a265a5c528ffb1a847c068bd9c0a6",
+    "instrumented": "40c2aa6d52bb80fb9850df9edc6a4ba7cba0ac5d176bfe836ebebf7cda5e97d2",
+    "source": "8c4117eea125ca497ba0fd621553e1bfcf866f57eaf3f66ddded8ea1c3ebf152"
+  },
+  "stock": {
+    "binary": "e3e9d48503386bbf3fbb91cf58ae25b961a67ab17906dc4762a82256b48308f4",
+    "instrumented": "1ca6affea0a5c5f877aa645ff1e50f4d54eda0a7c6c394b4b6581e9da6998b56",
+    "source": "b099828caf64c2734da37a12a12e20e9ee9e22ca69c38c7c9cdbf905d2cd0658"
+  },
+  "trial": {
+    "binary": "d3016f6b312d7dc4e754e8c980440bd0d282924d82b07fe7dc651ed6dd26cd54",
+    "instrumented": "5676fc8c12a694021fe1350dc3247c6e1f682da751756db070f734af5029ea37",
+    "source": "00c02fe6c8884bd539e1287a108a6178f8e90fa7bf340d4b6cf8b8798278657c"
+  }
+}

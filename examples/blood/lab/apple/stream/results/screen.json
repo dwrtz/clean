@@ -1,0 +1,27 @@
+{
+  "freeze": "b0e4c96c087ec5f030b7fead6d27036ec10efe55604e8c69d3a5f1fed3c5093b",
+  "scores": {
+    "batch": {
+      "cpu": 0.972689714,
+      "decision": "TRAIN",
+      "wall": 1.05450374,
+      "wins": 20,
+      "worst": 1.02360131
+    },
+    "direct": {
+      "cpu": 0.97205259,
+      "decision": "TRAIN",
+      "wall": 1.049746302,
+      "wins": 20,
+      "worst": 1.010102219
+    },
+    "shared": {
+      "cpu": 0.989779846,
+      "decision": "TRAIN",
+      "wall": 1.07116844,
+      "wins": 22,
+      "worst": 1.026518486
+    }
+  },
+  "selected": "batch"
+}

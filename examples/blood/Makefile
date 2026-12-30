@@ -145,7 +145,21 @@ replay-workers: build/measure build/tune-replay
 reproduce-workers: build/cgrep replay-workers
 	python3 lab/apple/workers/reproduce.py
 
-replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers
+.PHONY: replay-stream reproduce-stream
+replay-stream: build/measure build/tune-replay
+	cd lab/apple/stream/results && sha256sum --quiet --strict -c manifest.sha256
+	python3 lab/apple/stream/test_review.py
+	python3 lab/apple/stream/review.py
+	sh lab/threshold.sh lab/apple/stream/results/plain
+	python3 lab/apple/report.py --stream
+	sh lab/threshold.sh lab/apple/stream/results/main-port/plain
+	python3 lab/apple/report.py --stream-main
+
+reproduce-stream: build/cgrep replay-stream
+	python3 lab/apple/stream/pilot.py
+	python3 lab/apple/stream/trial.py reproduce
+
+replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream
 	sh lab/threshold.sh lab/apple/plain
 	cd lab/apple && sha256sum --quiet -c manifest.sha256
 	python3 lab/apple/report.py

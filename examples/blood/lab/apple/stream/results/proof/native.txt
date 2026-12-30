@@ -1,0 +1,8 @@
+Verified batch in 52.343 s, matched timed binary
+retire {'observed': 5, 'early': 5, 'late': 2, 'full': 0, 'claimed': 6}
+wait {'observed': 9, 'early': 0, 'late': 0, 'full': 0, 'claimed': 6}
+saturated {'observed': 0, 'early': 0, 'late': 0, 'full': 60, 'claimed': 65}
+cgrep matched rg for line output, counts, boundaries, statuses and fallback
+Directory search matched rg for numbered lines, file counts, ordering and statuses
+Directory search matched rg for numbered lines, file counts, ordering and statuses
+Matched rg on 9 tail cases, 24 ordinary and 5 TSan walks. ASan/UBSan and late rejection passed.

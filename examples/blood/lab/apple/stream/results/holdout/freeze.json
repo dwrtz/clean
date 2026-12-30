@@ -1,0 +1,58 @@
+{
+  "binaries": {
+    "batch": "40628880aa0b143d431959183285c8123c14612b9caa81173a5fb1f88d60d6a2",
+    "stock": "4bdcb8a714ee71214cdbefc6447d83b84d91fb22b268ec03ba31ca4b002c2b7e"
+  },
+  "proof": {
+    "log": "83ad336899c8b3a49d1a6a4916605f45c6dde101406be398f10df3fea5b5a602",
+    "name": "batch",
+    "proof_seconds": 52.3431997919688,
+    "snapshot": {
+      "cgrep": "40628880aa0b143d431959183285c8123c14612b9caa81173a5fb1f88d60d6a2",
+      "verified/Search/checked.c": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+      "verified/Slots/audit.log": "0ae971d496842d74977e981b3b3ea9b6c129b4c0382bd41bb1d49fe458f008d3",
+      "verified/Slots/checked.c": "c1b280458626fc06363866f3ec315465b0919b31f3927cc65bceb3f3515f9e03",
+      "verified/Slots/translation.log": "e90c25f3a8b40d6907e3fe788c5b8c8f8e845f860a606e3b4c77ce8719015d9a",
+      "verified/WorkQueue.log": "3954feaac80d670ca7c801c976cd9378f27797a37cea4bc3900cf8e191b7577e",
+      "verified/source/inputs.sha256": "b0aefcd3d1ac783089a179341f70af35a9b10f42b05061028b072696e7cc5001",
+      "verified/verified": "279a42596b0e397f384b131376a4e6192c86371600b3073d68240a46a1e65859"
+    }
+  },
+  "runner": "88730e96c6d423c1969075d572ea9a6fe959b7adf28f3d68cb18e8ff658d7a7b",
+  "screen": "2657e08c7ff63a09021ceb24e69512e18842e3a3a0b44c061de3bd68bc2714f2",
+  "selected": "batch",
+  "stress": {
+    "binary": "40628880aa0b143d431959183285c8123c14612b9caa81173a5fb1f88d60d6a2",
+    "name": "batch",
+    "regular": 24,
+    "remainder": 9,
+    "results": {
+      "retire": {
+        "claimed": 6,
+        "early": 5,
+        "full": 0,
+        "late": 2,
+        "observed": 5
+      },
+      "saturated": {
+        "claimed": 65,
+        "early": 0,
+        "full": 60,
+        "late": 0,
+        "observed": 0
+      },
+      "wait": {
+        "claimed": 6,
+        "early": 0,
+        "full": 0,
+        "late": 0,
+        "observed": 9
+      }
+    },
+    "sanitize": "9f1fe89a53bea7007ec521c85638450b42bf9ed3e18de050ae1272cbed402bb3",
+    "script": "344c66e663a0c9a346cf745eb40570c3efbab65737141240d37aa06043a6dac7",
+    "source": "00c02fe6c8884bd539e1287a108a6178f8e90fa7bf340d4b6cf8b8798278657c",
+    "thread_sanitize": "f3f41f1c66ed37530c796f1adec7e685e09deded9a9f57545ddade33f2a9b20f",
+    "tsan": 5
+  }
+}

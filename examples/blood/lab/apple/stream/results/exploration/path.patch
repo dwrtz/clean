@@ -1,0 +1,21 @@
+--- a/tree.h
++++ b/tree.h
+@@ -140,11 +140,5 @@
+         }
+         if (w) {
+-            if (p->pool) {
+-                if (base==AT_FDCWD && p->ndirs<TREE_DIRS) {
+-                    int d=fcntl(fd,F_DUPFD_CLOEXEC,0);
+-                    if (d>=0) p->dirs[p->ndirs++]=base=d;
+-                }
+-                if (tree_share(p->pool,path,start+n,base,base==AT_FDCWD ? 0 : start)) continue;
+-            }
++            if (p->pool && tree_share(p->pool,path,start+n,AT_FDCWD,0)) continue;
+             struct tree_file f={path,path+start,fd,0,0};
+             if (tree_read(w,&f)) break;
+@@ -529,5 +523,4 @@
+             pthread_cond_destroy(&q.ready);
+             pthread_mutex_destroy(&q.lock);
+-            for (int j=0;j<p.ndirs;++j) close(p.dirs[j]);
+             free(q.jobs);
+             return result;

@@ -1,0 +1,37 @@
+--- a/tree.h
++++ b/tree.h
+@@ -139,4 +139,6 @@
+ /* Count gaps before matching lines or a chunk boundary. Issue four
+    independent comparisons at a time for long gaps. */
++static inline uint32_t short_pack(uint8x16_t a,uint8x16_t b);
++static inline uint32_t tree_mask32(bytes32 x) { return short_pack(x.val[0],x.val[1]); }
+ static size_t tree_newlines(const unsigned char *s,size_t n) {
+     size_t count=0;
+@@ -146,5 +148,5 @@
+         for (size_t i=0;i<128;i+=32) {
+             bytes32 v=load32((s+i));
+-            count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
++            count+=__builtin_popcount((unsigned)tree_mask32(eq32(v,nl)));
+         }
+         n-=128;
+@@ -153,5 +155,5 @@
+     while (n>=32) {
+         bytes32 v=load32(s);
+-        count+=__builtin_popcount((unsigned)mask32(eq32(v,nl)));
++        count+=__builtin_popcount((unsigned)tree_mask32(eq32(v,nl)));
+         n-=32;
+         s+=32;
+@@ -237,5 +239,5 @@
+             bytes32 a=tree_hit_mask(s,width-1,first,last,&minima);
+             bytes32 b=tree_hit_mask(s+32,width-1,first,last,&minima);
+-            mask=(unsigned)mask32(a) | (uint64_t)(unsigned)mask32(b)<<32;
++            mask=(unsigned)tree_mask32(a) | (uint64_t)(unsigned)tree_mask32(b)<<32;
+             i+=64;
+             starts-=64;
+@@ -268,5 +270,5 @@
+        even after a match on the last unterminated line. */
+     if (p->numbers && !last_chunk) *offset=line+tree_newlines(seen,(size_t)(end-seen));
+-    if (!p->text && (mask32(eq32(minima,splat32(0))) ||
++    if (!p->text && (tree_mask32(eq32(minima,splat32(0))) ||
+                       memchr(data+i,0,n-i))) return -1;
+     return 0;

@@ -1,0 +1,114 @@
+--- a/tree.h
++++ b/tree.h
+@@ -29,5 +29,5 @@
+     const char *name;
+     int dir,directory;
+-    size_t hits;
++    size_t hits,limit;
+ };
+
+@@ -104,5 +104,5 @@
+         }
+         if (w) {
+-            struct tree_file f={path,path+start,fd,0,0};
++            struct tree_file f={path,path+start,fd,0,0,0};
+             if (tree_read(w,&f)) break;
+             continue;
+@@ -121,5 +121,5 @@
+         }
+         const char *leaf=base==AT_FDCWD ? path : path+start;
+-        p->files[p->count++]=(struct tree_file){path,leaf,base,type==DT_DIR,0};
++        p->files[p->count++]=(struct tree_file){path,leaf,base,type==DT_DIR,0,0};
+     }
+     if (closedir(dir)) ok=0;
+@@ -398,4 +398,83 @@
+ }
+
++#include <sys/attr.h>
++#include <sys/vnode.h>
++#include <stddef.h>
++
++struct tree_record {
++    uint32_t extent;
++    attribute_set_t attrs;
++    uint32_t error;
++    attrreference_t ref;
++    uint32_t type;
++};
++_Static_assert(sizeof(struct tree_record)==40 && offsetof(struct tree_record,ref)==28,"Darwin attribute ABI");
++
++static int tree_bulk(struct tree_plan *p,const char *prefix,size_t len,int fd) {
++    enum { WINDOW=16384 };
++    const size_t start=len+(prefix[len-1]!='/');
++    struct attrlist request={.bitmapcount=ATTR_BIT_MAP_COUNT,
++        .commonattr=ATTR_BULK_REQUIRED|ATTR_CMN_OBJTYPE|ATTR_CMN_ERROR,
++        .fileattr=0};
++    unsigned char *buf=malloc(WINDOW);
++    int base=AT_FDCWD,ok=0;
++    if (!buf) goto done;
++    for (;;) {
++        int records=getattrlistbulk(fd,&request,buf,WINDOW,FSOPT_PACK_INVAL_ATTRS);
++        if (records<=0) { ok=!records; break; }
++        size_t cursor=0;
++        while (records--) {
++            struct tree_record r;
++            if (WINDOW-cursor<sizeof r) goto done;
++            memcpy(&r,buf+cursor,sizeof r);
++            if (r.extent<sizeof r || r.extent>WINDOW-cursor || r.error ||
++                (r.attrs.commonattr&(ATTR_CMN_NAME|ATTR_CMN_OBJTYPE))!=(ATTR_CMN_NAME|ATTR_CMN_OBJTYPE) ||
++                r.ref.attr_dataoffset<0) goto done;
++            size_t pos=offsetof(struct tree_record,ref)+(size_t)r.ref.attr_dataoffset;
++            size_t bytes=r.ref.attr_length;
++            if (pos<sizeof r || pos>r.extent || bytes<2 || bytes>r.extent-pos) goto done;
++            const char *name=(const char *)buf+cursor+pos;
++            cursor+=r.extent;
++            size_t n=bytes-1;
++            if (name[n] || memchr(name,0,n) || memchr(name,'/',n)) goto done;
++            if (*name=='.') {
++                if (!strcmp(name,".git") || !strcmp(name,".gitignore") ||
++                    !strcmp(name,".rgignore") || !strcmp(name,".ignore")) goto done;
++                continue;
++            }
++            if (r.type!=VREG && r.type!=VDIR) continue;
++            if (start+n>=PATH_MAX) goto done;
++            char *path=malloc(start+n+1);
++            if (!path) goto done;
++            memcpy(path,prefix,len);
++            if (start>len) path[len]='/';
++            memcpy(path+start,name,bytes);
++            if (r.type==VDIR) {
++                int sub=openat(fd,name,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
++                int rc=sub<0 ? -1 : tree_bulk(p,path,start+n,sub);
++                free(path);
++                if (rc) goto done;
++                continue;
++            }
++            if (p->count==p->capacity) {
++                size_t cap=p->capacity ? 2*p->capacity : 256;
++                if (cap>SIZE_MAX/sizeof *p->files) { free(path); goto done; }
++                struct tree_file *files=realloc(p->files,cap*sizeof *files);
++                if (!files) { free(path); goto done; }
++                p->files=files;
++                p->capacity=cap;
++            }
++            if (base==AT_FDCWD && p->ndirs<TREE_DIRS) p->dirs[p->ndirs++]=base=fd;
++            const char *leaf=base==AT_FDCWD ? path : path+start;
++            size_t limit=0;
++            p->files[p->count++]=(struct tree_file){path,leaf,base,0,0,limit};
++        }
++    }
++done:
++    free(buf);
++    if (base!=fd && close(fd)) ok=0;
++    return ok ? 0 : -1;
++}
++
+ static int tree_search(int argc,char **argv) {
+     int fixed=0,single=0,count=0,sort=0,i=1;
+@@ -428,5 +507,5 @@
+        benefit from parallel directory traversal and private path buffers. */
+     p.split=!single && !sort && !p.numbers;
+-    int rc=tree_collect(&p,NULL,root,len,fd);
++    int rc=p.numbers && !sort && !single ? tree_bulk(&p,root,len,fd) : tree_collect(&p,NULL,root,len,fd);
+     if (!rc) {
+         if (sort && p.numbers && p.count) qsort(p.files,p.count,sizeof *p.files,tree_order);
