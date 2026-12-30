@@ -31,12 +31,16 @@ def control(info):
 
 def verify(root, info, name, pin):
     freeze = read(RESULTS / "holdout/freeze.json")
+    proof = read(root / "proof.json")
     stress = read(root / "stress.json")
     cap = read(root / "capacity.json")
     valid(root / "src", info["binaries"][name])
     evidence.capacity.validate(cap)
-    check(snapshot(root, info, name) == freeze["proof"]["snapshot"]
-          and digest(root / "proof.txt") == freeze["proof"]["log"]
+    check(snapshot(root, info, name) == proof["snapshot"] == freeze["proof"]["snapshot"]
+          and digest(root / "proof.txt") == proof["log"] == freeze["proof"]["log"]
+          and proof["name"] == name and proof["proof_seconds"] > 0
+          and all(stress[k] == freeze["stress"][k] for k in
+                  ("name", "regular", "tsan", "remainder", "script"))
           and stress["source"] == cap["source"] == info["binaries"][name]["source"]
           and stress["binary"] == freeze["binaries"][name]
           and read(root / "build/approval.json") == receipt(root, pin, name), "stale M4 build")
@@ -48,10 +52,22 @@ def receipt(root, pin, name):
                 binary=digest(root / "build/cgrep"))
 
 
+def managed_root(link):
+    check(link.is_symlink(), "missing M4 release")
+    target = Path(os.readlink(link))
+    check(len(target.parts) == 2 and target.parent.name.startswith("release-m4.")
+          and target.name == "build", "unmanaged M4 link")
+    root = link.parent / target.parent
+    check(root.resolve().parent == link.parent.resolve() and not (root / "build").is_symlink(),
+          "unexpected M4 release path")
+    return root
+
+
 def main(check_only):
     check(platform.system() == "Darwin" and platform.machine() == "arm64", "requires native Apple Silicon")
     if not check_only:
         if LINK.is_symlink():
+            managed_root(LINK)
             LINK.unlink()
         check(not LINK.exists(), "build/m4 is not a managed link")
         run(BLOOD, "make", "build/cgrep", "build/tune-replay")
@@ -60,8 +76,7 @@ def main(check_only):
     info, name = approved(RESULTS, pin)
     control(info)
     if check_only:
-        check(LINK.is_symlink() and LINK.resolve().name == "build", "missing M4 release")
-        verify(LINK.resolve().parent, info, name, pin)
+        verify(managed_root(LINK), info, name, pin)
     else:
         root = Path(tempfile.mkdtemp(dir=BUILD, prefix="release-m4."))
         stage(RESULTS, root, False)

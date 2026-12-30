@@ -178,6 +178,7 @@ m4: | build
 
 check-m4: build/cgrep build/tune-replay
 	python3 lab/apple/overlap/release.py --check
+	python3 lab/apple/overlap/test_install.py
 
 replay-apple: build/measure replay-adaptive replay-compact replay-layout replay-workers replay-stream replay-overlap
 	sh lab/threshold.sh lab/apple/plain
