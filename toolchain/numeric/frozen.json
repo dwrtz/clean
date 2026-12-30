@@ -1,0 +1,38 @@
+{
+  "numeric": {
+    "../schedule/Grid.lean": "f3828f1454b08b6c8ddb03162d69d9bc024ff560e9c33e09625eb7f739f4072b",
+    "Contract.lean": "02aaa9c4ffeecc6db9baae7fa78e8ee731e1f7221741accc51d4c8c17d9cfed5",
+    "Domain.lean": "76d39325f2ab6f51a30bb0d1a0931fab87a0c08bcc2a3b83bfdd155fb61a7b95",
+    "Emit.lean": "486fb6b4d890964531859bb9adf3db73edc7c5dea0696ae9a5572987c7708416",
+    "Meaning.lean": "c30467fafc5ad9f59a4722bf20186767aa9197dc7d359e369bef07d16203e1d8",
+    "Plan.lean": "cfe6d87839b6adf43ea063fbc2ad3e01142ed9ccf47a37ae8e2b5735b1c3a1d6",
+    "Rounding.lean": "dc90639c8f9c9f1ab6c7c1ddaf7f63e0c905a6091dab97d4a14f563bf377b6f5",
+    "Trace.lean": "4866373b2ef2bfe454f5d68f197465c2b19c93d333a88c36c9dcc98b42e5a228",
+    "data.py": "27403ec665cca4bbd04e3e236e4f0cee4bf446623f9c5adad93c2db15f57e2a6",
+    "kernel.py": "d9f0954369323f7619a482bf8250cd1192aea382a44b472ccc0051a585b193e9",
+    "opt.py": "1aeea0054c143eccec5768e258e8c6af792e20185d735923b8394117d8e97b2e",
+    "test.c": "e33e20d6ab59dc3e6a0f808d9fdac08b850f9729679d41a430e50bcda412c0cd"
+  },
+  "scan": {
+    "../optimize.py": "5513c6427a01e2f1c934b3aeb4f80f9fe7d816a1735cc2c029c794ecb9750b54",
+    "Rewrite.lean": "1d8ff211dfe362c27b25c191ca11cfcc1b07746f15ba7b80b89c528f25f38672",
+    "ScanC.lean": "5ff2ab43aec2be41f33ae66e173fefd2e5b485f0311eefbbcd44485bbe0650d6",
+    "ScanIR.lean": "18120b32d049a30d67361964ad607e4fcf415c869e8e61f5e4fdd996505e2bee",
+    "Schedule.lean": "d38da176da908e75a9e46d38303dd633a56d8216857a172d92d784b9686c31ad",
+    "agent.py": "7758ce04135783dd02fdf10aa9a6e09db7f1536931c3b8413037a19656d66e7a",
+    "ir.py": "cbc64bf4a572de4ea954e06ea67fe589a5692b871e771c7c4750ad33bdb920b1",
+    "prove.py": "f3b6ef827c4c30e4dc005eaa88b2a327ec2333ee10263a6a0c84022ea8310806",
+    "synth.py": "61473bc7780ad07e185a3def39ea6158099ba2d87dfb9bef23cb4e47632c34ef",
+    "test.c": "9ba2fdb2576465674156374eb49a9391549f6e23337037335e08670d911d0044",
+    "test_scan.py": "47a4fd21a77adf39d71fb853972d8a68d5cdb55d552a26e6868802121599dba7"
+  },
+  "schedule": {
+    "Grid.lean": "f3828f1454b08b6c8ddb03162d69d9bc024ff560e9c33e09625eb7f739f4072b",
+    "Kernel.lean": "0b9158b6d06061a0533493e535be3e79b60d57cb29a89b40f10a0ca91a0c0443",
+    "Product.lean": "a82c7a8cba7a6ddcdebdad94d22486082c3c576a1be998b8ef944bce07c4e323",
+    "Tiles.lean": "2cc4adb1ed36816f21c1d17aef039591aa95a18b94af8df5d956fba8bf11b4f6",
+    "product.py": "1ff8d444da1613c8dc6e49737a61d2c2abb42a9914adfdf4f3eab13c516a5c54",
+    "tiles.py": "4df6d6bcfc5f6b98b9e7504056b78af0ad031536fc17ad9a7c218c098461d7b7",
+    "tune.py": "8ba056e196f3dedacf27a31196ab7ef477271e778fcdeec9656f429f7c54808c"
+  }
+}
