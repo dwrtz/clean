@@ -1,0 +1,138 @@
+{
+  "cost": {
+    "log": "8e81b47b66d1aed5b76a07ba8457599e445bab8e704d24217a8332b1f7cc6e69",
+    "seconds": 54.515,
+    "verified": true
+  },
+  "recipe": "3b2b4c01166002de00dcbe4800a738036847a170eee2ba392a10835501a00b2a",
+  "selected": {
+    "cgrep": "split",
+    "cjq": "packed"
+  },
+  "snapshot": {
+    "binaries": {
+      "cgrep": "0caad6ed265d01f51deb86751037315fe4dcd57298f06495ea8b86f05a60d9bf",
+      "cjq": "ba8c4adf482ba09e3c524ce1939d4d243d3869680e1ab2e12d1ffba7d29392d0"
+    },
+    "generated": {
+      "Policy/checked.c": "f780228ddf15808f5d9791df47735d6a3e873a16ac2a32430343d0a40327a920",
+      "Query/checked.c": "ee82391e70e55624defbe79f2e7c15fc28f41de18cc528f987275b9c26784eba",
+      "Search/checked.c": "bccf78261e18647b44026b6649f6157f6a5917f3c297d3f4d033ddb1b71d0105",
+      "source/inputs.sha256": "daef1cd33305ada8e451374dda340ce095a05016d5402291bd4e7c88c366f389"
+    },
+    "inputs": {
+      "cc": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+      "controls": {
+        "cgrep": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+        "cjq": "2a2f749d856762a073d20f264e2d9015dd15fe7d7317ce1ba368496f38f695e7"
+      },
+      "refs": {
+        "cgrep": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+        "cjq": "ac60d44ed0051eff3dfb17702817d4020f2465572eaad97a5ebaefe2397990eb"
+      },
+      "scripts": {
+        "lab/command.h": "ce2bc91f5376c8c3cf291960d859f53157bf2f62d4c6c5fcb7f97f17886a9146",
+        "policy.c": "a406b6d92d6c8940356b21a4460db6b283b344e50ef3b9dae5cba5b65ae8742c",
+        "tune/build.sh": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+        "tune/loop.c": "dd6a2a4f163cddfdd4f0024f0cbc764ea2905715938ff01286bf0ee55f1d0572",
+        "tune/workloads.h": "77f54744cf9dd598c49e6810483bfddf733915e975431bee4fa1b2cacc4b9a8b"
+      },
+      "sources": {
+        "QueryAgent.lean": "67afcc054fba69f00224e6282ab25277c8c88abc45022b133f2ad5bcf6b481c8",
+        "QueryProof.lean": "911fc48e3e21d80215bef1b588badd367e42d88e7a4d8bfd5c6966ead3de6c11",
+        "QuerySource.lean": "16c7f7f1f45f8cdaf2aded34d86aa87b7c9808267a28be75af70284026779431",
+        "QuerySpec.lean": "2a34cffcc6e8dd6213049d0a6c0a32be8a529ec5089a768c84f21c308ae4c04f",
+        "bandwidth.c": "7c09ca85cea73960ad3d3597a54437377de57557d935297770a7654bcbc80b67",
+        "bench.py": "89ca3f4a1d48c953d1a40878c71ca0c0f40173f944b5a90c4e9bb7be322035f9",
+        "compiler.py": "ba9dbbee7b6266a42e4a0c5f921be0200cc7b9c1f616ef2c1b64ff42c5ad51cc",
+        "contract.clean": "d1837cd2015472ee97dd5a373019a7eb6370c029a70ed72eca0e95db9fe31991",
+        "counters.c": "ab1d077dca472c863e3c6a712d0f09e8867b001a80229f1ba19b1bddace68c8d",
+        "differential.py": "155540313148827d7516edb6a288ddc1f5f78cdd3e782cadb16d820636378e8c",
+        "duel.c": "3df2cf6a25539173d122e5b95c0f42a9f0b6635a988066f7616b42dd26a76b8c",
+        "grep.in": "e2c12c36691d0f7db1d2ba484b8060472dc00e2e9b5122a68fca1745559309d1",
+        "io.c": "dd7d757bc95a6faa2e37489d79371600d535fdc3d7782e4b748ca660e55da442",
+        "json.in": "3d27025386a20b7031319a05d75b9a46f318b9784f319fca9c920a8c65aaad65"
+      },
+      "training": {
+        "corpus/events.ndjson": "ca25d73500cfdbb3433aba9c949a497a42019a85e24788ba2d73484ad4b5a446",
+        "independent/Packages": "2efd6103f013081f8118f4c9f228739bc97bff2e4e1de496f80458c7e72a24ac",
+        "independent/packages.json": "60ae932700b94d959412a529c66ec6658827eb785394d90719675df2068ad3c3",
+        "independent/packages.ndjson": "7c32cb6eb04bd9eea963194d2646a74e3fd1eb47414ab615e60a03cb97c62429",
+        "independent/readings.ndjson": "169594c9ca2414b9460baf85daab9bd6e27edb12d4b6832d2c2fd7cd0d816dbd"
+      }
+    },
+    "proof": {
+      "build/verified/QueryProof.log": "d5a2b2ed1cb7a246495295d411ce7df06e4a8c929ba6cb55485e54a7ba2da95e",
+      "build/verified/verified": "1ed25649c727e3115557e78111ab0034ef17ee8f141a0c887b054dea4394e564",
+      "proof.txt": "8e81b47b66d1aed5b76a07ba8457599e445bab8e704d24217a8332b1f7cc6e69",
+      "src/inputs.sha256": "daef1cd33305ada8e451374dda340ce095a05016d5402291bd4e7c88c366f389",
+      "src/run.clean": "3b2b4c01166002de00dcbe4800a738036847a170eee2ba392a10835501a00b2a",
+      "tests.txt": "6d038560fbc6c0ae90be88f2659dee01aca2ecd2af2bb7e4e957ba376806f03c"
+    },
+    "rules": {
+      "holdout.py": "0a190cdbe59ee6d0a8590e4964c5a2178484e03e95e0dede3ba8250d69f1e724",
+      "vote.py": "9747fc56e841904c851a26bbb8a2cb8613968287fc113e603232774b624cde4d"
+    },
+    "search": {
+      "bandwidth.csv": "b0a6af7f844b08dbf9d6552a8190daa8e8b435cf34733b1800bb506fadaa5a7d",
+      "duel": "235c8ff9af0d7f206fb486966e759f4c929c210e94536d1de808fecd689f94cb",
+      "ends/cgrep-pmu.csv": "0fdd3ed0dd7b8303401c6fc712bbb6e209fdb282e3db4cbc4b91479c5865aec9",
+      "ends/cgrep.csv": "0d0886c899e0c35ee07efb6982c543bb23aa7ebf8c7f93c214c2369383c7545d",
+      "ends/check/proof.txt": "99097e4daf8266c1149685a5524b47b0d0c80062288b962bf3075cd1c5437ad8",
+      "ends/cjq-pmu.csv": "5b3be82bdad2266d3dc703cf3d803c9c8ced5d3987f21caf1f33996c17efbc68",
+      "ends/cjq.csv": "e0ec1134ab369523f2b64e9e84203166ee0939fb6730f0cad06ccb9deff46241",
+      "ends/plan.json": "ee81ae57df8b1169b1acc46302ac98f216d4e1f77212fd94549267fad5cc43bc",
+      "ends/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "inner/cgrep-pmu.csv": "a7628542c4daede92f0e0a0b652fd5bc723ba7395dfe61183ff3b98876979b70",
+      "inner/cgrep.csv": "002985d22540b365f0691c25a5faad48ce18410ac14434fd9b0a518c1f788439",
+      "inner/check/proof.txt": "bb0a6d28cf3a85a376b7dcb18eca5752ee79bdbe0a9f8546c2d09f2c84045dc5",
+      "inner/cjq-pmu.csv": "718324062042046a6f5b0348812aa72636cc6c1a8846582213a337ca5b69424a",
+      "inner/cjq.csv": "97c76098ecfb42148ac09b9b7146cb5c9ef212b5263ef14637c746034acfeea9",
+      "inner/plan.json": "00600b4d7396c73bca37b383754edf7245f695f802a2cea039315458868e979a",
+      "inner/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "packed/cgrep-pmu.csv": "ab79d65064ef1d50e76e41b573430fddfa272749bf645fcf006d8ad8b1bf4716",
+      "packed/cgrep.csv": "c3911d7f19bc39216f7f8a778f61f51c92f76a869f6a7357fb5354e2323c03bd",
+      "packed/check/proof.txt": "bc9f68a7056ad74348870d4abdd31e85dbb17016a7171c03b37d74fdd69df17a",
+      "packed/cjq-pmu.csv": "41cf68662198a3ca1f2e81ce470e727d39da91762c4fc5731a754ebb2d14a894",
+      "packed/cjq.csv": "d00e6c9b390ee8eafca534311ae08bbe878404f97646b753529a9c1260c7960e",
+      "packed/plan.json": "fd2553fdc0147603f80a0ba39bfb88ab73704ca92c9137ad5c89340736a12e1b",
+      "packed/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "paired/cgrep-pmu.csv": "b84295996f121199c25bac9cce2b35378e5039f83683e324174576aa8afc48e8",
+      "paired/cgrep.csv": "6cf00333f95622112820af6335af0fcad466a2e370c1e2a33cd7dd23afab2eed",
+      "paired/check/proof.txt": "405bf55b25238f69b5faeacedc1e649f6428dd95c51eaa630147bf549db33776",
+      "paired/cjq-pmu.csv": "40f3a2c495645b7d21b2868aa03f8b60877e3aaf5ae0b5b3216f50fda365d0b1",
+      "paired/cjq.csv": "9bd227e80f62a58d5173ac1645a197fa7befd1f75c9903ceafd44ae1225ec605",
+      "paired/plan.json": "7a3e07a52d8a981178e2ece85245753fe91fbcf530966eb3ed10d82abcb45b40",
+      "paired/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "proofs.json": "2480bc9deff4ee3bc2af66875a89810f44e0716dd15b835a98b1c3aef0871b6a",
+      "search.json": "c0b2b82372deef7ad59f772d508fc32009e3339cacb985ac627b2076f6763255",
+      "single/cgrep-pmu.csv": "85bae3490af786553df44de7b21d07bd3a620218d59e51a4ce466a83d225427c",
+      "single/cgrep.csv": "297c12d8b99db3806327dc58310550a316da0824706ff382c02653d30be3e7b4",
+      "single/check/proof.txt": "5864fa21c8fa2bb231ca0a29704a313e867d55576e4709a93b706c6aaa45047b",
+      "single/cjq-pmu.csv": "58768e30d67627cbcf4b46c205dcd409d3af650df54f3ccae50ca4e0d30bb7c9",
+      "single/cjq.csv": "39c854b1f6053998fb0b55c349753607369bf91f388621f9ff494ce6ffbda809",
+      "single/plan.json": "5da874d610859e0f4fad5cfa94a0af1ca2a46d0d9fb199363102d39075c024ab",
+      "single/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "split/cgrep-pmu.csv": "09f16fcfb5242527f80548aba09e758de05989d0434f9c0d0295461713b05012",
+      "split/cgrep.csv": "e2feb482d0ff35987a113fdab1132a3800322d2485401c41442c356eda8b7368",
+      "split/check/proof.txt": "8e1f36221817e55321469b6e5cbe45c9275ab2e4289faa9c685db3baeae7e0ea",
+      "split/cjq-pmu.csv": "b2ccf0fa1550ece4b52103017051fd28719392e53bbe1fa4763b83ffaf6395c3",
+      "split/cjq.csv": "79c75471ab793754a83253de1429b9b5ff4d85c878a8868c24e4472f8cf8ccac",
+      "split/plan.json": "815d98dfc66d694db83d5feffffafb7ad5f3d96970ad6d37d9ea49acaa795e7a",
+      "split/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0",
+      "wide/cgrep-pmu.csv": "8a6672fa0a6460a8d9c6b03b5d82193c2affaa07507f3d149d9c736e72dde70f",
+      "wide/cgrep.csv": "b8a36ce5bc6e4101d93dc3df8e795ab882d554a8b54f589da80bba64249f42bb",
+      "wide/check/proof.txt": "71bd26f17287ac56743b8b3dfe81c7699b666764c65a5e190432fea934e94b46",
+      "wide/cjq-pmu.csv": "c985a94bfd07f0cee141dbdfd858b76d24dc583af8cfb53e07920633ea74f2fe",
+      "wide/cjq.csv": "28efb37498b42e76cb4fc2c1b3c25e9211a0f23654d8fc57e1fd79e9efae16e5",
+      "wide/plan.json": "d0c5dc3a1ea2a97dd77c1b9a4fee94b1e71bdf6759277bde856e4992c82d9863",
+      "wide/tests.json": "04fcb25c8d7c6f15f9f63a04d4312606d1cde448541230644eb3802bb99babd0"
+    },
+    "tests": {
+      "test-grep.sh": "b99dc43dec31365c4f6a0e74138c1ab83854a699f964e8facb7170ef138d7b54",
+      "test-jq.sh": "2ffc6eb4aff4c88a101065cc080350b5165a11a86a5a49e2ac999e323617ca2b",
+      "test-tree.sh": "33b09088a68d02a03b40cc248848eee3572728729ec0144b80294d76b3716a3e"
+    }
+  },
+  "source": "daef1cd33305ada8e451374dda340ce095a05016d5402291bd4e7c88c366f389"
+}

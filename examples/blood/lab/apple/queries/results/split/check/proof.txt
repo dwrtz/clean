@@ -1,0 +1,3 @@
+Checked 1 declarations in /Users/djwurtz/proj/clean/examples/blood/build/query-run/fresh/split/check/build/verified/QuerySpec.lean
+Checked 1 declarations in /Users/djwurtz/proj/clean/examples/blood/build/query-run/fresh/split/check/build/verified/QuerySource.lean
+Checked 6 declarations in /Users/djwurtz/proj/clean/examples/blood/build/query-run/fresh/split/check/build/verified/QueryProof.lean

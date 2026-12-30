@@ -1,0 +1,114 @@
+{
+  "cases": {
+    "control": {
+      "cgrep": {
+        "binary": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+        "counters": "97c82f93034e069c9140658f3f55ba5ba83826daae4a298cc819b4cf70620fdd",
+        "disassembly": "9340d6420e87cd0e13a08c3f77f92db6862fdc9a7d960df865dd0fbfc58f9782"
+      },
+      "cjq": {
+        "binary": "2a2f749d856762a073d20f264e2d9015dd15fe7d7317ce1ba368496f38f695e7",
+        "counters": "5dbba1b35192a033dccdebf1fc847cf32e95c04b14268f183f598bb47c0c66fa",
+        "disassembly": "bc19128128f963e65548fb8f63b04322a54c5fc3181b91f24b1e322fc436382a"
+      }
+    },
+    "ends": {
+      "cgrep": {
+        "binary": "6a476392cf19f6a82509977cc92e53ecaf61ca8347f6a93a8c386251d699ade6",
+        "counters": "c8cd1f4344238d1109250e59fdead12e210d322eeced70f7569c34746487b997",
+        "disassembly": "2768e0010446089a7c6f6d3587b3f8a55033bf27d87c20754f45e84a970766fd"
+      },
+      "cjq": {
+        "binary": "7d5ba2351ee1829aad34f68ca029c34e37c923700d180908f21b2f22fd3c0355",
+        "counters": "cc33e225545a9af1d36458194e948465d25e1f4d0e2a529d9499ea901ed22cd9",
+        "disassembly": "55d581799ae6f323646e7bf27aa9a58751a3cb681963360e4c95ca1f00aeb67c"
+      }
+    },
+    "inner": {
+      "cgrep": {
+        "binary": "9a4eebf33b2504e61e4c4e069dea16916ef904fa8c8a84b8eb6a83a6572b2e77",
+        "counters": "60dc5a67c4b251d5bd7e869b211172267613e257a872950971cb531fa15d8047",
+        "disassembly": "a57d36fd6c931303c7f542f56f57a2e5ee3fe4676436304ff489e0337bee1a21"
+      },
+      "cjq": {
+        "binary": "3e11e66ebd75a409ea61aaea8bec40e3661ef6fea56c1b0c17d4a0f25d3f2444",
+        "counters": "130ffb0e960df1ef06d185ff49b71f81787ac90feeb02c618d3023956abb04e6",
+        "disassembly": "f2205f7c38c52b281a8f1c09583e43c5ab3947f8c61eff1c8f84b7f7bead5324"
+      }
+    },
+    "packed": {
+      "cgrep": {
+        "binary": "1ee12588f61cc92cc87631eaa599baeaddbfd68b76e16531db5e932b6c31d696",
+        "counters": "1a85a415fe10b7f6afe545a69085698b18f5a82251c1f514bea1fa61a31e4d26",
+        "disassembly": "a6d75481a59a6ef434e64749ccdb0c0236924440d89d2030f61c0a96316ab1ef"
+      },
+      "cjq": {
+        "binary": "ba8c4adf482ba09e3c524ce1939d4d243d3869680e1ab2e12d1ffba7d29392d0",
+        "counters": "fcbf5cdf015c04c6006a58f35389eb8857bca4a30ec0ed01456bcffa847ab311",
+        "disassembly": "b50ce619b5282e81cb898cb19f6f0e7857fd4c6ffcca5d77ad18d08ed0c55df0"
+      }
+    },
+    "single": {
+      "cgrep": {
+        "binary": "f1ddc8d97633bb15f3db2861f11272915e7dfe1ef8d3d10285ff7918019fd33b",
+        "counters": "f8360ebbf8388a34a98fb7a59b8514501fbc307c9fdd8f204995f4c4e230c88b",
+        "disassembly": "c81bd6cfdc9546ae37b52c82eedec91e6304ceb286ce335b1dec5dddb0b35365"
+      },
+      "cjq": {
+        "binary": "f0e6f5a185d3c98bf2685177d6baabcda8ba5edadfda7cb806ca3e88227ba04e",
+        "counters": "8e2de96a23bafb17f7720fd4de81c3a0f062ffd0016a365a9850b40b9c2f6c0d",
+        "disassembly": "45d9af6909ac493d64db18227df6eb78966630f89f875c641380940175a1b6b3"
+      }
+    },
+    "wide": {
+      "cgrep": {
+        "binary": "ffcc13011c81cf1fc8e99c1540eea90b2ddf6b4af139b33ee288f8047d619033",
+        "counters": "2fd7a0247a82c674736b209480133fcceebdc417f1ba744dc0774c3096ab3174",
+        "disassembly": "a1437770b4d57e8d79a383a1428747899cc729bb423024e5b74472fc1e4feddf"
+      },
+      "cjq": {
+        "binary": "fcfea969fff4f9f1ba5cf83a0dcfdebc3b3655cd2219b6e402f81f84eafbc27d",
+        "counters": "087d330cee418a44d080f93b0560391a2d1d689bfbe5cf2adc3f0ac7fc4fb5b6",
+        "disassembly": "1433eaa1b1300dfe81a57d90013223a83c3c0d6b889acd56e6f73847f103d29f"
+      }
+    }
+  },
+  "cc": "Apple clang version 21.0.0 (clang-2100.1.1.101)\nTarget: arm64-apple-darwin25.5.0\nThread model: posix\nInstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin\n",
+  "controls": {
+    "cgrep": "f4b34cade55fb3e35a8864324c1b22193d2fd12999666148c0e94485478f518d",
+    "cjq": "2a2f749d856762a073d20f264e2d9015dd15fe7d7317ce1ba368496f38f695e7"
+  },
+  "programs": {
+    "bandwidth": "ee1675f652da926938368f655c7b9ff344cb24394c163b9d498a76758d6e0b8b",
+    "duel": "235c8ff9af0d7f206fb486966e759f4c929c210e94536d1de808fecd689f94cb",
+    "io": "4d8a1fabc3c0dc0c704c18ac081b55d42d6294af0a4ea8b9a6933497125e7aec"
+  },
+  "refs": {
+    "cgrep": "027fc00c87e24e3182523b321ce8a236939192c5b78426264cd2350c88cc6f62",
+    "cjq": "ac60d44ed0051eff3dfb17702817d4020f2465572eaad97a5ebaefe2397990eb"
+  },
+  "scripts": {
+    "lab/command.h": "ce2bc91f5376c8c3cf291960d859f53157bf2f62d4c6c5fcb7f97f17886a9146",
+    "policy.c": "a406b6d92d6c8940356b21a4460db6b283b344e50ef3b9dae5cba5b65ae8742c",
+    "tune/build.sh": "e1cddb969a88430bc02ee66142a4ab1516660e54089b39a905daa986821806e2",
+    "tune/loop.c": "dd6a2a4f163cddfdd4f0024f0cbc764ea2905715938ff01286bf0ee55f1d0572",
+    "tune/workloads.h": "77f54744cf9dd598c49e6810483bfddf733915e975431bee4fa1b2cacc4b9a8b"
+  },
+  "sources": {
+    "bandwidth.c": "7c09ca85cea73960ad3d3597a54437377de57557d935297770a7654bcbc80b67",
+    "bench.py": "9974a0e661764388d09317c1d99548aa6d8c649c0e68b7efcaaa337bdba79b2f",
+    "compiler.py": "f690cce6e5029db0af86c1421d41009e242bea9cf0bc6ba4b7c837d79cd7fb03",
+    "counters.c": "ab1d077dca472c863e3c6a712d0f09e8867b001a80229f1ba19b1bddace68c8d",
+    "duel.c": "3df2cf6a25539173d122e5b95c0f42a9f0b6635a988066f7616b42dd26a76b8c",
+    "grep.in": "c25d07129d9a1c1fc13243c89586826e42bf209f577f71af27e6f78f0f606492",
+    "io.c": "dd7d757bc95a6faa2e37489d79371600d535fdc3d7782e4b748ca660e55da442",
+    "json.in": "3d27025386a20b7031319a05d75b9a46f318b9784f319fca9c920a8c65aaad65"
+  },
+  "training": {
+    "corpus/events.ndjson": "ca25d73500cfdbb3433aba9c949a497a42019a85e24788ba2d73484ad4b5a446",
+    "independent/Packages": "2efd6103f013081f8118f4c9f228739bc97bff2e4e1de496f80458c7e72a24ac",
+    "independent/packages.json": "60ae932700b94d959412a529c66ec6658827eb785394d90719675df2068ad3c3",
+    "independent/packages.ndjson": "7c32cb6eb04bd9eea963194d2646a74e3fd1eb47414ab615e60a03cb97c62429",
+    "independent/readings.ndjson": "169594c9ca2414b9460baf85daab9bd6e27edb12d4b6832d2c2fd7cd0d816dbd"
+  }
+}

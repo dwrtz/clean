@@ -1,0 +1,28 @@
+{
+  "data": {
+    "dense.txt": "1bf582acc85b8e0f2571ddea9d90a38908b869e6eceb3b1419b4b5052672229d",
+    "fields.ndjson": "748b68db28c62d029bc1bfbb8584b0d17d1b0c9615b62684a6679228c0f25112",
+    "latency.ndjson": "16cf95fdf0c4762843ce2870adf93c89d968b9f9f027e0c9653143fbbdcbb8f5",
+    "levels.ndjson": "2f649ab8662c547b6a3795c117d5be48699cb4c3e172b8042e6c56779a44720a",
+    "long.txt": "691acf6c7b269d4615aa931882fd3e8f1514a22dec44379b369e99dde401ef3c",
+    "repeat.txt": "0523ca36be83c943dee3102d477a43cb050e90ba80fb8a6608017ae91c5683cc",
+    "selected.json": "03f5e762d73675e7662ef99f0ff68c44167397b2f79791d0d85d0c233b6d5dc3",
+    "sparse.txt": "319610b4513fe4cada52bfa5f9bb184414c8f8390e24476e8242f0398a15a992"
+  },
+  "freeze": "9c3a2cccd1f09ced690c5e4c74af8610813edd8e9f242608afbc9abdab42bee5",
+  "result": {
+    "cgrep": {
+      "decision": "PROMOTE",
+      "pairs": "f36028fecdd3259d731b24bf3d050f3a5f33be78b6b0895c67f6d2d962941690",
+      "regressions": [],
+      "vote": "sparse              5.111    3.647   1.388x   1.454x 24/24\ndense               4.893    3.917   1.264x   1.293x 24/24\nrepeat              5.555    5.252   1.060x   1.064x 20/24\nlong                3.513    2.651   1.356x   1.439x 24/24\nOverall 1.260x wall, 1.302x CPU, 1.060x worst, 92/96 wins, PROMOTE\n"
+    },
+    "cjq": {
+      "decision": "PROMOTE",
+      "pairs": "b39e8f83e3e4a051da89e5ae4b4ce3b916cfdaa47173508e9431bd7709f0df39",
+      "regressions": [],
+      "vote": "selected            7.582    4.464   1.678x   1.780x 24/24\nfields              9.027    5.889   1.489x   1.592x 24/24\nlatency             7.224    4.931   1.502x   1.568x 24/24\nlevels              7.580    4.635   1.633x   1.739x 24/24\nOverall 1.573x wall, 1.668x CPU, 1.489x worst, 96/96 wins, PROMOTE\n"
+    }
+  },
+  "seed": 264194415962899950956224931590192312479
+}

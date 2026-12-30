@@ -1,0 +1,16 @@
+{
+  "architecture": "arm64",
+  "compiler": "Apple clang version 21.0.0 (clang-2100.1.1.101)",
+  "cores": 10,
+  "cpu": "Apple M4",
+  "darwin": "25.5.0",
+  "io": "5deff9f7c7c687c668dfff961cc63718f360e05f3cdd4f242217b2717e9a8301",
+  "io_compile": "clang -O3 -Wall -Wextra -Werror -std=c17 -D_DARWIN_C_SOURCE -Ilab lab/apple/queries/io.c -o io",
+  "memory": 17179869184,
+  "neon": true,
+  "lean": "4.24.0",
+  "blood": "be7b171416f1bac87becd98a04b8500d7f0d89c7",
+  "starting_commit": "0a260f49347792e6d55f326d78ffbea1bc385cc5",
+  "review_main": "c024b2c1791406b258f1dffff4f79542be2b871e",
+  "origin_main": "ce0be1b93f925031e1a4e17fc283bbe8adc998f5"
+}

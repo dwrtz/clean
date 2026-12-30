@@ -1,0 +1,6 @@
+'CLean.Queries.hit_exact' depends on axioms: [propext, Quot.sound]
+'CLean.Queries.count_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.Queries.comparison' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.Queries.projection' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.Queries.certify' depends on axioms: [propext, Classical.choice, Quot.sound]
+'CLean.Queries.verified' depends on axioms: [propext, Classical.choice, Quot.sound]

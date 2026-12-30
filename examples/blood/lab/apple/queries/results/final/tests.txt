@@ -1,0 +1,8 @@
+release {'grep': 112, 'jq': 124}
+cgrep matched rg for line output, counts, boundaries, statuses and fallback
+cjq strict fast-path and fallback parity passed
+Directory search matched rg for numbered lines, file counts, ordering and statuses
+-san {'grep': 112, 'jq': 124}
+cgrep matched rg for line output, counts, boundaries, statuses and fallback
+cjq strict fast-path and fallback parity passed
+Directory search matched rg for numbered lines, file counts, ordering and statuses

@@ -1,0 +1,16 @@
+{
+  "after": "w",
+  "anchor": "0",
+  "compare": ">=",
+  "emit": "chosen[j]",
+  "guard": 64,
+  "hint": 0,
+  "packed": 0,
+  "possible": "q_possible(p,key,a,b)",
+  "printable": 95,
+  "rows": 2,
+  "second": "w-1",
+  "spacing": 4,
+  "split": 0,
+  "stride": 64
+}
