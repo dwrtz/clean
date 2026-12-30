@@ -193,6 +193,18 @@ separate screening and confirmation. Run `make scan-replay` to regenerate
 the proposals, repeat the proofs and check the original votes. The
 optional `make scan-external` checks the ports against macOS wc and FFmpeg.
 
+[Schedule loops under a fixed contract](toolchain/Scheduling.md) on Apple
+Silicon. Try runtime loop interchange for an integer matrix product, or
+tile, reorder, interleave and software-pipeline NEON byte scans. The
+[paired measurements](examples/schedules/RESULTS.md) start from the
+existing NEON kernels and the original matrix loop order.
+
+```sh
+make schedule-check
+python3 -B toolchain/schedule/tune.py examples/schedules/product --kind product --budget 240
+make schedule-replay
+```
+
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
 The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)

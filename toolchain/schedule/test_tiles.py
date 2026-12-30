@@ -44,11 +44,13 @@ def mutations(tmp):
     q = Plan((0,1), True, True)
     for label, plan, reason in [
         ("empty", Plan(()), "invalid tile extent"),
-        ("oversized", Plan(tuple(range(9))), "invalid tile extent"),
         ("duplicate", Plan((0,0)), "tile omits or duplicates a block"),
         ("swapped-carry", Plan((1,0),True), "reordered history update"),
     ]:
         verify(tmp/label, project, plan, reason)
+    # Test an over-wide tile with the smaller, stateless graph so the
+    # rejection doesn't spend most of its time rendering nine large blocks.
+    verify(tmp/"oversized", "transfer/luma", Plan(tuple(range(9))), "invalid tile extent")
 
     def overread(b):
         b.code[0] = ("load", 1)

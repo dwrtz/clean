@@ -150,6 +150,15 @@ scan-replay: build/clean
 scan-external:
 	python3 -B examples/transfer/check_external.py --words examples/transfer/evidence/words/shared/kernel.h --luma examples/transfer/evidence/luma/shared/kernel.h
 
+.PHONY: schedule-check schedule-replay
+schedule-check: build/clean
+	python3 -B examples/schedules/test_review.py
+	python3 -B toolchain/schedule/test_product.py
+	python3 -B toolchain/schedule/test_tiles.py
+
+schedule-replay: build/clean
+	python3 -B examples/schedules/report.py --check --reprove
+
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
 	$(MAKE) CC="$(FTLC)" frontend-test loops-test project-test proc-test audio-proof
