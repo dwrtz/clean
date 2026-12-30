@@ -180,7 +180,11 @@ check-m4: build/cgrep build/tune-replay
 	python3 lab/apple/overlap/release.py --check
 	python3 lab/apple/overlap/test_install.py
 
-.PHONY: replay-handoff reproduce-handoff
+.PHONY: prove-handoff replay-handoff reproduce-handoff
+prove-handoff:
+	$(MAKE) -C ../.. handoff-check
+	python3 lab/apple/handoff/gate.py
+
 replay-handoff: build/measure build/tune-replay
 	cd lab/apple/handoff/results && sha256sum --quiet --strict -c manifest.sha256
 	python3 lab/apple/handoff/test_record.py
