@@ -174,6 +174,16 @@ and SQLite demo commands remain separate.
 
 ## Agent proposals
 
+[Synthesize and prove a new byte scan](toolchain/Scans.md) on Apple
+Silicon. The search builds NEON expressions and pass schedules from
+scalar C. Lean checks both sources against an independent specification
+and supplies counterexamples for failed expression rewrites.
+
+```sh
+make scan-check
+python3 -B toolchain/scan/agent.py examples/scan --target apple-silicon --budget 240 --frozen
+```
+
 [Compare new C implementations](toolchain/Optimization.md) under a fixed
 contract, run the fresh holdout and replay the decision with Python 3.
 The [promoted NEON counter](toolchain/Optimization.md#fused-neon-scan)

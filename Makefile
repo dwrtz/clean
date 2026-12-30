@@ -137,6 +137,12 @@ machine-test: build/clean
 check-isolated:
 	+sh toolchain/tests/isolated.sh
 
+# Optional Apple Silicon synthesis suite. The isolated build excludes Python.
+.PHONY: scan-check
+scan-check: build/clean
+	python3 -B toolchain/tests/test_optimize.py
+	python3 -B toolchain/scan/test_scan.py
+
 ftlc-test:
 	$(MAKE) CC="$(FTLC)" bootstrap
 	$(MAKE) CC="$(FTLC)" frontend-test loops-test project-test proc-test audio-proof
