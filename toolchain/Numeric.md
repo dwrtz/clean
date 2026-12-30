@@ -24,6 +24,10 @@ regenerates the recorded workloads, compares checksums and rescores the
 original samples. Use `python3 -B examples/numeric/results.py --check`
 for archive checks without compiling the C and rechecking the proofs.
 This still runs the Lean emitter to reconstruct candidate headers.
+Run `python3 -B examples/numeric/objects.py` to compile just the six
+selected headers, inspect undefined symbols with nm and check the
+binary32 assembly for fused multiply-add instructions. This smoke test
+covers the local compiler and flags only.
 
 To run a new experiment, use a fresh directory. The driver prints an
 automatically chosen directory if you omit `--out`.
