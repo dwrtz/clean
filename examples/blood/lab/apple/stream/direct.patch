@@ -1,0 +1,71 @@
+--- a/tree.h
++++ b/tree.h
+@@ -74,38 +74,20 @@
+     size_t head,count,active,sleepers;
+     int root_fd;
+-    /* Only the root worker touches these unpublished files. */
+-    size_t pending;
+-    struct tree_job batch[TREE_BATCH];
+ };
+
+-static int tree_share(struct tree_worker *w) {
+-    struct tree_pool *q=w->plan->pool;
+-    size_t n=q->pending;
+-    if (!n) return 0;
++static int tree_share(struct tree_pool *q,const char *path,size_t len,int dir,size_t leaf) {
+     pthread_mutex_lock(&q->lock);
+-    int room=(int)cl_room(q->count,n);
++    int room=(int)cl_room(q->count,1);
+     if (room) {
+-        for (size_t i=0;i<n;++i) {
+-            struct tree_job *j=&q->jobs[cl_slot(q->head,q->count)];
+-            struct tree_job *src=&q->batch[i];
+-            j->length=src->length;
+-            j->dir=src->dir;
+-            j->leaf=src->leaf;
+-            memcpy(j->path,src->path,j->length+1);
+-            ++q->count;
+-        }
+-        for (size_t i=0;i<q->sleepers && i<n;++i) pthread_cond_signal(&q->ready);
++        struct tree_job *j=&q->jobs[cl_slot(q->head,q->count)];
++        memcpy(j->path,path,len+1);
++        j->length=len;
++        j->leaf=leaf;
++        j->dir=dir;
++        ++q->count;
++        if (q->sleepers) pthread_cond_signal(&q->ready);
+     }
+     pthread_mutex_unlock(&q->lock);
+-    /* Never wait for space, even with just one available worker. */
+-    if (!room) {
+-        for (size_t i=0;i<n;++i) {
+-            struct tree_job *j=&q->batch[i];
+-            struct tree_file f={j->path,j->path+j->leaf,j->dir,0,0};
+-            if (tree_read(w,&f)) w->failed=1;
+-        }
+-    }
+-    q->pending=0;
+-    return w->failed ? -1 : 0;
++    return room;
+ }
+
+@@ -165,12 +147,5 @@
+                     if (d>=0) p->dirs[p->ndirs++]=base=d;
+                 }
+-                struct tree_pool *q=p->pool;
+-                struct tree_job *j=&q->batch[q->pending++];
+-                j->length=start+n;
+-                memcpy(j->path,path,start+n+1);
+-                j->leaf=base==AT_FDCWD ? 0 : start;
+-                j->dir=base;
+-                if (q->pending==TREE_BATCH && tree_share(w)) break;
+-                continue;
++                if (tree_share(p->pool,path,start+n,base,base==AT_FDCWD ? 0 : start)) continue;
+             }
+             struct tree_file f={path,path+start,fd,0,0};
+@@ -424,5 +399,4 @@
+             int fd=root_fd;
+             if (tree_collect(p,w,local[0].path,local[0].length,fd)) w->failed=1;
+-            if (tree_share(w)) w->failed=1;
+         } else {
+             for (size_t i=0;i<n;++i) {
