@@ -145,6 +145,30 @@ decision remains **KEEP**.
 | BLOB control | 0.954× | 0.992× |
 | API filter | 1.861× | 2.047× |
 
+### M4 repeat alongside the query release
+
+The [new search](results/apple/queries/tuning.csv) picked `v16u8` in both rounds.
+The [checks](results/apple/queries/check.txt) covered the four NEON variants,
+the sanitized winner, three mutations, 113,988 SQLite rows and 482,430
+typed cells. The [standalone run](results/apple/queries/sql.csv) and two
+repeats used the same [artifacts](results/apple/queries/artifacts.sha256)
+after the other tests finished. The [demo](results/apple/queries/demo.csv)
+is recorded separately and excluded from the table.
+
+| SQL workload | Median of 36 pairs | Stock vs stock, 12 pairs |
+| --- | ---: | ---: |
+| 8 KiB chunks | 2.109× | 0.987× |
+| Source lines | 1.122× | 0.999× |
+| Multilingual | 3.353× | 0.992× |
+| 0–15 byte strings | **0.974×** | 1.003× |
+| Bound MiB | 2.300× | 1.000× |
+| BLOB control | 1.001× | 0.988× |
+| API filter | 2.047× | 1.000× |
+
+Tiny strings won 9/12 initially and 0/12 in each repeat. Their combined
+median is a regression, so the SQLite decision remains **KEEP**.
+Replay with `make -C examples/sqlite report HOST_CC=clang DATA=results/apple/queries`.
+
 ## Archived Linux results
 
 The recorded run used a virtualized Intel Xeon Platinum 8370C, Linux x86-64, GCC 14.2.0, FTLC 0.4.28 and Lean 4.24.0. The final search narrowed 12 candidates to 6, then 3, then 2. It selected 64-byte AVX-512BW vectors and a GCC unroll hint of 4. Earlier exploratory searches picked a hint of 8. Treat these choices as local to the machine and load.

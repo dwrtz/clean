@@ -1,0 +1,11 @@
+v16u1 Passed 219322 bounded length cases including guard pages
+v16u2 Passed 219322 bounded length cases including guard pages
+v16u4 Passed 219322 bounded length cases including guard pages
+v16u8 Passed 219322 bounded length cases including guard pages
+round 1, 4 candidates, best v16u8 at 4.81 GB/s on CPU -1
+round 2, 2 candidates, best v16u8 at 4.94 GB/s on CPU -1
+Rejected carry mutation before timing (build/reject.x5uL8Lxk/log)
+Rejected width mutation before timing (build/reject.UEDCjISs/log)
+Passed 219322 bounded length cases including guard pages
+./build/fast.so matched 113988 rows and 482430 typed cells on SQLite 3.55.0
+Rejected fill mutation before timing (build/reject.2zhjo6wK/log)

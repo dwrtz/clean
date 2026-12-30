@@ -10,7 +10,7 @@ struct stats {
     double upstream[N],candidate[N],ratio[N],cpu[N],control[PAIRS];
 };
 
-static void fail(const char *file) {
+static _Noreturn void fail(const char *file) {
     fprintf(stderr,"Missing, inconsistent or malformed benchmark data in %s\n",file);
     exit(1);
 }

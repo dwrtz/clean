@@ -1,0 +1,14 @@
+Apple M4, Darwin 25.5.0 arm64 NEON, Apple Clang 21.0.0, Lean 4.24.0.
+SQLite 3.55.0, unpinned. The search and demo build overlapped other checks.
+The first standalone run, both repeats and the stock/stock control followed
+all other tests. Each CPU preflight has an initial cumulative reading and
+two one-second samples. The same nine hashes and release ledger matched
+before and after each timing stage. The stock copies compared byte-for-byte.
+SQLite standalone preflight 1
+CPU usage: 5.99% user, 11.17% sys, 82.83% idle
+CPU usage: 5.38% user, 3.46% sys, 91.14% idle
+CPU usage: 5.99% user, 3.41% sys, 90.59% idle
+SQLite repeats preflight 1
+CPU usage: 4.46% user, 11.17% sys, 84.35% idle
+CPU usage: 5.61% user, 3.61% sys, 90.76% idle
+CPU usage: 6.36% user, 3.41% sys, 90.22% idle
